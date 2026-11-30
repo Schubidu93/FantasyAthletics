@@ -231,6 +231,21 @@ describe("Pool-Rang", () => {
     await db.query("select rebuild_results(null)");   // ohne eigenen refresh_pool
     expect(await ranks()).toEqual(["wa-2", "wa-1"]);
   });
+
+  it("zählt alle Punkte des Jahres, auch aus Disziplinen ohne Gruppe (wie Profil und Athletenliste)", async () => {
+    await athlete(db, 1, "A", "men", "800 Metres", 1150);
+    await athlete(db, 2, "B", "men", "800 Metres", 1140);
+    const add = (id: string, disc: string, score: number, comp: number, name = "M") => db.query(
+      `insert into wa_results (athlete_id, date, competition, discipline, category, race, wa_race, mark, result_score, wa_competition_id)
+       values ($1, make_date(game_year() - 1, 7, 1), $5, $2, 'A', 'F', 'F', '1:45.00', $3, $4)`, [id, disc, score, comp, name]);
+    await add("wa-1", "800 Metres", 1160, 1);
+    await add("wa-2", "800 Metres", 1150, 2);
+    await add("wa-2", "Road Race", 1200, 3, "Straßenlauf ohne Distanz");   // keine Gruppe, aber Punkte
+    await db.query("select rebuild_results(null)");
+    const total = async (id: string) => Number((await db.one("select sum(points) p from results where athlete_id = $1", [id])).p);
+    expect(await total("wa-2")).toBeGreaterThan(await total("wa-1"));
+    expect((await db.all("select id from athletes where pool_rank is not null order by pool_rank")).map((r) => r.id)).toEqual(["wa-2", "wa-1"]);
+  });
 });
 
 describe("Rückenwind", () => {
