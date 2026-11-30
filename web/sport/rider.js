@@ -43,9 +43,7 @@ function runNote(x) {
 
 async function loadRider(slug, league) {
   const [rider] = await q(sb.from('athletes').select('*').eq('id', slug));
-  // Mixed-Liga: Platz in der Saisonwertung über Männer und Frauen hinweg
-  const lg = league ? (await q(sb.from('leagues').select('gender,admin_user').eq('id', league)))[0] : null;
-  const mixed = lg?.gender === 'mixed';
+  const lg = league ? (await q(sb.from('leagues').select('admin_user').eq('id', league)))[0] : null;
   // Liga-Admins dürfen Rekorde an Ergebnissen eintragen
   const admin = !!lg && lg.admin_user === (await sb.auth.getUser()).data?.user?.id;
   const rows = await all(() => sb.from('wa_results')
@@ -59,8 +57,8 @@ async function loadRider(slug, league) {
     || discLabel(a.discipline).localeCompare(discLabel(b.discipline)));
   const pbs = (await q(sb.from('athlete_pbs').select('discipline,mark,date,result_score').eq('athlete_id', slug)))
     .sort((a, b) => discOrder(a.discipline, b.discipline));
-  const season = Object.fromEntries((await q(sb.from('athlete_season_stats').select('year,season_rank,points,athletes,overall_rank,overall_athletes').eq('athlete_id', slug)))
-    .map((x) => [x.year, mixed && x.overall_rank ? { ...x, season_rank: x.overall_rank, athletes: x.overall_athletes } : x]));
+  // Platz je Jahr nur unter den in der Liga wählbaren Athleten (Land, Geschlecht, Bereiche)
+  const season = league ? Object.fromEntries((await rpc('athlete_league_ranks', { p_league: league, p_athlete: slug }) || []).map((x) => [x.year, x])) : {};
   // voller PB-Bonus (zum Erkennen von =PB, das halb zählt)
   const pbFull = Number((await q(sb.from('scoring_config').select('pb_points').eq('id', 1)))[0]?.pb_points ?? 10);
   // Rückenwind: gewertete und gültige Leistung einer Runde in einer Zeile (Punkte stehen an der gewerteten)
@@ -142,7 +140,7 @@ export function RiderModal() {
             ? html`<strong>Platz ${pr.league} von ${pr.leagueOf}</strong> in dieser Liga${pr.rank ? ` · Platz ${pr.rank} von ${pr.of} auf der Position ${pr.label}` : ''}`
             : html`<strong>${r.pool_rank ? 'In dieser Liga nicht wählbar' : 'Nicht im aktuellen Pool'}</strong>`}</div>`}
           ${r?.best_mark && html`<div class="small muted">Bestleistung ${discLabel(r.best_discipline)} ${r.best_mark} (${Math.round(r.ranking_points || 0)} WA-Punkte)</div>`}
-          ${y && html`<div class="small">${y}: ${fmtPts(total)} Punkte${sr ? ` · Platz ${sr.season_rank}` : ''}</div>`}
+          ${y && html`<div class="small">${y}: ${fmtPts(total)} Punkte${sr ? ` · Platz ${sr.season_rank} in dieser Liga` : ''}</div>`}
         </div>
         <button class="ghost small" onClick=${() => setSlug(null)} aria-label="Schließen">✕</button>
       </div>
