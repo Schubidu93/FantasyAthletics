@@ -197,6 +197,28 @@ describe("Land der Liga", () => {
   });
 });
 
+describe("Platz nach Punkten im Profil", () => {
+  it("zählt nur Athleten, die in der Liga wählbar sind (Land, Geschlecht)", async () => {
+    await athlete(db, 1, "Deutscher", "women", "5000 Metres", 1200);
+    await athlete(db, 2, "Niederländerin A", "women", "5000 Metres", 1150);
+    await athlete(db, 3, "Niederländerin B", "women", "5000 Metres", 1140);
+    await athlete(db, 4, "Niederländer", "men", "5000 Metres", 1190);
+    await db.query("update athletes set nation = 'NED' where id in ('wa-2', 'wa-3', 'wa-4')");
+    for (const [id, score, comp] of [["wa-1", 1250, 1], ["wa-2", 1150, 2], ["wa-3", 1180, 3], ["wa-4", 1240, 4]] as const) {
+      await db.query(`insert into wa_results (athlete_id, date, competition, discipline, mark, result_score, wa_competition_id)
+                      values ($1, make_date(${Y}, 6, 1), 'M', '5000 Metres', '15:00', $2, $3)`, [id, score, comp]);
+    }
+    await db.query("select rebuild_results(null)");
+    const women = await league({ nation: "NED", gender: "women" });
+    const mixed = await league({ nation: "NED", gender: "mixed" });
+    const rank = async (l: string, a: string) => (await db.all("select year, season_rank, athletes from athlete_league_ranks($1, $2)", [l, a]))
+      .map((r) => `${r.year}: ${r.season_rank}/${r.athletes}`);
+    expect(await rank(women.id, "wa-2")).toEqual([`${Y}: 2/2`]);    // ohne die (bessere) Deutsche und den Mann
+    expect(await rank(mixed.id, "wa-2")).toEqual([`${Y}: 3/3`]);    // Mixed: mit dem Mann
+    expect(await rank(women.id, "wa-1")).toEqual([]);                // in der Liga nicht wählbar
+  });
+});
+
 describe("Pool-Rang", () => {
   it("folgt den Punkten im Bezugsjahr, sobald Punkte neu berechnet werden (z. B. nach einem Rekord)", async () => {
     await athlete(db, 1, "Vorn", "men", "800 Metres", 1150);

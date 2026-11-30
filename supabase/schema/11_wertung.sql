@@ -602,6 +602,21 @@ language sql stable security definer set search_path = public as $$
   select season_rank, points, athletes from athlete_season_stats where athlete_id = p_slug and year = p_year;
 $$;
 
+-- Platz eines Athleten nach Fantasy-Punkten je Jahr – nur unter den in der Liga wählbaren Athleten (Land, Geschlecht,
+-- Bereiche: _eligible), wie „Platz … in dieser Liga“; nicht wählbar oder ohne Punkte: keine Zeile
+create or replace function athlete_league_ranks(p_league uuid, p_athlete text)
+returns table (year int, season_rank int, athletes int)
+language sql stable security definer set search_path = public as $$
+  with pool as materialized (
+    select a.id from leagues l join athletes a on _gender_ok(l.gender, a.gender) and _eligible(l, a) where l.id = p_league),
+  pts as (
+    select r.athlete_id, extract(year from r.result_date)::int yr, sum(r.points) p
+      from results r join pool on pool.id = r.athlete_id group by 1, 2 having sum(r.points) > 0),
+  ranked as (
+    select athlete_id, yr, (rank() over (partition by yr order by p desc))::int rk, (count(*) over (partition by yr))::int n from pts)
+  select yr, rk, n from ranked where athlete_id = p_athlete order by yr;
+$$;
+
 -- Herkunft der Punkte (einzelne Rennergebnisse)
 create or replace function league_point_details(p_league uuid, p_matchday uuid default null)
 returns table (matchday_id uuid, manager_id uuid, athlete_id text, competition_id text, race_name text,
