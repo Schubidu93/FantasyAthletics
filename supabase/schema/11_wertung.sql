@@ -168,13 +168,15 @@ begin
            where extract(year from w.date) = ref and w.result_score > 0 and _result_group(w.discipline, w.competition) is not null
            order by w.athlete_id, w.result_score desc, w.date desc) h
    where h.athlete_id = a.id;
-  -- 1. meiste Fantasy-Punkte im Bezugsjahr (bei Gleichstand die höhere Einzelleistung)
+  -- 1. meiste Fantasy-Punkte im Bezugsjahr (bei Gleichstand die höhere Einzelleistung); Pool-Rang nach allen Punkten des Jahres,
+  --    auch aus Disziplinen ohne Gruppe (z. B. Staffeln) – gleiche Summe wie im Profil und in der Athletenliste
   update athletes a set event_group = p.g, group_points = p.total, group_basis = 'points'
-    from (select distinct on (athlete_id) athlete_id, g, sum(pts) over (partition by athlete_id) total
-            from (select r.athlete_id, _result_group(w.discipline, w.competition) g, sum(r.points) pts, max(w.result_score) best
-                    from results r join wa_results w on w.id = r.wa_result_id
-                   where extract(year from r.result_date) = ref
-                   group by 1, 2) x
+    from (select distinct on (athlete_id) athlete_id, g, total
+            from (select x.*, sum(pts) over (partition by athlete_id) total
+                    from (select r.athlete_id, _result_group(w.discipline, w.competition) g, sum(r.points) pts, max(w.result_score) best
+                            from results r join wa_results w on w.id = r.wa_result_id
+                           where extract(year from r.result_date) = ref
+                           group by 1, 2) x) x
            where g is not null
            order by athlete_id, pts desc, best desc nulls last) p
    where p.athlete_id = a.id and p.total > 0;
@@ -285,7 +287,7 @@ language sql stable security definer set search_path = public as $$
                      when cross_km(p_competition) <= 12 then '10000'
                      else 'Marathon' end
               else d.event_group end
-    from disciplines d where d.name = p_discipline;
+    from disciplines d where d.name = _scoring_discipline(p_discipline, p_competition);   -- krumme Straßendistanz wie die Standarddistanz
 $$;
 
 -- Punkte je Ergebnis (in results) aus den WA-Rohdaten neu berechnen:
