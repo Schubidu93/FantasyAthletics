@@ -52,6 +52,31 @@ const points = async () => Object.fromEntries((await db.all(
      from wa_results w left join results r on r.wa_result_id = w.id order by 1`))
   .map((r) => [r.competition, r.points === null ? null : [Number(r.perf_points), Number(r.placing_points)]]));
 
+describe("Straßenlauf mit krummer Distanz (Road Race)", () => {
+  it("Distanz aus dem Wettkampfnamen", async () => {
+    const km = async (c: string) => (await db.one("select road_km($1) km", [c])).km;
+    expect(Number(await km("Manchester Road Race - Non-standard distance 4.737 Mile"))).toBeCloseTo(7.623, 3);
+    expect(Number(await km("Lauf - Non-standard distance: 11,273m"))).toBe(11.273);
+    expect(Number(await km("Lauf - Non-standard distance 7.285"))).toBe(7.285);
+    expect(await km("Stadtlauf Musterstadt")).toBeNull();
+  });
+
+  it("Platzierung wie die nächstkürzere Standarddistanz", async () => {
+    const a = await athlete(db, 1, "Läuferin A", "women", "5000 Metres", 1150);
+    await result(a, "Road Race", "E", "F", 1, 0, { competition: "a Manchester - Non-standard distance 4.737 Mile" });
+    await result(a, "5 Kilometres Road", "E", "F", 1, 0, { competition: "b 5 km Straße" });
+    await result(a, "Road Race", "E", "F", 1, 0, { competition: "c Lauf - Non-standard distance: 11,273m" });
+    await result(a, "10 Kilometres Road", "E", "F", 1, 0, { competition: "d 10 km Straße" });
+    await result(a, "Road Race", "E", "F", 1, 0, { competition: "e ohne Distanz" });
+    await db.query("select rebuild_results(null)");
+    const p = await points();
+    expect(p["a Manchester - Non-standard distance 4.737 Mile"]).toEqual(p["b 5 km Straße"]);   // 7,6 km → wie 5 km
+    expect(p["c Lauf - Non-standard distance: 11,273m"]).toEqual(p["d 10 km Straße"]);         // 11,3 km → wie 10 km
+    expect(p["b 5 km Straße"]![1]).toBeGreaterThan(0);
+    expect(p["e ohne Distanz"]).toBeNull();                                                      // ohne Distanz wie bisher keine Wertung
+  });
+});
+
 describe("Punkte nach WA-Regeln 2026", () => {
   it("berechnet Leistung, Platzierung, Vorrunden, Cross, Straße und Berglauf", async () => {
     const a = await athlete(db, 1, "Läufer A", "men", "1500 Metres", 1200);

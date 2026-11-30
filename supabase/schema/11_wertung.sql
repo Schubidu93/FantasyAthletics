@@ -233,6 +233,28 @@ language sql immutable as $$
   select replace((regexp_match(coalesce(p_competition, ''), 'XC\s*([0-9]+(?:[.,][0-9]+)?)\s*km', 'i'))[1], ',', '.')::numeric;
 $$;
 
+-- Straßenlauf mit krummer Distanz (WA-Disziplin „Road Race“): Distanz nur im Wettkampfnamen, z. B. „… - Non-standard distance
+-- 4.737 Mile“, „… - Non-standard distance: 11,273m“, „… - Non-standard distance 7.285“ (ohne Einheit = km)
+create or replace function road_km(p_competition text) returns numeric
+language sql immutable as $$
+  select case when m[2] ~* '^mile' then replace(m[1], ',', '.')::numeric * 1.609344
+              when m[2] ~* '^m' then replace(m[1], ',', '')::numeric / 1000      -- Meter, Komma als Tausendertrennzeichen
+              else replace(m[1], ',', '.')::numeric end
+    from (select regexp_match(coalesce(p_competition, ''), 'Non-standard distance:?\s*([0-9]+(?:[.,][0-9]+)?)\s*(miles?|km|m)?\M', 'i') m) x
+   where m is not null;
+$$;
+
+-- Disziplin, nach der ein Ergebnis gewertet wird: krumme Straßendistanz wie die nächstkürzere Standarddistanz
+-- (Platzierungstabelle und Faktor, z. B. 7,6 km wie 5 km Straße); kürzer als eine Meile: wie bisher „Road Race“; sonst die Disziplin selbst
+create or replace function _scoring_discipline(p_discipline text, p_competition text) returns text
+language sql immutable as $$
+  select case when p_discipline <> 'Road Race' or road_km(p_competition) is null then p_discipline
+              else coalesce((select s.name from (values (1.609344, 'Mile Road'), (5, '5 Kilometres Road'), (10, '10 Kilometres Road'),
+                                (15, '15 Kilometres Road'), (16.09344, '10 Miles Road'), (20, '20 Kilometres Road'),
+                                (21.0975, 'Half Marathon'), (25, '25 Kilometres Road'), (30, '30 Kilometres Road'), (42.195, 'Marathon')) s(km, name)
+                              where s.km <= road_km(p_competition) + 0.001 order by s.km desc limit 1), p_discipline) end;
+$$;
+
 -- Disziplinfaktor für Cross nach Distanz (analog Bahn/Straße): bis max_km gilt factor.
 -- Ohne Distanzangabe gilt der Faktor aus disciplines. Anpassbar im Supabase Table Editor.
 create table if not exists cross_distance_factors (
@@ -365,7 +387,7 @@ begin
                                       and ps.race_type = 'F' and ps.place = w.champ_place), 0))
                           * c.placing_factor * coalesce(d.factor, 0) * coalesce(w.share, 1), 2)
              end plc
-        from wa_results w left join disciplines d on d.name = w.discipline
+        from wa_results w left join disciplines d on d.name = _scoring_discipline(w.discipline, w.competition)   -- krumme Straßendistanz
         left join pb pf on pf.wa_result_id = w.id
        where (p_from is null or w.date >= p_from) and w.date >= date '2025-01-01'
          -- Nachtrag entfällt, sobald World Athletics dasselbe Ergebnis führt (gleiche Disziplin, ±1 Tag)

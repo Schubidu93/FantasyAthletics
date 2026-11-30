@@ -484,6 +484,9 @@ const RULES = {
   'Mehrkampf-Einzeldisziplin': 'Onderdeel van een meerkamp', 'Leistung ab {} WA-Punkten und Bonus, keine Platzierung (die zählt im Gesamtergebnis).': 'Prestatie vanaf {0} WA-punten en bonus, geen klassering (die telt in de einduitslag).',
   'Leistung und Platzierung wie die Einzelstrecke, davon ¼ (4er) bzw. ⅓ (3er); kein Bestleistungs-Bonus.': 'Prestatie en klassering zoals de losse afstand, daarvan ¼ (4 lopers) of ⅓ (3 lopers); geen PR-bonus.',
   'Zwischenzeit': 'Tussentijd', 'Rückenwind über 2,0 m/s': 'Rugwind boven 2,0 m/s',
+  'Straßenlauf mit krummer Distanz': 'Wegwedstrijd met afwijkende afstand',
+  'Platzierung und Faktor wie die nächstkürzere Standarddistanz (z. B. 7,6 km wie 5 km Straße).':
+    'Klassering en factor zoals de eerstvolgende kortere standaardafstand (bijv. 7,6 km zoals 5 km weg).',
   'Platz zählt; Leistung aus dem besseren WA-Wert (WA rechnet den Wind ein) und der besten gültigen Leistung; Bestleistungs- und Rekord-Bonus nur für gültige Leistungen.':
     'Plaats telt; prestatie uit de betere WA-waarde (WA rekent de wind mee) en de beste geldige prestatie; PR- en recordbonus alleen voor geldige prestaties.',
   '· gültig {}': '· geldig {0}', 'gültig': 'geldig', 'nur Bestleistungs- und Rekord-Bonus.': 'alleen PR- en recordbonus.',
