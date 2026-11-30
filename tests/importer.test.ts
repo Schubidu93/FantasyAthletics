@@ -14,7 +14,8 @@ const waDate = (iso: string) => `${iso.slice(8, 10)} ${MON[Number(iso.slice(5, 7
 const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
 
 // --- Nachbau WA ------------------------------------------------------------------------------
-type Res = { date: string; competition: string; discipline: string; race: string; place: string; mark: string; resultScore: number; category: string; competitionId: number; eventId: number };
+type Res = { date: string; competition: string; discipline: string; race: string; place: string; mark: string; resultScore: number; category: string; competitionId: number; eventId: number;
+  late?: boolean };   // late: steht schon im Sammelabruf, im Einzelabruf noch nicht (bei WA häufig)
 const wa = new Map<number, Res[]>();       // Athleten-ID -> Ergebnisse
 const calls = { feed: 0, single: [] as string[], other: 0 };
 let waServer: Server;
@@ -33,7 +34,7 @@ function handleWa(body: { operationName?: string; variables?: Record<string, unk
     const { id, resultsByYear } = body.variables as { id: number; resultsByYear: number };
     calls.single.push(`${id}/${resultsByYear}`);
     return { data: { getSingleCompetitorResultsDate: { resultsByDate: (wa.get(id) ?? [])
-      .filter((r) => r.date.startsWith(String(resultsByYear)))
+      .filter((r) => r.date.startsWith(String(resultsByYear)) && !r.late)
       .map((r) => ({ ...r, date: waDate(r.date), venue: "Ort (GER)", country: "GER", remark: null })) } } };
   }
   calls.other++;
@@ -116,6 +117,22 @@ describe("Ergebnisabruf", () => {
     // nichts Neues: kein Einzelabruf
     expect(await importer("neu")).toMatch(/nichts zu laden/);
     expect(calls).toEqual({ feed: 1, single: [], other: 0 });
+  });
+
+  it("Ergebnis im Sammelabruf früher als im Einzelabruf: nächste Stunde erneut laden", async () => {
+    const r = { ...res(day(0), "5000 Metres", "13:40.00", 1170, 7400300), late: true };
+    wa.set(103, [...(wa.get(103) ?? []), r]);
+    await importer("neu");
+    expect(calls.single).toEqual([`103/${Y}`]);
+    // Einzelabruf hat es noch immer nicht: wieder laden statt als bekannt abhaken
+    await importer("neu");
+    expect(calls.single).toEqual([`103/${Y}`]);
+    // jetzt geliefert: gespeichert, danach Ruhe
+    r.late = false;
+    await importer("neu");
+    expect(calls.single).toEqual([`103/${Y}`]);
+    expect(await stored()).toContain(`wa-103 ${day(0)} 5000 Metres 13:40.00 1170`);
+    expect(await importer("neu")).toMatch(/nichts zu laden/);
   });
 
   it("schrittweise hochgeladene Wettkämpfe und Korrekturen", async () => {

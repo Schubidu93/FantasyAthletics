@@ -26,6 +26,15 @@ type Job = { slug: string; id: number; year: number };
 
 /** Schlüssel eines Ergebnisses im Sammelabruf – ändert sich etwas daran, wird der Athlet neu geladen. */
 export const feedKey = (r: FeedResult) => [r.date, r.competition, r.discipline, r.race, r.mark, r.place].join("|");
+/** WA meldet neue Ergebnisse im Sammelabruf oft früher als im Einzelabruf. Ein Ergebnis des Sammelabrufs gilt erst als
+ *  erledigt, wenn der Einzelabruf es liefert (gleiches Datum und gleiche Leistung) – sonst wird der Athlet in der nächsten
+ *  Stunde erneut geladen. Nach FEED_PATIENCE Tagen wird nicht mehr gewartet (die nächtliche Kontrolle holt es nach). */
+const FEED_PATIENCE = 3;
+const markDigits = (m: unknown) => String(m ?? "").replace(/[^0-9:.,]/g, "").replace(",", ".");
+export function feedCovered(f: FeedResult, loaded: Row[], today: string): boolean {
+  if (!f.date || f.date < new Date(Date.parse(today) - FEED_PATIENCE * 864e5).toISOString().slice(0, 10)) return true;
+  return loaded.some((r) => r.date === f.date && markDigits(r.mark) === markDigits(f.mark));
+}
 
 await run(db, async () => {
   const started = new Date().toISOString();
@@ -68,7 +77,7 @@ await run(db, async () => {
   const add = (a: Athlete, year: number) => {
     if (!jobs.some((j) => j.slug === a.slug && j.year === year)) jobs.push({ slug: a.slug, id: a.id, year });
   };
-  const feedUpdates: { athlete_id: string; keys: string[]; changed_at: string }[] = [];
+  const feedUpdates: { athlete_id: string; keys: string[]; changed_at: string; rows: FeedResult[] }[] = [];
   let summary = "";
 
   if (MODE === "voll") {
@@ -119,7 +128,7 @@ await run(db, async () => {
       if (seen && keys.every((k) => seen.has(k))) continue;          // nichts Neues
       const a = athletes.find((x) => x.slug === slug)!;
       for (const y of new Set(rows.map((r) => Number(r.date?.slice(0, 4) || Y)))) add(a, y);
-      feedUpdates.push({ athlete_id: slug, keys, changed_at: started });
+      feedUpdates.push({ athlete_id: slug, keys, changed_at: started, rows });
     }
     summary = `Sammelabruf: ${feed.length} Ergebnisse der letzten Wochen, ${feedUpdates.length} Athleten mit Neuem`;
   }
@@ -200,7 +209,18 @@ await run(db, async () => {
   });
   const ok = new Set(loaded.map((l) => l.slug));
   const failed = new Set(jobs.filter((j) => !loaded.includes(j)).map((j) => j.slug));
-  await chunked(feedUpdates.filter((f) => ok.has(f.athlete_id) && !failed.has(f.athlete_id)), 500, async (chunk) => {
+  // nur Ergebnisse als bekannt merken, die der Einzelabruf schon liefert (siehe feedCovered)
+  const today = started.slice(0, 10);
+  const byAthlete = new Map<string, Row[]>();
+  for (const r of rows) byAthlete.set(String(r.athlete_id), [...(byAthlete.get(String(r.athlete_id)) ?? []), r]);
+  let pending = 0;
+  const feedDone = feedUpdates.filter((f) => ok.has(f.athlete_id) && !failed.has(f.athlete_id)).map(({ rows: fr, ...f }) => {
+    const covered = fr.filter((x) => feedCovered(x, byAthlete.get(f.athlete_id) ?? [], today));
+    if (covered.length < fr.length) pending++;
+    return { ...f, keys: [...new Set(covered.map(feedKey))].sort() };
+  });
+  if (pending) console.log(`${pending} Athleten: Ergebnis im Sammelabruf, im Einzelabruf noch nicht – nächste Stunde erneut`);
+  await chunked(feedDone, 500, async (chunk) => {
     const { error } = await db.from("athlete_feed").upsert(chunk, { onConflict: "athlete_id" });
     if (error) throw new Error(`athlete_feed: ${error.message}`);
   });

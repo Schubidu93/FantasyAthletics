@@ -37,4 +37,10 @@ begin
     on conflict do nothing;
     insert into schema_changes (name) values ('point_pushes_seed');
   end if;
+  -- Ergebnisse, die WA im Sammelabruf früher meldete als im Einzelabruf, galten als erledigt (z. B. DM Cross 2026):
+  -- Athleten mit Neuem der letzten 7 Tage beim nächsten stündlichen Abruf einmal neu laden
+  if not exists (select 1 from schema_changes where name = 'feed_recheck_2026_11') then
+    delete from athlete_feed where changed_at > now() - interval '7 days';
+    insert into schema_changes (name) values ('feed_recheck_2026_11');
+  end if;
 end $$;
