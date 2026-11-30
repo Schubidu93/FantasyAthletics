@@ -103,6 +103,8 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
   Den API-Schlüssel liest der Importer bei Bedarf selbst von worldathletics.org.
 - Ergebnisabruf sparsam: `resultsByAthlete` (Sammelabruf, letzte ~30 Tage, keine WA-Punkte/Wettkampf-ID) nur als Signal;
   Einzelabruf (`getSingleCompetitorResultsDate`, ganzes Jahr mit WA-Punkten) nur für Athleten mit Neuem bzw. nachts zur Kontrolle.
+  WA meldet Neues im Sammelabruf oft Stunden früher als im Einzelabruf: als bekannt gilt ein Ergebnis erst, wenn der Einzelabruf
+  es liefert (`feedCovered`, bis 3 Tage nach dem Wettkampf), sonst wird der Athlet stündlich erneut geladen.
   Ende-zu-Ende-Test: `tests/importer.test.ts` (Nachbau von WA und Supabase-Schnittstelle).
 - Nachträge: `wa_results.source = 'manual'` (+ `source_url`), angelegt über `add_manual_result`; der Importer löscht/überschreibt
   nur `source = 'wa'`. WA-Punkte (`wa_points`) aus den offiziellen WA-Tabellen `wa_scoring_tables` (`research/build_wa_scoring.py` → `research/wa_scoring.txt`,
