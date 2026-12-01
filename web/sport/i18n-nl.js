@@ -168,6 +168,7 @@ const VIEWS = {
   'Ändern': 'Wijzigen', 'Gebot zurückziehen': 'Bod intrekken', 'Geboten:': 'Geboden:',
   '{}– haben alle geboten, wird sofort ausgewertet.': '{0}– als iedereen heeft geboden, wordt meteen beslist.', 'einen anderen Manager': 'een andere manager',
   'Du bist im Admin-Modus und gerade nicht an der Reihe. Willst du wirklich {} für {} {}?': 'Je bent in beheermodus en nu niet aan de beurt. Wil je echt {0} voor {1} {2}?',
+  'Admin-Modus:': 'Beheermodus:', 'draften?': 'kiezen?', 'für {} draften?': 'voor {0} kiezen?', 'Ja, draften': 'Ja, kiezen', 'Nein': 'Nee',
   'An der Reihe': 'Aan de beurt', 'Wähle deinen {}.': 'Kies je atleet.', 'Admin-Modus: Du bist nicht dran – ein Pick hier geht an {}.': 'Beheermodus: jij bent niet aan de beurt – een pick hier gaat naar {0}.',
   '{}{} Läuft die Uhr ab, wird automatisch der beste freie {} {} gewählt.': '{0}{1} Loopt de klok af, dan wordt automatisch de beste vrije atleet {3} gekozen.',
   'Warte auf den Pick von {} …': 'Wachten op de pick van {0} …', 'Nächste Picks': 'Volgende picks', 'Pick {}': 'Pick {0}', 'Letzter Pick.': 'Laatste pick.',
