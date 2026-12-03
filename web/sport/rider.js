@@ -3,6 +3,8 @@ import { html, useState, useEffect } from '../vendor/preact-htm.js';
 import { all, flag, fmtPts, q, rpc, sb } from '../lib.js';
 import { CatBadge, discLabel, discOrder, discWithKm, foldWind, GROUP_LABEL, markText, leagueRank, raceLabel, recordName, recordShort, RELAYS, rememberAthlete, riderGroup, SexBadge, waAthleteUrl, waResultUrl } from './lib.js';
 
+// Rekorde, die ein Liga-Admin eintragen kann (wie set_result_record in der Datenbank; „=“ = eingestellt)
+const RECORDS = ['DR', '=DR', 'ER', '=ER', 'WR', '=WR'];
 // Ergebnisse werden ab dieser Saison gespeichert
 const FIRST_YEAR = 2025;
 
@@ -194,7 +196,7 @@ export function RiderModal() {
                 onClick=${(e) => e.stopPropagation()}>Quelle</a>` : ''}${!x.pts ? ' · zählt nicht (World Athletics führt das Ergebnis oder unter der Schwelle)' : ''}</small>`}
               ${data.admin && editRec && html`<small class="row" onClick=${(e) => e.stopPropagation()}><select class="mini" value=${x.record || ''}
                 onChange=${(e) => setRecord(x, e.target.value)} aria-label="Rekord"><option value="">kein Rekord</option>
-                ${Object.entries(RECORD).map(([k, l]) => html`<option value=${k}>${l}</option>`)}</select>
+                ${RECORDS.map((k) => html`<option value=${k}>${recordName(k, r?.nation)}</option>`)}</select>
                 <label class="mini-label">Meisterschaft Platz <input class="mini" type="number" min="1" style="width:4em" value=${x.champ_place ?? ''}
                   onChange=${(e) => setChamp(x, e.target.value)} /></label></small>`}
               ${x.wa_competition_id && html`<small><a href=${waResultUrl(x.wa_competition_id, x.wa_event_id)} target="_blank" rel="noopener"

@@ -16,7 +16,7 @@ const CODE = /^[\w.#:/-]*$|=>|\bconst\b|\breturn\b|[{};]\s*$|^https?:|^\.|^#|^[a
 export function isGerman(s: string): boolean {
   const t = s.replace(/\{\}/g, " ").trim();
   if (!/[a-zA-ZäöüÄÖÜß]{2}/.test(t)) return false;
-  if (/^https?:|var\(--|=>|^[A-Z][a-zA-Z]+[A-Z]\w*$/.test(s)) return false;   // Links, CSS, Code, Namen wie „RiderCell“
+  if (/^https?:|var\(--|=>|^[A-Z][a-zA-Z]+[A-Z]\w*$|^=?[A-Z]{1,4}$/.test(s)) return false;   // Links, CSS, Code, Namen wie „RiderCell“, Kürzel wie „=ER“
   if (LABEL.test(t)) return true;
   if (/^[A-Z]{1,4} – \S/.test(t)) return true;   // Kürzel mit Erklärung („OW – Olympia/WM“)
   if (CODE.test(s.replace(/\{\}/g, ""))) return false;   // eingesetzte Werte {} sind kein Code

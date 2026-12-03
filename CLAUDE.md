@@ -87,7 +87,8 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
   Lokal z. B. `initdb` + `pg_ctl` mit Socket in `/tmp/fa-pg`, Port 54329 (`TEST_DATABASE_URL` überschreibt).
   SQL-Tests in `tests/sql/NN_*.sql` (pgTAP-Schreibweise `is`/`ok`/`throws_ok`, kleiner Ersatz in `tests/sql/_tap.sql`, Beispieldaten
   `tests/sql/fixtures.sql`): Kader, Draft, Waiver, Tausch, Wertung/Einfrieren, Fristen, Berechtigungen – in beiden Apps gleich gehalten.
-- Syntax der App: `node --check web/views/<datei>.js`; TypeScript: `npm run lint`.
+- `npm run lint`: TypeScript (`tsc`) und ESLint für den App-Code in `web/` (`eslint.config.mjs`, gemeinsam): unbekannte Namen
+  (Tippfehler, fehlender Import – sonst Absturz erst beim Klick) und unbenutzte Variablen sind Fehler. Syntax einzeln: `node --check web/views/<datei>.js`.
 - Python-Skripte (Push, Feedback): `tests/datasync/test_*.py` (unittest, ohne Netz, `FakeDb` statt `db.py`), laufen in `npm test` mit.
 - Oberfläche: `tests/ui/seed.ts` (Testliga) + `tests/ui/mock-api.ts` (Supabase-Schnittstelle auf lokalem Postgres, RLS aktiv),
   `web/config.js` mit `http://localhost:54321`, `python3 -m http.server -d web`, Playwright in iPhone-Ansicht
