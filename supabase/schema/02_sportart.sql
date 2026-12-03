@@ -149,6 +149,16 @@ language sql stable security definer set search_path = public as $$
    where r.athlete_id = p_athlete and r.competition_id = p_competition and r.label = p_label;
 $$;
 
+-- Kurzfassung eines Ergebnisses für die Push-Nachricht (bester Lauf des Wettkampfs): Leistung und Platz, z. B. „1:44.90 · Platz 2“
+create or replace function _result_text(p_athlete text, p_competition text, p_league uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select concat_ws(' · ', nullif(w.mark, ''), case when w.place > 0 then
+           case when _league_lang(p_league) = 'nl' then 'plaats ' else 'Platz ' end || w.place end)
+    from results r join wa_results w on w.id = r.wa_result_id
+   where r.athlete_id = p_athlete and r.competition_id = p_competition
+   order by r.points desc, w.place nulls last limit 1;
+$$;
+
 -- Überschrift dazu in der Sprache der Liga; DR = Rekord des Landes der Liga
 create or replace function _highlight_title(p_kind text, p_league uuid) returns text
 language sql stable security definer set search_path = public as $$

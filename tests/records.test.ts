@@ -63,6 +63,8 @@ describe("Zwischenzeiten und Rekorde", () => {
     await db.query("select set_result_record($1, 'DR')", [id]);
     expect(await hl("Mile")).toBe("DR");
     expect((await db.one("select _highlight_title('DR', $1) t", [league])).t).toBe("Deutscher Rekord!");
+    // Kurzfassung für die Push-Nachricht: Leistung und Platz des besten Laufs
+    expect((await db.one("select _result_text('wa-1', competition_id, $1) t from results where label = 'Mile'", [league])).t).toBe("3:46.82 · Platz 4");
     await db.query("select set_result_record($1, '=WR')", [id]);
     expect(await hl("Mile")).not.toBe("WR");
     // Zwischenzeit 3:30.09 schneller als alles davor → Bestleistung

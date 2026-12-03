@@ -48,4 +48,13 @@ begin
     delete from athlete_feed where changed_at > now() - interval '7 days';
     insert into schema_changes (name) values ('feed_recheck_2026_11');
   end if;
+  -- Push bei jedem neuen Ergebnis (nicht nur zählenden Punkten): bisherige Ergebnisse der Kader als gemeldet eintragen
+  if not exists (select 1 from schema_changes where name = 'result_pushes_seed') then
+    insert into point_pushes (manager_id, athlete_id, competition_id, label, highlight)
+    select distinct on (re.manager_id, re.athlete_id, rs.competition_id, rs.label)
+           re.manager_id, re.athlete_id, rs.competition_id, rs.label, _point_highlight(re.athlete_id, rs.competition_id, rs.label)
+      from roster_entries re join results rs on rs.athlete_id = re.athlete_id and rs.result_date >= current_date - 15
+    on conflict do nothing;
+    insert into schema_changes (name) values ('result_pushes_seed');
+  end if;
 end $$;
