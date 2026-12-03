@@ -219,6 +219,25 @@ describe("Platz nach Punkten im Profil", () => {
   });
 });
 
+describe("Snake-Draft: automatischer Pick", () => {
+  it("füllt zuerst offene Positionen der Aufstellung statt nur nach Rang", async () => {
+    // zehn starke 800-m-Läufer, zwei schwächere Sprinter; Aufstellung: 800 m + 100 m, Kader 5, zwei Manager = 10 Picks.
+    // Nur nach Rang bekäme niemand einen Sprinter – mit Positionen bekommt jeder einen.
+    for (let i = 1; i <= 10; i++) await athlete(db, i, `L${i}`, "men", "800 Metres", 1200 - i);
+    for (const i of [11, 12]) await athlete(db, i, `S${i}`, "men", "100 Metres", 1100 - i);
+    await db.query("select refresh_pool(null)");
+    const L = await league({ draft_mode: "snake", roster_size: 5, lineup_groups: ["800", "100"], wildcards: 0, areas: ["Lauf", "Sprint"] });
+    await db.query("select start_draft($1)", [L.id]);
+    for (let i = 0; i < 10; i++) {
+      await db.query("update draft_state set deadline = now() - interval '1 second' where league_id = $1", [L.id]);
+      await db.query("select draft_tick($1)", [L.id]);
+    }
+    const sprinter = async (m: string) => Number((await db.one("select count(*) n from roster_entries where manager_id = $1 and athlete_id in ('wa-11', 'wa-12')", [m])).n);
+    expect([await sprinter(L.alice), await sprinter(L.bob)]).toEqual([1, 1]);
+    expect(Number((await db.one("select count(*) n from roster_entries where league_id = $1", [L.id])).n)).toBe(10);
+  });
+});
+
 describe("Pool-Rang", () => {
   it("folgt den Punkten im Bezugsjahr, sobald Punkte neu berechnet werden (z. B. nach einem Rekord)", async () => {
     await athlete(db, 1, "Vorn", "men", "800 Metres", 1150);

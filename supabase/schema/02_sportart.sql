@@ -133,6 +133,32 @@ language sql stable security definer set search_path = public as $$
   from athletes r where r.id = p_rider;
 $$;
 
+-- Snake-Draft, automatischer Pick: welche Positionen der Aufstellung muss der nächste Pick füllen? Der Kader wird wie bei
+-- der automatischen Aufstellung auf die festen Positionen verteilt, übrige Athleten belegen Wildcards. null = jeder passt
+-- (Wildcard frei, Aufstellung voll – dann Bank – oder Gesamtkader-Wertung), sonst die offenen Positionen.
+create or replace function _draft_open_slots(l leagues, p_manager uuid) returns text[]
+language plpgsql stable security definer set search_path = public as $$
+declare v_slot text; v_used text[] := '{}'; v_pick text; v_open text[] := '{}'; v_wc int := 0; v_rest int;
+begin
+  if l.scoring_mode <> 'lineup' then return null; end if;
+  foreach v_slot in array league_slots(l.id) loop
+    if v_slot like 'WC%' then v_wc := v_wc + 1; continue; end if;
+    select re.athlete_id into v_pick from roster_entries re
+     where re.manager_id = p_manager and re.released_on is null and not (re.athlete_id = any (v_used)) and _slot_ok(v_slot, re.athlete_id)
+     order by re.id limit 1;
+    if v_pick is null then v_open := v_open || v_slot; else v_used := v_used || v_pick; end if;
+  end loop;
+  v_rest := (select count(*)::int from roster_entries where manager_id = p_manager and released_on is null) - cardinality(v_used);
+  if v_rest < v_wc or cardinality(v_open) = 0 then return null; end if;
+  return v_open;
+end $$;
+
+-- Füllt der Athlet eine der offenen Positionen (null = jeder passt)?
+create or replace function _draft_fits(p_open text[], p_athlete text) returns boolean
+language sql stable as $$
+  select p_open is null or exists (select 1 from unnest(p_open) s where _slot_ok(s, p_athlete));
+$$;
+
 -- Liga-Einstellungen vereinheitlichen: Zahl der Positionen = wertende Athleten
 create or replace function _league_defaults() returns trigger
 language plpgsql as $$

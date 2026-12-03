@@ -134,8 +134,8 @@ const VIEWS = {
   // Draft
   'Diese Liga nutzt einen': 'Deze competitie gebruikt een', '. Der Admin trägt die Kader unter „Admin“ ein.': '. De beheerder vult de selecties in onder „Beheer”.',
   'Snake-Draft:': 'Snake-draft:',
-  'Die Manager wählen reihum je einen {}, in jeder Runde dreht sich die Reihenfolge um (1–2–3 … 3–2–1). Pro Pick gibt es {} Sekunden – danach wird automatisch der beste freie {} {} gewählt. Die Reihenfolge wird beim Start ausgelost.':
-    'De managers kiezen om de beurt een atleet; elke ronde draait de volgorde om (1–2–3 … 3–2–1). Per pick heb je {1} seconden – daarna wordt automatisch de beste vrije atleet {3} gekozen. De volgorde wordt bij de start geloot.',
+  'Die Manager wählen reihum je einen {}, in jeder Runde dreht sich die Reihenfolge um (1–2–3 … 3–2–1). Pro Pick gibt es {} Sekunden – danach wird der oberste noch freie {} deiner Vormerkliste gewählt, sonst automatisch {}. Die Reihenfolge wird beim Start ausgelost.':
+    'De managers kiezen om beurten een atleet, elke ronde draait de volgorde om (1–2–3 … 3–2–1). Per pick zijn er {1} seconden – daarna wordt de bovenste nog vrije atleet van je verlanglijst gekozen, anders automatisch {3}. De volgorde wordt bij de start geloot.',
   'Blind-Auktion': 'Blinde veiling',
   'mit {} Budgetpunkten pro Manager. Pro {} haben alle {} Sekunden für ein verdecktes Gebot – das höchste gewinnt sofort. Bei Gleichstand wird um +1 gestochen. Reihenfolge: {}.':
     'met {0} budgetpunten per manager. Per atleet heeft iedereen {2} seconden voor een blind bod – het hoogste wint meteen. Bij gelijkspel volgt een barrage met +1. Volgorde: {3}.',
@@ -172,7 +172,13 @@ const VIEWS = {
   '{} entfernen?': '{0} verwijderen?',
   'Admin-Modus:': 'Beheermodus:', 'draften?': 'kiezen?', 'für {} draften?': 'voor {0} kiezen?', 'Ja, draften': 'Ja, kiezen', 'Nein': 'Nee',
   'An der Reihe': 'Aan de beurt', 'Wähle deinen {}.': 'Kies je atleet.', 'Admin-Modus: Du bist nicht dran – ein Pick hier geht an {}.': 'Beheermodus: jij bent niet aan de beurt – een pick hier gaat naar {0}.',
-  '{}{} Läuft die Uhr ab, wird automatisch der beste freie {} {} gewählt.': '{0}{1} Loopt de klok af, dan wordt automatisch de beste vrije atleet {3} gekozen.',
+  '{}{} Läuft die Uhr ab, wird der oberste noch freie {} deiner Vormerkliste gewählt, sonst automatisch {}.': '{0}{1} Loopt de klok af, dan wordt de bovenste nog vrije atleet van je verlanglijst gekozen, anders automatisch {3}.',
+  'Bis du dran bist, kannst du {} vormerken (☆). Läuft deine Uhr ab, wird der oberste noch freie gewählt.': 'Tot je aan de beurt bent, kun je atleten op je verlanglijst zetten (☆). Loopt je klok af, dan wordt de bovenste nog vrije gekozen.',
+  'Meine Vormerkliste ({})': 'Mijn verlanglijst ({0})',
+  'Leer – mit ☆ in der Liste vormerken. Läuft deine Uhr ab, wird der oberste noch freie {} gewählt, sonst automatisch {}.': 'Leeg – zet atleten met ☆ op je lijst. Loopt je klok af, dan wordt de bovenste nog vrije atleet gekozen, anders automatisch {1}.',
+  'vormerken': 'op verlanglijst zetten', 'nicht mehr vormerken': 'van verlanglijst halen',
+  'der beste freie Athlet, der eine offene Position deiner Aufstellung füllt (Wildcard zählt mit)': 'de beste vrije atleet die een open positie in je opstelling vult (wildcard telt mee)',
+  'der beste freie Athlet': 'de beste vrije atleet',
   'Warte auf den Pick von {} …': 'Wachten op de pick van {0} …', 'Nächste Picks': 'Volgende picks', 'Pick {}': 'Pick {0}', 'Letzter Pick.': 'Laatste pick.',
   'Mein Kader ({}/{})': 'Mijn selectie ({0}/{1})', 'Letzte Picks': 'Laatste picks', 'Notification': 'Notification',
   // Ligen, Liga anlegen, Beitreten
@@ -439,7 +445,7 @@ const RULES = {
   'FAAB (verdeckt bieten)': 'FAAB (blind bieden)', 'Priorität (Letzter zuerst)': 'Prioriteit (laatste eerst)', 'Keeper': 'Keepers',
   'bis {}, Preis Vorjahr + {}': 'tot {0}, prijs vorig jaar + {1}', 'Draft: {}': 'Draft: {0}',
   'Reihum je ein Athlet, jede Runde in umgekehrter Reihenfolge (1–2–3, 3–2–1). Startreihenfolge wird ausgelost.': 'Om de beurt één atleet, elke ronde in omgekeerde volgorde (1–2–3, 3–2–1). De startvolgorde wordt geloot.',
-  '{} Sekunden pro Pick – sonst wird automatisch der beste freie Athlet gewählt.': '{0} seconden per pick – anders wordt automatisch de beste vrije atleet gekozen.',
+  '{} Sekunden pro Pick – sonst wird der oberste noch freie Athlet deiner Vormerkliste gewählt, ohne Liste automatisch {}.': '{0} seconden per pick – anders wordt de bovenste nog vrije atleet van je verlanglijst gekozen, zonder lijst automatisch {1}.',
   '; die {} Punkte bleiben für FAAB-Wechsel': '; de {0} punten blijven voor FAAB-wissels', 'Athleten kosten nichts{}.': 'Atleten kosten niets{0}.',
   '{} Budgetpunkte': '{0} budgetpunten', 'pro Manager. Athleten kommen {} unter den Hammer.': 'per manager. Atleten gaan {0} onder de hamer.',
   'Jedes Gebot +1 oder mehr, die Uhr springt auf {} Sekunden zurück. Läuft sie ab, gewinnt das Höchstgebot.': 'Elk bod +1 of meer, de klok springt terug naar {0} seconden. Loopt die af, dan wint het hoogste bod.',
