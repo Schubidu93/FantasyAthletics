@@ -1,6 +1,6 @@
 // Top-Leistungen: einzelne Ergebnisse mit den meisten Punkten in einem Zeitraum (Standard: letzte 30 Tage), optional je Disziplin
 import { html, useState } from '../vendor/preact-htm.js';
-import { fmtDate, fmtPts, Loading, openRider, rpc, useLoad } from '../lib.js';
+import { fmtDate, fmtPts, Loading, openRider, rpc, useLoad, useResultOwners } from '../lib.js';
 import { BackToAthlete, DiscFilter, discLabel, raceLabel, SexBadge } from './lib.js';
 
 const iso = (d) => d.toISOString().slice(0, 10);
@@ -36,6 +36,7 @@ export function TopResults({ c }) {
     p_league: c.league.id, p_manager: team || null, p_order: order, p_nation: c.league.nation || 'GER' }), [c.league.id, c.league.gender, a, b, disc, team, order]);
   // nur Athleten, die es in dieser Liga gibt (Bereiche der Liga)
   const rows = (list.data || []).filter((r) => c.riderMap[r.athlete_id]).slice(0, 100);
+  const counted = useResultOwners(c, rows.map((r) => r.competition_id));   // Team, für das ein Ergebnis gezählt hat
 
   return html`<section class="card">
     <${BackToAthlete} />
@@ -56,14 +57,14 @@ export function TopResults({ c }) {
     ${!list.data ? html`<${Loading} error=${list.error} />` : rows.length === 0 ? html`<p class="muted">Keine Ergebnisse mit Punkten in diesem Zeitraum.</p>` : html`
       <ul class="list compact">${rows.map((r, i) => {
         const p = c.riderMap[r.athlete_id];
-        const owner = c.managerMap[c.owner[r.athlete_id]];
+        const owner = counted(r.athlete_id, r.competition_id);
         const bonus = [Number(r.pb_points) > 0 && 'PB', Number(r.record_points) > 0 && 'Rekord'].filter(Boolean).join(' + ');
         return html`<li key=${`${r.athlete_id}|${r.competition_id}|${r.discipline}|${r.race}|${i}`} class=${`pts-right${owner && owner.id === c.me?.id ? ' me' : ''}`}>
           <span><span class="res-place">${i + 1}.</span>${' '}
             <button type="button" class="linkish" onClick=${() => openRider(r.athlete_id)}>${p.name}</button>
             ${c.league.gender === 'mixed' && html` <${SexBadge} g=${p.gender} />`}
             <small class="muted"><br />${discLabel(r.discipline)}${r.race && r.race !== 'F' ? ` · ${raceLabel(r.race)}` : ''}${r.mark ? ` · ${r.mark}` : ''}${r.wa_points ? ` · ${r.wa_points} WA-P.` : ''}${bonus ? ` · ${bonus}` : ''}
-              <br />${fmtDate(r.result_date)} · ${r.competition || ''} · ${owner ? owner.team_name : 'frei'}</small></span>
+              <br />${fmtDate(r.result_date)} · ${r.competition || ''}${owner ? ` · für ${owner.team_name}` : ''}</small></span>
           <span><strong>${fmtPts(r.points)}</strong></span></li>`;
       })}</ul>`}
   </section>`;
