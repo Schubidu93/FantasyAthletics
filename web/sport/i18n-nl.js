@@ -178,6 +178,8 @@ const VIEWS = {
   '{} gedraftet.': '{0} gekozen.',
   '★ Vorgemerkt': '★ Op verlanglijst',
   '☆ Vormerken': '☆ Op verlanglijst zetten',
+  'Vormerken': 'Verlanglijst',
+  'Leg dir vor dem Draft eine Wunschliste an (☆). Läuft im Draft deine Uhr ab, wird der oberste noch freie {} gewählt.': 'Maak vóór de draft een verlanglijst (☆). Loopt in de draft je klok af, dan wordt de bovenste nog vrije atleet gekozen.',
   'Admin-Modus:': 'Beheermodus:', 'draften?': 'kiezen?', 'für {} draften?': 'voor {0} kiezen?', 'Ja, draften': 'Ja, kiezen', 'Nein': 'Nee',
   'An der Reihe': 'Aan de beurt', 'Wähle deinen {}.': 'Kies je atleet.', 'Admin-Modus: Du bist nicht dran – ein Pick hier geht an {}.': 'Beheermodus: jij bent niet aan de beurt – een pick hier gaat naar {0}.',
   '{}{} Läuft die Uhr ab, wird der oberste noch freie {} deiner Vormerkliste gewählt, sonst automatisch {}.': '{0}{1} Loopt de klok af, dan wordt de bovenste nog vrije atleet van je verlanglijst gekozen, anders automatisch {3}.',
@@ -188,7 +190,7 @@ const VIEWS = {
   'der beste freie Athlet, der eine offene Position deiner Aufstellung füllt (Wildcard zählt mit)': 'de beste vrije atleet die een open positie in je opstelling vult (wildcard telt mee)',
   'der beste freie Athlet': 'de beste vrije atleet',
   'Warte auf den Pick von {} …': 'Wachten op de pick van {0} …', 'Nächste Picks': 'Volgende picks', 'Pick {}': 'Pick {0}', 'Letzter Pick.': 'Laatste pick.',
-  'Mein Kader ({}/{})': 'Mijn selectie ({0}/{1})', 'Letzte Picks': 'Laatste picks', 'Notification': 'Notification',
+  'Mein Kader ({}/{})': 'Mijn selectie ({0}/{1})', 'Notification': 'Notification',
   // Ligen, Liga anlegen, Beitreten
   'Draft am {}': 'Draft op {0}', 'Draft steht bevor': 'Draft komt eraan', 'Draft läuft': 'Draft loopt', 'Saison beendet': 'Seizoen afgelopen',
   'Saison läuft': 'Seizoen loopt', 'Abmelden': 'Afmelden', 'Du bist noch in keiner Liga. Lege eine an oder tritt mit einem Einladungscode bei.':
