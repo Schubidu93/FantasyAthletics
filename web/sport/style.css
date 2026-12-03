@@ -70,3 +70,10 @@ select.mini { font-size: .75rem; padding: 2px 6px; width: auto; min-height: 0; }
 
 /* Athletenliste: am großen Bildschirm steht der Platz in der Spalte „#“ – neben dem Namen nur in der Handy-Ansicht */
 @media (min-width: 721px) { .people-tbl .rider-line .res-place { display: none; } }
+
+/* Rechenweg der Punkte im Athletenprofil (zum Aufklappen) */
+.calc summary { cursor: pointer; list-style: none; }
+.calc summary::-webkit-details-marker { display: none; }
+.calc summary::before { content: '▸ '; }
+.calc[open] summary::before { content: '▾ '; }
+.calc ul { margin: 4px 0 2px; padding-left: 1.1em; color: var(--muted); }

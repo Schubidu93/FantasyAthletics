@@ -1,7 +1,8 @@
 // Aufstellung für den nächsten Spieltag (Team → Kader): Leichtathletik mit festen Positionen je Disziplin
 import { html, useState, useEffect } from '../vendor/preact-htm.js';
 import { fmtDeadline } from '../views/deadline.js';
-import { Msg, rpc, SlotTiles, useAction } from '../lib.js';
+import { Msg, rpc, SlotTiles, useAction, useRiderPoints12m, useRiderPoints30d } from '../lib.js';
+import { bestLineup, formScore } from '../views/best-lineup.js';
 import { leagueSlots, SlotLabel, slotOk } from './lib.js';
 
 // Feste Positionen: je Disziplingruppe (ggf. getrennt nach Männern/Frauen) plus Wildcards
@@ -11,6 +12,7 @@ export function Lineup({ c }) {
   const mine = c.active.filter((r) => r.manager_id === c.me.id).map((r) => c.riderMap[r.athlete_id]).filter(Boolean);
   const [sel, setSel] = useState(null);         // { slot: athlete_id }
   const a = useAction();
+  const p30 = useRiderPoints30d(c.league.gender), p12 = useRiderPoints12m(c.league.gender);
   useEffect(() => {
     if (!md) return;
     rpc('effective_lineup_slots', { p_matchday: md.id, p_manager: c.me.id })
@@ -45,7 +47,9 @@ export function Lineup({ c }) {
       <button class="primary" disabled=${a.busy}
         onClick=${() => a.run(() => rpc('set_lineup', { p_matchday: md.id, p_lineup: sel }), 'Aufstellung gespeichert.')}>
         Speichern (${filled}/${slots.length})</button>
+      <button type="button" onClick=${() => setSel(bestLineup(slots, mine, formScore(p30, p12), slotOk))}>✨ Beste Form aufstellen</button>
     </div>
+    <p class="muted small">„Beste Form“ stellt nach den Punkten der letzten 30 Tage auf (ohne Punkte: letzte 12 Monate). Danach noch speichern.</p>
     <${Msg} msg=${a.msg} />
   </section>`;
 }

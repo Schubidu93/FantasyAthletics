@@ -64,11 +64,37 @@ async function loadRider(slug, league) {
   // Platz je Jahr nur unter den in der Liga wählbaren Athleten (Land, Geschlecht, Bereiche)
   const season = league ? Object.fromEntries((await rpc('athlete_league_ranks', { p_league: league, p_athlete: slug }) || []).map((x) => [x.year, x])) : {};
   // voller PB-Bonus (zum Erkennen von =PB, das halb zählt)
-  const pbFull = Number((await q(sb.from('scoring_config').select('pb_points').eq('id', 1)))[0]?.pb_points ?? 10);
+  const cfg = (await q(sb.from('scoring_config').select('pb_points,perf_threshold,perf_factor').eq('id', 1)))[0] || {};
+  const pbFull = Number(cfg.pb_points ?? 10);
   // Rückenwind: gewertete und gültige Leistung einer Runde in einer Zeile (Punkte stehen an der gewerteten)
-  const results = foldWind(rows).map((r) => ({ ...r, pts: pts[r.id] || null, pbFull }));
+  const results = foldWind(rows).map((r) => ({ ...r, pts: pts[r.id] || null, pbFull, cfg }));
   return { rider, results, toplists, season, admin, pbs };
 }
+
+// Rechenweg der Punkte eines Ergebnisses zum Aufklappen. Die Teile stehen fertig in der Datenbank (rebuild_results);
+// der Disziplin-Faktor wird nur zum Anzeigen aus dem Leistungsanteil zurückgerechnet (keine zweite Wertungsregel).
+function Calc({ x, nation }) {
+  const p = x.pts, thr = Number(x.cfg?.perf_threshold), f = Number(x.cfg?.perf_factor);
+  const over = Number(x.result_score) - thr, perf = Number(p.perf_points);
+  const factor = over > 0 && perf > 0 && f > 0 && !x.relay && !/^Cross Country/.test(x.discipline) ? perf / (over * f) : null;
+  const pb = Number(p.pb_points), rec = Number(p.record_points), place = Number(p.placing_points);
+  const parts = [`Leistung ${fmtPts(perf)}`, `Platz ${fmtPts(place)}`, rec && `Rekord ${fmtPts(rec)}`, pb && `PB ${fmtPts(pb)}`].filter(Boolean);
+  const perfText = factor ? `Leistung: (${x.result_score} WA-Punkte − ${thr}) × ${fmtFactor(f)} × Disziplin-Faktor ${fmtFactor(factor)} = ${fmtPts(perf)}`
+    : x.result_score && perf === 0 ? `Leistung: ${x.result_score} WA-Punkte, nicht über ${thr} = 0` : `Leistung: ${fmtPts(perf)}`;
+  const cat = x.champ_category || x.category || '–';
+  const placeText = place <= 0 ? 'Platz: keine Platzierungspunkte'
+    : x.placing_place === 0 ? `Platz: fürs Finale qualifiziert, Kategorie ${cat} = ${fmtPts(place)}`
+    : `Platz: ${x.champ_place || x.placing_place || x.place}. Platz, Kategorie ${cat} = ${fmtPts(place)}`;
+  const lines = [perfText, placeText,
+    pb > 0 && (pb < Number(x.pbFull) ? `Bestleistung eingestellt (halber Bonus) = ${fmtPts(pb)}` : `Persönliche Bestleistung = ${fmtPts(pb)}`),
+    rec > 0 && html`${recordName(x.record, nation)}${` = ${fmtPts(rec)}`}`,
+    x.relay && `Staffel: 1/${RELAYS[x.relay]?.legs || 3} der Punkte`].filter(Boolean);
+  return html`<details class="calc" onClick=${(e) => e.stopPropagation()}>
+    <summary class="small muted">${x.result_score ? `${x.result_score} WA-P. · ` : ''}${parts.join(' + ')}</summary>
+    <ul class="small">${lines.map((t) => html`<li>${t}</li>`)}<li><strong>${`Summe: ${fmtPts(p.points)} Punkte`}</strong></li></ul>
+  </details>`;
+}
+const fmtFactor = (v) => (Math.round(v * 100) / 100).toLocaleString('de-DE');
 
 export function RiderModal() {
   const [slug, setSlug] = useState(null);
@@ -192,10 +218,7 @@ export function RiderModal() {
               ${x.champ_place && html`<small class="muted">Gesamtfeld: ${x.place ? `${x.place}. Platz` : '–'}${x.category ? ` (Kat. ${x.category})` : ''}</small>`}
               ${x.relay && html`<small class="muted">gewertet als ${discLabel(x.discipline)} (Durchschnitt je Läufer), 1/${RELAYS[x.relay]?.legs || 3} der Punkte</small>`}
               ${runNote(x) && html`<small class="muted">${runNote(x)}</small>`}
-              ${(x.result_score || x.pts) && html`<small class="muted">${[x.result_score && `${x.result_score} WA-P.`, x.pts && [
-                `Leistung ${fmtPts(x.pts.perf_points)}`, `Platz ${fmtPts(x.pts.placing_points)}`,
-                Number(x.pts.record_points) && `Rekord ${fmtPts(x.pts.record_points)}`, Number(x.pts.pb_points) && `PB ${fmtPts(x.pts.pb_points)}`,
-              ].filter(Boolean).join(' + ')].filter(Boolean).join(' · ')}</small>`}
+              ${x.pts ? html`<${Calc} x=${x} nation=${r?.nation} />` : x.result_score && html`<small class="muted">${x.result_score} WA-P.</small>`}
               ${x.source === 'manual' && html`<small class="muted">Nachtrag${x.source_url ? html` · <a href=${x.source_url} target="_blank" rel="noopener"
                 onClick=${(e) => e.stopPropagation()}>Quelle</a>` : ''}${!x.pts ? ' · zählt nicht (World Athletics führt das Ergebnis oder unter der Schwelle)' : ''}</small>`}
               ${data.admin && editRec && html`<small class="row" onClick=${(e) => e.stopPropagation()}><select class="mini" value=${x.record || ''}
