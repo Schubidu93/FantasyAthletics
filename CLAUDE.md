@@ -65,7 +65,8 @@
   `web/sport/i18n-nl.js` (Test `tests/i18n.test.ts`: jeder Schlüssel kommt in der App vor). Neue Texte dort mit eintragen. UCI Fantasy bleibt deutsch.
 - Tests: `tests/sql/NN_*.sql` (Spiellogik, in beiden Apps gleich), `tests/*.test.ts` (u. a. `workflows.test.ts`: jeder von der
   Datenbank gestartete Ablauf existiert), Oberflächentest `tests/ui/smoke.test.ts`
-  (öffnet alle Seiten in der iPhone-Ansicht und scheitert bei jedem Fehler; beide Apps gleich).
+  (öffnet alle Seiten in der iPhone-Ansicht und scheitert bei jedem Fehler; dazu Abläufe per Klick mit Prüfung in der Datenbank:
+  Wechsel-/Waiver-Antrag, Tausch anbieten, Snake-Pick mit Ja/Nein – neue Abläufe dort ergänzen; beide Apps gleich).
 
 ## Ablauf einer Änderung
 
