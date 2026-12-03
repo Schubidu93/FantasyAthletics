@@ -37,6 +37,11 @@ begin
     on conflict do nothing;
     insert into schema_changes (name) values ('point_pushes_seed');
   end if;
+  -- Sofort-Nachricht bei Rekord/Bestleistung: Höhepunkte bisheriger Ergebnisse gelten als gemeldet (keine Nachrichten-Flut beim Einführen)
+  if not exists (select 1 from schema_changes where name = 'highlight_seed') then
+    update point_pushes set highlight = _point_highlight(athlete_id, competition_id, label);
+    insert into schema_changes (name) values ('highlight_seed');
+  end if;
   -- Ergebnisse, die WA im Sammelabruf früher meldete als im Einzelabruf, galten als erledigt (z. B. DM Cross 2026):
   -- Athleten mit Neuem der letzten 7 Tage beim nächsten stündlichen Abruf einmal neu laden
   if not exists (select 1 from schema_changes where name = 'feed_recheck_2026_11') then
