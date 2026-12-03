@@ -1,6 +1,6 @@
 // Admin-Bereiche nur für Athletics Fantasy: Wertungsparameter (unter Einstellungen), Athleten hinzufügen, Nachträge
 import { html, useState } from '../vendor/preact-htm.js';
-import { COUNTRY_CODES, flag, fmtDate, fmtDateTime, Loading, Msg, q, rpc, sb, today, useAction, useLoad, withFlag } from '../lib.js';
+import { ask, COUNTRY_CODES, flag, fmtDate, fmtDateTime, Loading, Msg, q, rpc, sb, today, useAction, useLoad, withFlag } from '../lib.js';
 import { CatBadge, discLabel, RELAYS } from './lib.js';
 import { RiderCell } from './index.js';
 import { RiderPicker } from '../views/picker.js';
@@ -217,7 +217,7 @@ function ManualResults({ c }) {
               ? html` · <a href=${x.source_url} target="_blank" rel="noopener">Quelle</a>` : ''}
             ${counted.data && !g.rows.some((y) => counted.data.has(y.id)) ? ' · zählt nicht' : ''}</span></span>
           <span class="row nowrap"><button class="small" disabled=${a.busy} onClick=${() => startEdit(g)}>Bearbeiten</button>
-          <button class="small ghost" disabled=${a.busy} onClick=${() => confirm('Nachtrag löschen?') && a.run(async () => {
+          <button class="small ghost" disabled=${a.busy} onClick=${() => ask('Nachtrag löschen?') && a.run(async () => {
             for (const y of g.rows) await rpc('delete_manual_result', { p_id: y.id });
             list.reload(); }, 'Nachtrag gelöscht.')}>Löschen</button></span></li>`; })}</ul>`}
     </section>

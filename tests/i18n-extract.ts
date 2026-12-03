@@ -2,6 +2,7 @@
 // - Text zwischen Tags in html`…`-Vorlagen; eingesetzte Werte ${…} werden zu {} (so stehen die Sätze auch im Wörterbuch)
 // - title/placeholder/aria-label/alt in Vorlagen
 // - Zeichenketten im Code ('…', "…", `…`), die nach deutschem Text aussehen (Beschriftungen, Meldungen)
+// - Meldungen der Datenbank (raise exception in supabase/schema; die App zeigt sie wörtlich an)
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -101,6 +102,32 @@ export function germanTexts(web: string): Map<string, string[]> {
     const src = readFileSync(f, "utf8").replace(/^\s*(import|export \{)[^;]*;/gm, "");
     scanExpr(src, 0, out, true);
     for (const t of out) found.set(t, [...(found.get(t) ?? []), f.slice(web.length + 1)]);
+  }
+  return found;
+}
+
+/** Meldungen der Datenbank, wie die App sie anzeigt: Begriffe aus _word() eingesetzt (02_sportart.sql), andere Werte als {} */
+export function dbMessages(schemaDir: string): Map<string, string[]> {
+  const words = Object.fromEntries([...readFileSync(join(schemaDir, "02_sportart.sql"), "utf8")
+    .matchAll(/when '(\w+)' then '([^']*)'/g)].map((m) => [m[1], m[2]]));
+  const found = new Map<string, string[]>();
+  for (const f of readdirSync(schemaDir).filter((n) => n.endsWith(".sql"))) {
+    for (const m of readFileSync(join(schemaDir, f), "utf8").matchAll(/raise exception '((?:[^']|'')*)'((?:\s*,[^;]*)?);/g)) {
+      const args: string[] = [];
+      let depth = 0, cur = "";
+      for (const ch of m[2].replace(/^\s*,/, "")) {   // Argumente auf oberster Ebene (Kommas in Funktionsaufrufen zählen nicht)
+        if (ch === "(") depth++;
+        if (ch === ")") depth--;
+        if (ch === "," && depth === 0) { args.push(cur.trim()); cur = ""; } else cur += ch;
+      }
+      if (cur.trim()) args.push(cur.trim());
+      let i = 0;
+      const text = m[1].replace(/''/g, "'").replace(/%/g, () => {
+        const w = /^_word\('(\w+)'\)$/.exec(args[i++] ?? "");
+        return w ? words[w[1]] : "{}";
+      });
+      found.set(text, [...(found.get(text) ?? []), f]);
+    }
   }
   return found;
 }

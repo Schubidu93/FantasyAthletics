@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { germanTexts } from "./i18n-extract";
+import { dbMessages, germanTexts } from "./i18n-extract";
 
 // @ts-expect-error – reines JavaScript der App
 import { dictionary, translate } from "../web/i18n.js";
@@ -15,7 +15,7 @@ const NOT_TEXT = new Set(["Europe/Berlin", "Notification", "Escape", "Invalid lo
 const squash = (s: string) => s.replace(/\s+/g, " ").trim();
 
 describe("Niederländisch", () => {
-  const found = germanTexts(WEB);
+  const found = new Map([...germanTexts(WEB), ...dbMessages(join(WEB, "..", "supabase", "schema"))]);
   const entries: [string, string | ((...a: string[]) => string)][] = dictionary("nl");
   const keys = new Set(entries.map(([k]) => k));
 
@@ -61,6 +61,9 @@ describe("Niederländisch", () => {
     expect(nl("in dieser Liga · Platz 3 von 104 auf der Position Mittelstrecke"))
       .toBe("in deze competitie · plaats 3 van 104 op de positie Middellange afstand");
     expect(nl("Mutig. Sehr mutig. Auf diesen Kader wettet niemand.")).toBe("Moedig. Heel moedig. Op deze selectie wedt niemand.");
+    // Meldungen der Datenbank (Fehler beim Draft, Wechsel, Tausch …)
+    expect(nl("Dieser Athlet ist nicht verfügbar.")).toBe("Deze atleet is niet beschikbaar.");
+    expect(nl("Gebot muss mindestens 7 sein.")).toBe("Het bod moet minstens 7 zijn.");
   });
 
   it("Muster: Restzeit, Wochentag", () => {
