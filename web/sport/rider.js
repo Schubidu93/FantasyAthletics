@@ -1,6 +1,7 @@
 // Athleten-Fenster: Stammdaten, Toplisten und alle Ergebnisse (Lauf, Zeit, WA-Punkte, Fantasy-Punkte)
 import { html, useState, useEffect } from '../vendor/preact-htm.js';
 import { all, flag, fmtPts, q, rpc, sb } from '../lib.js';
+import { DraftActions } from '../views/draftactions.js';
 import { CatBadge, discLabel, discOrder, discWithKm, foldWind, GROUP_LABEL, markText, leagueRank, raceLabel, recordName, recordShort, RELAYS, rememberAthlete, riderGroup, SexBadge, waAthleteUrl, waResultUrl } from './lib.js';
 
 // Rekorde, die ein Liga-Admin eintragen kann (wie set_result_record in der Datenbank; „=“ = eingestellt)
@@ -143,6 +144,7 @@ export function RiderModal() {
             : html`<strong>${r.pool_rank ? 'In dieser Liga nicht wählbar' : 'Nicht im aktuellen Pool'}</strong>`}</div>`}
           ${r?.best_mark && html`<div class="small muted">Bestleistung ${discLabel(r.best_discipline)} ${r.best_mark} (${Math.round(r.ranking_points || 0)} WA-Punkte)</div>`}
           ${y && html`<div class="small">${y}: ${fmtPts(total)} Punkte${sr ? ` · Platz ${sr.season_rank} in dieser Liga` : ''}</div>`}
+          ${r && L && html`<${DraftActions} league=${L} athleteId=${r.id} name=${r.name} selectable=${!!pr} />`}
         </div>
         <button class="ghost small" onClick=${() => setSlug(null)} aria-label="Schließen">✕</button>
       </div>
