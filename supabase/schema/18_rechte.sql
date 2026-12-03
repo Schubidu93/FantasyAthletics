@@ -95,7 +95,7 @@ begin
     select p.oid::regprocedure::text from pg_proc p
      where p.pronamespace = 'public'::regnamespace
        and (p.proname like '\_%' or p.proname in (
-            'dispatch_workflow', 'scheduler_tick', 'run_maintenance', 'notify_new_points', 'weekly_summary',
+            'dispatch_workflow', 'scheduler_tick', 'run_maintenance', 'notify_new_points', 'weekly_summary', 'remind_deadlines',
             'refresh_season_stats', 'refresh_pool', 'rebuild_results', 'fit_scoring_coefficients', 'apply_records',
             'relink_event_riders', 'results_from_events', 'ranking_mismatch', 'prune_athletes'))
   loop
