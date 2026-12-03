@@ -1,6 +1,6 @@
 // Wettkämpfe: alle Wettkämpfe, bei denen Athleten aus dem Pool gestartet sind, mit deren Ergebnissen und Punkten
 import { html, useState, useMemo } from '../vendor/preact-htm.js';
-import { all, cached, flag, fmtDate, fmtPts, Loading, nationCode, normName, openRider, q, rpcAll, sb, useLoad, withFlag } from '../lib.js';
+import { all, cached, flag, fmtDate, fmtPts, Loading, nationCode, normName, openRider, q, rpcAll, sb, useLoad, useResultOwners, withFlag } from '../lib.js';
 import { BackToAthlete, CatBadge, DiscFilter, discLabel, discOrder, discWithKm, foldWind, markText, MONTHS, raceLabel, raceOrder, SexBadge, waResultUrl } from './lib.js';
 
 // WA-Wettkampfkategorien (World-Ranking-Regeln): OW = Olympia/WM … F = nationale Meetings
@@ -116,6 +116,7 @@ function RaceDetail({ c, slug }) {
     const rows = race ? await rpcAll('competition_results', { p_competition: slug, p_nation: c.league.nation || 'GER' }) : [];
     return { race, rows };
   }, [slug]);
+  const counted = useResultOwners(c, [slug]);   // Team, für das ein Ergebnis gezählt hat
   if (!data.data) return html`<${Loading} error=${data.error} />`;
   const { race, rows: allRows } = data.data;
   // Rückenwind: gewertete und gültige Leistung einer Runde in einer Zeile
@@ -156,7 +157,7 @@ function RaceDetail({ c, slug }) {
         ? html` · ${g.sex === 'women' ? 'Frauen' : 'Männer'} <${SexBadge} g=${g.sex} />` : ''}</strong>
         <span class="muted small">${fmtDate(g.date)}${race.id?.startsWith('wa-c') && g.event ? html` · <a href=${waResultUrl(race.id.slice(4), g.event)} target="_blank" rel="noopener">WA ↗</a>` : ''}</span></div>
       <ul class="list compact">${g.rows.map((r) => {
-        const owner = c.managerMap[c.owner[r.athlete_id]];
+        const owner = counted(r.athlete_id, slug);
         const name = c.riderMap[r.athlete_id]?.name || r.athlete_id;
         return html`<li key=${r.id} class=${owner && owner.id === c.me?.id ? 'me' : ''}>
           <span><span class="res-place">${r.wa_place ? `${r.wa_place}.` : r.remark || '–'}</span>${' '}

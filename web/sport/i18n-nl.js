@@ -343,7 +343,7 @@ const VIEWS = {
   'Saison bis heute · {} Spieltag{}': 'Seizoen tot nu · {0} speelronde{1}', 'Platz {} von {} an diesem Spieltag': 'Plaats {0} van {1} in deze speelronde',
   'An diesem Spieltag noch keine Punkte.': 'In deze speelronde nog geen punten.', 'von Hand korrigiert': 'handmatig gecorrigeerd',
   '{} ohne Punkte an diesem Spieltag sind nicht aufgeführt.': 'Atleten zonder punten in deze speelronde staan er niet bij.', 'Deine Punkte': 'Jouw punten',
-  'Manager-Profil': 'Managerprofiel', 'Titel': 'Titels', 'Bester Draft-Pick': 'Beste draftpick',
+  '· für {}': '· voor {0}', 'Manager-Profil': 'Managerprofiel', 'Titel': 'Titels', 'Bester Draft-Pick': 'Beste draftpick',
   'Bester Zugang per Tausch': 'Beste aanwinst via ruil', 'Bester Zugang per {}': 'Beste aanwinst via {0}', 'Platz {} von {} · {} Pkt.': 'Plaats {0} van {1} · {2} ptn.', 'läuft: Platz {} von {} · {} Pkt.': 'bezig: plaats {0} van {1} · {2} ptn.',
   '✨ Beste Form aufstellen': '✨ Beste vorm opstellen',
   '„Beste Form“ stellt nach den Punkten der letzten 30 Tage auf (ohne Punkte: letzte 12 Monate). Danach noch speichern.':
