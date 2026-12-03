@@ -343,6 +343,11 @@ const VIEWS = {
   'Saison bis heute · {} Spieltag{}': 'Seizoen tot nu · {0} speelronde{1}', 'Platz {} von {} an diesem Spieltag': 'Plaats {0} van {1} in deze speelronde',
   'An diesem Spieltag noch keine Punkte.': 'In deze speelronde nog geen punten.', 'von Hand korrigiert': 'handmatig gecorrigeerd',
   '{} ohne Punkte an diesem Spieltag sind nicht aufgeführt.': 'Atleten zonder punten in deze speelronde staan er niet bij.', 'Deine Punkte': 'Jouw punten',
+  '🏆 Meister:': '🏆 Kampioen:', 'Meister': 'Kampioen', 'Titelverteidiger': 'Titelverdediger', 'Liga-Ticker': 'Competitieticker',
+  '⚔️ Dein Duell · {}': '⚔️ Jouw duel · {0}', 'Tabelle →': 'Stand →', 'An diesem Spieltag hast du spielfrei.': 'In deze speelronde ben je vrij.',
+  'Zwischenstand · Spieltag bis {}': 'Tussenstand · speelronde tot {0}', 'Gegner:': 'Tegenstander:',
+  '🔁 {} und {} tauschen: {} ↔ {}': '🔁 {0} en {1} ruilen: {2} ↔ {3}', '🥇 {}: {} gewinnt den Spieltag mit {} Punkten': '🥇 {0}: {1} wint de speelronde met {2} punten',
+  '🔥 {} holt {} Punkte für {}': '🔥 {0} haalt {1} punten voor {2}',
   'an {} Spieltag{} gepunktet': 'in {0} speelronde{1} gescoord', 'abgegeben': 'afgestaan', 'inzwischen abgegeben': 'inmiddels afgestaan',
   'Duelle': 'Duels', 'Duell-Punkte: Sieg 3, Unentschieden 1': 'Duelpunten: winst 3, gelijk 1', 'Siege – Unentschieden – Niederlagen': 'Winst – gelijk – verlies',
   'Duelle je Spieltag: Sieg 3, Unentschieden 1 Punkt. Gleichstand: zuerst mehr Gesamtpunkte, dann Spieltagssiege.':
