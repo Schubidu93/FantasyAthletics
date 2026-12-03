@@ -2,7 +2,7 @@
 import { html, useState, useMemo } from '../vendor/preact-htm.js';
 import { cached, fmtPts, Loading, normName, rpc, rpcAll, useLoad } from '../lib.js';
 import { GroupFilter, groupFilterMatch } from './lib.js';
-import { rank, RiderCell } from './index.js';
+import { RiderCell } from './index.js';
 
 export function Riders({ c }) {
   // Punkte ändern sich nur mit dem Ergebnisabruf: beim Wechsel zwischen den Seiten kurz behalten (cached)
