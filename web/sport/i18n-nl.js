@@ -91,7 +91,7 @@ const UI = {
   'Platz unter den Athleten dieser Position der Liga (nach Punkten im Vorjahr der Saison)': 'Plaats onder de atleten op deze positie (op punten van vorig seizoen)',
   'Keine eigene Position in dieser Liga – nur auf einer Wildcard': 'Geen eigen positie in deze competitie – alleen op een wildcard',
   'nur Wildcard': 'alleen wildcard', 'Beste Leistung der letzten 12 Monate': 'Beste prestatie van de laatste 12 maanden',
-  'Alle Kategorien': 'Alle categorieën', 'Alle Jahre': 'Alle jaren', 'Alle Spieltage': 'Alle speelrondes', 'Alle Länder': 'Alle landen',
+  'Alle Kategorien': 'Alle categorieën', 'Alle Jahre': 'Alle jaren', 'Alle Monate': 'Alle maanden', 'Alle Spieltage': 'Alle speelrondes', 'Alle Länder': 'Alle landen',
   'nur mit Athleten aus Kadern': 'alleen met atleten uit selecties', 'Es werden die neuesten 300 angezeigt – Filter eingrenzen.': 'De nieuwste 300 worden getoond – filter verder.',
   '← Alle Wettkämpfe': '← Alle wedstrijden', 'Wettkampf nicht gefunden.': 'Wedstrijd niet gevonden.', '{}{} {} · {} Punkte gesamt': '{0}{1} {2} · {3} punten totaal',
   'Nur {} ·{}': 'Alleen {0} ·{1}', 'alle Disziplinen zeigen': 'alle onderdelen tonen', 'WA-Ergebnisse ↗': 'WA-uitslagen ↗', 'Ergebnisliste ↗': 'Uitslagenlijst ↗',
@@ -258,7 +258,7 @@ const VIEWS = {
     'Ook ongelijk mogelijk (bijv. 1 tegen 2): wie meer atleten krijgt, ontslaat daarvoor eigen atleten. Beide moeten akkoord gaan; daarna heeft de beheerder 24 uur vetorecht. Uitgevoerd bij de volgende deadline.',
   'gibt {}': 'geeft {0}', 'entlassen: {}': 'ontslaan: {0}', 'Annehmen': 'Accepteren', 'Ablehnen': 'Weigeren', 'Zurückziehen': 'Intrekken', 'Veto': 'Veto',
   'Annehmen und entlassen': 'Accepteren en ontslaan', 'Neues Angebot': 'Nieuw aanbod', 'Tauschpartner': 'Ruilpartner', 'Ich gebe': 'Ik geef',
-  'Ich bekomme': 'Ik krijg', 'Punkte {}: du gibst': 'Punten {0}: jij geeft', ', du bekommst': ', jij krijgt',
+  'Ich bekomme': 'Ik krijg', 'Punkte der letzten 12 Monate: du gibst': 'Punten van de laatste 12 maanden: jij geeft', '{}{} für dich': '{0}{1} voor jou', ', du bekommst': ', jij krijgt',
   'Du gibst mehr {} ab – {} wählt bei der Annahme, wen er dafür entlässt.': 'Je geeft meer atleten af – {1} kiest bij het accepteren wie daarvoor vertrekt.',
   'Angebot senden': 'Aanbod versturen',
   // Wechsel
@@ -540,8 +540,8 @@ const RULES = {
   'Ungleich möglich (1 gegen 2): Wer mehr bekommt, gibt dafür eigene Athleten ab; wer weniger bekommt, füllt per Wechsel-Antrag auf.': 'Ongelijk mogelijk (1 tegen 2): wie meer krijgt, staat daarvoor eigen atleten af; wie minder krijgt, vult aan via een wisselverzoek.',
   'Tabelle und Nachrichten': 'Stand en berichten', ', dann weniger Budget ausgegeben': ', dan minder budget uitgegeven',
   'Gleichstand: mehr Spieltagssiege, dann bester Einzelspieltag{}.': 'Gelijkspel: meer rondezeges, dan de beste losse speelronde{0}.',
-  'Duelle je Spieltag: Jedes Team tritt reihum gegen ein anderes an (jeder gegen jeden, bei ungerader Zahl hat einer spielfrei). Mehr Punkte am Spieltag = Sieg (3 Punkte), gleich = Unentschieden (1).':
-    'Duels per speelronde: elk team speelt om de beurt tegen een ander (iedereen tegen iedereen, bij een oneven aantal is er één vrij). Meer punten in de ronde = winst (3 punten), gelijk = gelijkspel (1).',
+  'Duelle je Spieltag: Jedes Team tritt reihum gegen ein anderes an (jeder gegen jeden, bei ungerader Zahl hat einer spielfrei). Mehr Punkte am Spieltag = Sieg (3 Punkte), gleich = Unentschieden (1). Das Ergebnis kommt nach jedem Spieltag per Push, die Wochen-Zusammenfassung nennt den nächsten Gegner.':
+    'Duels per speelronde: elk team speelt om de beurt tegen een ander (iedereen tegen iedereen, bij een oneven aantal is er één vrij). Meer punten in de ronde = winst (3 punten), gelijk = gelijkspel (1). De uitslag komt na elke speelronde via push, het weekoverzicht noemt de volgende tegenstander.',
   'Tabelle nach Duell-Punkten; Gleichstand: mehr Gesamtpunkte, dann mehr Spieltagssiege.': 'Stand op duelpunten; gelijkspel: meer totaalpunten, dan meer rondezeges.',
   'Push: „Neue Punkte“, Wochen-Zusammenfassung (montags 9 Uhr), Erinnerung 24 Stunden vor Wechsel-Runde und Stichtag, Wechsel-Ergebnisse und alles rund um Tausche.': 'Push: „Nieuwe punten”, weekoverzicht (maandag 9 uur), herinnering 24 uur vóór wisselronde en deadline, wisseluitslagen en alles rond ruilen.',
   'Daten': 'Gegevens', 'Alles von World Athletics ({} Toplisten und Ergebnislisten), Ergebnisse ab 2025.': 'Alles van World Athletics ({0} ranglijsten en uitslagenlijsten), uitslagen vanaf 2025.',
