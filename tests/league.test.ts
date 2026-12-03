@@ -119,7 +119,7 @@ describe("Aufstellung und Wertung", () => {
       .toEqual([{ slot: "800:M", athlete_id: "wa-1" }, { slot: "WC1", athlete_id: "wa-8" }]);
   });
 
-  it("Push „Neue Punkte“: einmal je neuem Ergebnis, nur für Aufgestellte", async () => {
+  it("Push bei jedem neuen Ergebnis: Punkte zählen nur für Aufgestellte", async () => {
     await db.query("insert into push_subscriptions (endpoint, user_id, p256dh, auth) values ('e1', $1, 'k', 'a')", [alice]);
     await db.query("select set_lineup($1, $2)", [md, { "800:M": "wa-1" }]);
     await db.query("update matchdays set starts_on = $2, deadline = now() - interval '1 hour' where id = $1", [md, day(-1)]);
@@ -128,11 +128,11 @@ describe("Aufstellung und Wertung", () => {
                     values ('wa-1', $1, 'Meeting', '800 Metres', 'A', 'F', 'F', 1, 1100, 1),
                            ('wa-3', $1, 'Meeting', '1500 Metres', 'A', 'F', 'F', 1, 1200, 1)`, [day(0)]);
     await db.query("select rebuild_results(null)");
-    expect((await db.one("select notify_new_points() n")).n).toBe(1);
-    const msg = await db.all("select title, body, url from notifications where user_id = $1", [alice]);
-    expect(msg).toHaveLength(1);
-    expect(msg[0].title).toBe("📈 Neue Punkte");
-    expect(msg[0].body).toMatch(/^Liga: M 800 \+200,00/);   // wa-3 nicht aufgestellt → keine Meldung
+    expect((await db.one("select notify_new_points() n")).n).toBe(2);
+    const msg = await db.all("select title, body, url from notifications where user_id = $1 order by title", [alice]);
+    expect(msg.map((m) => m.title)).toEqual(["📈 M 1500: neues Ergebnis", "📈 M 800: neues Ergebnis"]);
+    expect(msg[1].body).toBe("Liga · Platz 1 · +200,00 Punkte");
+    expect(msg[0].body).toMatch(/^Liga · Platz 1 · [\d,]+ Punkte, zählen nicht$/);   // wa-3 nicht aufgestellt
     expect(msg[0].url).toMatch(/\/points$/);
     expect((await db.one("select notify_new_points() n")).n).toBe(0);   // nicht doppelt
   });
