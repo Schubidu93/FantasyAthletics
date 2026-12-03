@@ -84,7 +84,7 @@ export function Rules({ c }) {
       <ul>
         ${l.draft_mode === 'snake' ? html`
           <li>Reihum je ein Athlet, jede Runde in umgekehrter Reihenfolge (1–2–3, 3–2–1). Startreihenfolge wird ausgelost.</li>
-          <li>${l.bid_seconds} Sekunden pro Pick – sonst wird automatisch der beste freie Athlet gewählt.</li>
+          <li>${l.bid_seconds} Sekunden pro Pick – sonst wird der oberste noch freie Athlet deiner Vormerkliste gewählt, ohne Liste automatisch ${l.scoring_mode === 'lineup' ? 'der beste freie Athlet, der eine offene Position deiner Aufstellung füllt (Wildcard zählt mit)' : 'der beste freie Athlet'}.</li>
           <li>Athleten kosten nichts${l.waiver_mode === 'faab' ? `; die ${l.budget} Punkte bleiben für FAAB-Wechsel` : ''}.</li>`
         : l.draft_mode === 'live' ? html`
           <li><strong>${l.budget} Budgetpunkte</strong> pro Manager. Athleten kommen ${l.draft_order === 'ranking' ? 'nach WA-Punkten' : 'reihum nominiert'} unter den Hammer.</li>

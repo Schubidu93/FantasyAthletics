@@ -16,6 +16,7 @@ export const SPORT = {
   fallbackBasis: 'den WA-Punkten der Toplisten', fallbackShort: 'WA',   // Draft-Report ohne Vorjahrespunkte
   rankingOption: 'nach WA-Punkten (beste zuerst)', rankingPhrase: 'nach WA-Punkten',   // Draft-Reihenfolge
   bestBy: 'nach WA-Punkten', orderLabel: 'nach WA-Punkten',   // Draft: automatische Wahl, Reihenfolge
+  autoPick: 'der beste freie Athlet, der eine offene Position deiner Aufstellung füllt (Wildcard zählt mit)',   // Snake-Draft bei Zeitablauf ohne Vormerkliste
   csvNameHint: 'Name wie bei World Athletics, z. B. „Robert FARKEN“', inPoolWord: 'im Pool',   // Offline-Draft (CSV)
   resultsSchedule: 'Ergebnisse werden stündlich von 8 bis 23 Uhr abgerufen.',
   // Sprache der Oberfläche je Liga (Wörterbuch in i18n-nl.js); ohne Angabe Deutsch
