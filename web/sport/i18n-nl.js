@@ -343,7 +343,7 @@ const VIEWS = {
   'Saison bis heute · {} Spieltag{}': 'Seizoen tot nu · {0} speelronde{1}', 'Platz {} von {} an diesem Spieltag': 'Plaats {0} van {1} in deze speelronde',
   'An diesem Spieltag noch keine Punkte.': 'In deze speelronde nog geen punten.', 'von Hand korrigiert': 'handmatig gecorrigeerd',
   '{} ohne Punkte an diesem Spieltag sind nicht aufgeführt.': 'Atleten zonder punten in deze speelronde staan er niet bij.', 'Deine Punkte': 'Jouw punten',
-  '🏆 Meister:': '🏆 Kampioen:', 'Meister': 'Kampioen', 'Titelverteidiger': 'Titelverdediger', 'Liga-Ticker': 'Competitieticker',
+  'Im Kader von': 'In de selectie van', '🏆 Meister:': '🏆 Kampioen:', 'Meister': 'Kampioen', 'Titelverteidiger': 'Titelverdediger', 'Liga-Ticker': 'Competitieticker',
   '⚔️ Dein Duell · {}': '⚔️ Jouw duel · {0}', 'Tabelle →': 'Stand →', 'An diesem Spieltag hast du spielfrei.': 'In deze speelronde ben je vrij.',
   'Zwischenstand · Spieltag bis {}': 'Tussenstand · speelronde tot {0}', 'Gegner:': 'Tegenstander:',
   '🔁 {} und {} tauschen: {} ↔ {}': '🔁 {0} en {1} ruilen: {2} ↔ {3}', '🥇 {}: {} gewinnt den Spieltag mit {} Punkten': '🥇 {0}: {1} wint de speelronde met {2} punten',
