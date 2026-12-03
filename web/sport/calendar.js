@@ -13,7 +13,7 @@ const when = (e) => (!e.end_date || e.end_date === e.start_date
   ? `${WD[day(e.start_date).getDay()]} ${dm(e.start_date)}`
   : `${dm(e.start_date)}–${dm(e.end_date)}`);
 
-const saved = { kind: '', area: '', term: '', disc: '' };
+const saved = { kind: '', area: '', term: '', disc: '', month: '' };
 // Hat der Wettkampf laut Programm eine Disziplin der gewählten Gruppe bzw. des Blocks? (ohne Programm: unbekannt → nein)
 const hasDisc = (e, value) => (e.events || []).some((u) => u.events.some((ev) => groupFilterMatch(value, { event_group: eventGroup(ev) })));
 
@@ -31,6 +31,7 @@ export function Calendar({ c }) {
   const [area, setArea] = useState(saved.area);
   const [term, setTerm] = useState(saved.term);
   const [disc, setDiscRaw] = useState(saved.disc);
+  const [month, setMonth] = useState(saved.month);
   const setDisc = (v) => { saved.disc = v; setDiscRaw(v); };
   const set = (k, f) => (e) => { saved[k] = e.target.value; f(e.target.value); };
   if (!events.data) return html`<${Loading} error=${events.error} />`;
@@ -38,8 +39,13 @@ export function Calendar({ c }) {
   const now = today();
   const areas = leagueAreas(c?.league);
   const t = normName(term);
-  const list = events.data
-    .filter((e) => (e.end_date || e.start_date) >= now)
+  const upcoming = events.data.filter((e) => (e.end_date || e.start_date) >= now);
+  // Monate mit kommenden Wettkämpfen (für den Monatsfilter; mehrtägige zählen in jedem berührten Monat)
+  const monthKeys = [...new Set(upcoming.map((e) => e.start_date.slice(0, 7)))];
+  const mon = monthKeys.includes(month) ? month : '';   // gemerkter Monat ist schon vorbei → alle
+  const inMonth = (e) => e.start_date.slice(0, 7) <= mon && (e.end_date || e.start_date).slice(0, 7) >= mon;
+  const list = upcoming
+    .filter((e) => !mon || inMonth(e))
     // nur Wettkämpfe mit Disziplinen der Liga (Bereiche unbekannt → anzeigen)
     .filter((e) => !e.areas || e.areas.some((a) => areas.includes(a)))
     .filter((e) => !kind || (e.kinds || []).includes(kind))
@@ -66,6 +72,10 @@ export function Calendar({ c }) {
       <select value=${area} onChange=${set('area', setArea)}>
         <option value="">Alle Regionen</option><option value="top">Höchste Kategorien (OW, DF, GW, GL)</option>
         <option value="int">International</option><option value="de">${nationText(home).name}</option>
+      </select>
+      <select value=${mon} onChange=${set('month', setMonth)}>
+        <option value="">Alle Monate</option>
+        ${monthKeys.map((k) => html`<option value=${k}>${MONTHS[+k.slice(5, 7) - 1]} ${k.slice(0, 4)}</option>`)}
       </select>
       <${GroupFilter} league=${c?.league} value=${disc} onChange=${setDisc} />
     </div>
