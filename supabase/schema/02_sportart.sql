@@ -133,6 +133,12 @@ language sql stable security definer set search_path = public as $$
   from athletes r where r.id = p_rider;
 $$;
 
+-- Sprache der Liga für Nachrichten der Datenbank (wie SPORT.uiLang in der App): niederländische Ligen auf Niederländisch
+create or replace function _league_lang(p_league uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select case when nation = 'NED' then 'nl' else 'de' end from leagues where id = p_league;
+$$;
+
 -- Snake-Draft, automatischer Pick: welche Positionen der Aufstellung muss der nächste Pick füllen? Der Kader wird wie bei
 -- der automatischen Aufstellung auf die festen Positionen verteilt, übrige Athleten belegen Wildcards. null = jeder passt
 -- (Wildcard frei, Aufstellung voll – dann Bank – oder Gesamtkader-Wertung), sonst die offenen Positionen.

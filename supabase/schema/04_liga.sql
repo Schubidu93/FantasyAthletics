@@ -31,6 +31,7 @@ begin
                else array['Lauf'] end,
           coalesce(s->>'nation', 'GER'))
   returning id into v_id;
+  update leagues set table_mode = coalesce(s->>'table_mode', 'total') where id = v_id;   -- Tabelle: Gesamtpunkte oder Duelle
   insert into managers (league_id, user_id, team_name) values (v_id, auth.uid(), p_team_name);
   insert into draft_state (league_id) values (v_id);
   return v_id;
@@ -147,6 +148,13 @@ begin
   elsif s ?| array['max_managers', 'roster_size', 'max_per_team', 'draft_mode', 'draft_order', 'gender', 'season_start', 'bid_seconds',
                    'lineup_mode', 'lineup_groups', 'wildcards', 'areas'] then
     raise exception 'Diese Einstellung ist nach dem Draft nicht mehr änderbar.';
+  end if;
+  -- Tabellenmodus: bis zum Beginn des ersten Spieltags änderbar
+  if s ? 'table_mode' and s->>'table_mode' is distinct from l.table_mode then
+    if exists (select 1 from matchdays where league_id = p_league and starts_on <= current_date) then
+      raise exception 'Der Tabellenmodus ist nach Beginn des ersten Spieltags nicht mehr änderbar.';
+    end if;
+    update leagues set table_mode = s->>'table_mode' where id = p_league;
   end if;
   -- jederzeit änderbar
   update leagues set

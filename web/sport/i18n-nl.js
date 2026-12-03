@@ -11,7 +11,7 @@ const UI = {
   'Liga nicht gefunden oder kein Zugriff.': 'Competitie niet gevonden of geen toegang.',
   'Liga': 'Competitie', 'Übersicht': 'Overzicht', 'Tabelle': 'Stand', 'Spieltage': 'Speelrondes', 'Draft': 'Draft', 'Team': 'Team',
   'Kader': 'Selectie', 'Punkte': 'Punten', 'Wechsel': 'Wissels', 'Mehr': 'Meer', 'Menü': 'Menu', 'Regeln': 'Regels', 'Admin': 'Beheer',
-  'Meine Ligen': 'Mijn competities', 'Letzter Abruf der Ergebnisse von {}': 'Laatste ophaalronde van uitslagen bij {0}',
+  'Meine Ligen': 'Mijn competities', '← Meine Ligen': '← Mijn competities', 'Letzter Abruf der Ergebnisse von {}': 'Laatste ophaalronde van uitslagen bij {0}',
   'Ergebnisse vom {}{}': 'Uitslagen van {0}{1}', 'Bereiche': 'Onderdelen', 'Unterbereiche': 'Subonderdelen', 'Lädt …': 'Laden …',
   'Athleten': 'Atleten', 'Athlet': 'Atleet', 'Toplisten': 'Ranglijsten', 'Wettkämpfe': 'Wedstrijden', 'Ergebnisse': 'Uitslagen',
   'Top-Leistungen': 'Topprestaties', 'Kalender': 'Kalender',
@@ -242,8 +242,11 @@ const VIEWS = {
   'Bewertet nach den Punkten {}: je Spieltag (gleicher Zeitraum im Vorjahr) zählen die besten {} der {} {} jedes Kaders.':
     'Beoordeeld op de punten {0}: per speelronde (dezelfde periode vorig jaar) tellen de beste {1} van de {2} atleten van elke selectie.',
   'Bewertet nach {} der gezogenen {}.': 'Beoordeeld op {0} van de gekozen atleten.', '{} Eine Prognose, keine Garantie.': '{0} Een voorspelling, geen garantie.',
-  'Pkt. (beste Aufstellung {})': 'Ptn. (beste opstelling {0})', 'Prognose: Platz {} · {} {}{}': 'Verwachting: plaats {0} · {1} {2}{3}', 'Pick': 'Pick',
+  'Pkt. (beste Aufstellung {})': 'Ptn. (beste opstelling {0})', 'Pick': 'Pick',
   'Runde': 'Ronde', 'Pkt. {}': 'Ptn. {0}', 'K = Keeper aus der Vorsaison.': 'K = keeper uit vorig seizoen.',
+  'In den Duellen ergibt das eine Bilanz von {} (Siege-Unentschieden-Niederlagen).': 'In de duels levert dat een balans op van {0} (winst-gelijk-verlies).',
+  'In den Duellen ergibt das eine Bilanz von {} (Siege-Niederlagen).': 'In de duels levert dat een balans op van {0} (winst-verlies).',
+  'Prognose: Platz {}{} · {} {}{}': 'Verwachting: plaats {0}{1} · {2} {3}{4}', ' · Duelle {}': ' · duels {0}',
   // Team, Tausch
   'Restbudget {}{}': 'Restbudget {0}{1}', '{} ab {}': '{0} vanaf {1}', 'Abgegebene {} ({})': 'Afgestane atleten ({1})', '{} – {} · {} Pkt.': '{0} – {1} · {2} ptn.',
   'Teamname ändern': 'Teamnaam wijzigen', 'angenommen – wird zum nächsten Stichtag ausgeführt': 'geaccepteerd – wordt bij de volgende deadline uitgevoerd',
@@ -341,6 +344,12 @@ const VIEWS = {
   'An diesem Spieltag noch keine Punkte.': 'In deze speelronde nog geen punten.', 'von Hand korrigiert': 'handmatig gecorrigeerd',
   '{} ohne Punkte an diesem Spieltag sind nicht aufgeführt.': 'Atleten zonder punten in deze speelronde staan er niet bij.', 'Deine Punkte': 'Jouw punten',
   'an {} Spieltag{} gepunktet': 'in {0} speelronde{1} gescoord', 'abgegeben': 'afgestaan', 'inzwischen abgegeben': 'inmiddels afgestaan',
+  'Duelle': 'Duels', 'Duell-Punkte: Sieg 3, Unentschieden 1': 'Duelpunten: winst 3, gelijk 1', 'Siege – Unentschieden – Niederlagen': 'Winst – gelijk – verlies',
+  'Duelle je Spieltag: Sieg 3, Unentschieden 1 Punkt. Gleichstand: zuerst mehr Gesamtpunkte, dann Spieltagssiege.':
+    'Duels per speelronde: winst 3, gelijk 1 punt. Gelijkspel: eerst meer totaalpunten, dan rondezeges.',
+  'ab {}': 'vanaf {0}', 'Spielfrei: {}': 'Vrij: {0}', 'Gesamtpunkte': 'Totaalpunten', 'Duelle je Spieltag': 'Duels per speelronde',
+  'Jeden Spieltag tritt jedes Team gegen ein anderes an (reihum, jeder gegen jeden). Mehr Punkte am Spieltag = Sieg (3 Punkte), gleich = Unentschieden (1). Die Tabelle zählt zuerst diese Punkte, dann die Gesamtpunkte.':
+    'Elke speelronde speelt elk team tegen een ander (om de beurt, iedereen tegen iedereen). Meer punten in de ronde = winst (3 punten), gelijk = gelijkspel (1). De stand telt eerst deze punten, dan de totaalpunten.',
 };
 
 const ADMIN = {
@@ -427,8 +436,8 @@ const ADMIN = {
   'Kader jetzt fixieren? Danach sind sie wie nach einem Live-Draft festgelegt.': 'Selecties nu vastleggen? Daarna liggen ze vast zoals na een live-draft.',
   'Kader fixieren': 'Selecties vastleggen', 'Alles in Ordnung – du kannst die Kader fixieren.': 'Alles in orde – je kunt de selecties vastleggen.',
   'Woche {}': 'Week {0}', 'Spieltag {}': 'Speelronde {0}', 'Name der Liga': 'Naam van de competitie',
-  'Nach dem Draft sind nur noch Wertungsmodus (gilt ab dem nächsten Stichtag), Transfers, {}-Modus und Saisonende änderbar. Beim Wechsel der Transfers werden die Standardfristen künftiger Spieltage neu gesetzt.':
-    'Na de draft zijn alleen nog telwijze (geldt vanaf de volgende deadline), transfers, wisselvorm en seizoenseinde te wijzigen. Bij een wissel van transfers worden de standaarddeadlines van toekomstige speelrondes opnieuw ingesteld.',
+  'Nach dem Draft sind nur noch Wertungsmodus (gilt ab dem nächsten Stichtag), Transfers, {}-Modus, Saisonende und – bis zum ersten Spieltag – die Tabelle änderbar. Beim Wechsel der Transfers werden die Standardfristen künftiger Spieltage neu gesetzt.':
+    'Na de draft zijn alleen nog telwijze (geldt vanaf de volgende deadline), transfers, wisselvorm, seizoenseinde en – tot de eerste speelronde – de stand te wijzigen. Bij een wissel van transfers worden de standaarddeadlines van toekomstige speelrondes opnieuw ingesteld.',
   'Neue Saison anlegen': 'Nieuw seizoen aanmaken',
   'Legt eine neue Liga mit denselben Mitspielern und Einstellungen an. Alle sind sofort Mitglied. Mit Keepern darf jeder Manager {} aus seinem jetzigen Kader behalten – zum diesjährigen Preis plus Aufschlag.':
     'Maakt een nieuwe competitie aan met dezelfde deelnemers en instellingen. Iedereen is meteen lid. Met keepers mag elke manager {0} uit zijn huidige selectie houden – voor de prijs van dit jaar plus toeslag.',
@@ -531,7 +540,10 @@ const RULES = {
   'Ungleich möglich (1 gegen 2): Wer mehr bekommt, gibt dafür eigene Athleten ab; wer weniger bekommt, füllt per Wechsel-Antrag auf.': 'Ongelijk mogelijk (1 tegen 2): wie meer krijgt, staat daarvoor eigen atleten af; wie minder krijgt, vult aan via een wisselverzoek.',
   'Tabelle und Nachrichten': 'Stand en berichten', ', dann weniger Budget ausgegeben': ', dan minder budget uitgegeven',
   'Gleichstand: mehr Spieltagssiege, dann bester Einzelspieltag{}.': 'Gelijkspel: meer rondezeges, dan de beste losse speelronde{0}.',
-  'Push: „Neue Punkte“, Wochen-Zusammenfassung (montags 9 Uhr), Wechsel-Ergebnisse und alles rund um Tausche.': 'Push: „Nieuwe punten”, weekoverzicht (maandag 9 uur), wisseluitslagen en alles rond ruilen.',
+  'Duelle je Spieltag: Jedes Team tritt reihum gegen ein anderes an (jeder gegen jeden, bei ungerader Zahl hat einer spielfrei). Mehr Punkte am Spieltag = Sieg (3 Punkte), gleich = Unentschieden (1).':
+    'Duels per speelronde: elk team speelt om de beurt tegen een ander (iedereen tegen iedereen, bij een oneven aantal is er één vrij). Meer punten in de ronde = winst (3 punten), gelijk = gelijkspel (1).',
+  'Tabelle nach Duell-Punkten; Gleichstand: mehr Gesamtpunkte, dann mehr Spieltagssiege.': 'Stand op duelpunten; gelijkspel: meer totaalpunten, dan meer rondezeges.',
+  'Push: „Neue Punkte“, Wochen-Zusammenfassung (montags 9 Uhr), Erinnerung 24 Stunden vor Wechsel-Runde und Stichtag, Wechsel-Ergebnisse und alles rund um Tausche.': 'Push: „Nieuwe punten”, weekoverzicht (maandag 9 uur), herinnering 24 uur vóór wisselronde en deadline, wisseluitslagen en alles rond ruilen.',
   'Daten': 'Gegevens', 'Alles von World Athletics ({} Toplisten und Ergebnislisten), Ergebnisse ab 2025.': 'Alles van World Athletics ({0} ranglijsten en uitslagenlijsten), uitslagen vanaf 2025.',
   'stündlich 8–23 Uhr, sobald World Athletics sie veröffentlicht (kleine Wettkämpfe manchmal Tage später).': 'elk uur 8–23 uur, zodra World Athletics ze publiceert (kleine wedstrijden soms dagen later).',
   'Kontrolle': 'Controle', 'nachts alle Kader-Athleten komplett, die übrigen wöchentlich – Korrekturen werden übernommen.': "'s nachts alle selectieatleten volledig, de rest wekelijks – correcties worden overgenomen.",
@@ -547,6 +559,7 @@ const RULES = {
 
 // Meldungen der Datenbank (raise exception in supabase/schema; Test: tests/i18n.test.ts findet neue)
 const DB = {
+  'Der Tabellenmodus ist nach Beginn des ersten Spieltags nicht mehr änderbar.': 'De standvorm is na het begin van de eerste speelronde niet meer te wijzigen.',
   'Athlet nicht gefunden.': 'Atleet niet gevonden.',
   'Athlet nicht verfügbar.': 'Atleet niet beschikbaar.',
   'Athlet {} ist nicht frei.': 'Atleet {0} is niet vrij.',
