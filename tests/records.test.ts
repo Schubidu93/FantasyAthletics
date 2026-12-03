@@ -53,6 +53,22 @@ describe("Zwischenzeiten und Rekorde", () => {
       on conflict (athlete_id, date, discipline, wa_race, competition, not_legal) do update set mark = excluded.mark`);
     expect((await db.one("select record from wa_results where id = $1", [id])).record).toBe("WR");
   });
+
+  it("erkennt Rekord und echte Bestleistung für die Sofort-Nachricht", async () => {
+    const id = (await db.one("select id from wa_results where discipline = 'Mile'")).id;
+    const hl = async (label: string) => (await db.one(
+      "select _point_highlight('wa-1', competition_id, label) h from results where athlete_id = 'wa-1' and label = $1 order by result_date desc limit 1", [label])).h;
+    const league = (await db.one("select id from leagues limit 1")).id;
+    // Rekord geht vor; eingestellter Rekord („=WR“) zählt nicht als Rekord
+    await db.query("select set_result_record($1, 'DR')", [id]);
+    expect(await hl("Mile")).toBe("DR");
+    expect((await db.one("select _highlight_title('DR', $1) t", [league])).t).toBe("Deutscher Rekord!");
+    await db.query("select set_result_record($1, '=WR')", [id]);
+    expect(await hl("Mile")).not.toBe("WR");
+    // Zwischenzeit 3:30.09 schneller als alles davor → Bestleistung
+    expect(await hl("1500 Metres")).toBe("PB");
+    expect((await db.one("select _highlight_title('PB', $1) t", [league])).t).toBe("Persönliche Bestleistung!");
+  });
 });
 
 describe("Rekorde aus All-time-Listen", () => {

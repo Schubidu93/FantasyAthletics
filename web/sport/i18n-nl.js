@@ -343,6 +343,9 @@ const VIEWS = {
   'Saison bis heute · {} Spieltag{}': 'Seizoen tot nu · {0} speelronde{1}', 'Platz {} von {} an diesem Spieltag': 'Plaats {0} van {1} in deze speelronde',
   'An diesem Spieltag noch keine Punkte.': 'In deze speelronde nog geen punten.', 'von Hand korrigiert': 'handmatig gecorrigeerd',
   '{} ohne Punkte an diesem Spieltag sind nicht aufgeführt.': 'Atleten zonder punten in deze speelronde staan er niet bij.', 'Deine Punkte': 'Jouw punten',
+  '📤 Als Bild teilen': '📤 Delen als afbeelding', 'Tabelle nach {}': 'Stand na {0}', 'Draft-Noten': 'Draftcijfers',
+  'Eine Prognose, keine Garantie.': 'Een voorspelling, geen garantie.', 'Prognose-Platz {}': 'Voorspelde plaats {0}',
+  'Spieltagssieg: {}': 'Speelrondewinst: {0}', 'Zwischenstand': 'Tussenstand',
   'Im Kader von': 'In de selectie van', '🏆 Meister:': '🏆 Kampioen:', 'Meister': 'Kampioen', 'Titelverteidiger': 'Titelverdediger', 'Liga-Ticker': 'Competitieticker',
   '⚔️ Dein Duell · {}': '⚔️ Jouw duel · {0}', 'Tabelle →': 'Stand →', 'An diesem Spieltag hast du spielfrei.': 'In deze speelronde ben je vrij.',
   'Zwischenstand · Spieltag bis {}': 'Tussenstand · speelronde tot {0}', 'Gegner:': 'Tegenstander:',
@@ -548,7 +551,7 @@ const RULES = {
   'Duelle je Spieltag: Jedes Team tritt reihum gegen ein anderes an (jeder gegen jeden, bei ungerader Zahl hat einer spielfrei). Mehr Punkte am Spieltag = Sieg (3 Punkte), gleich = Unentschieden (1). Das Ergebnis kommt nach jedem Spieltag per Push, die Wochen-Zusammenfassung nennt den nächsten Gegner.':
     'Duels per speelronde: elk team speelt om de beurt tegen een ander (iedereen tegen iedereen, bij een oneven aantal is er één vrij). Meer punten in de ronde = winst (3 punten), gelijk = gelijkspel (1). De uitslag komt na elke speelronde via push, het weekoverzicht noemt de volgende tegenstander.',
   'Tabelle nach Duell-Punkten; Gleichstand: mehr Gesamtpunkte, dann mehr Spieltagssiege.': 'Stand op duelpunten; gelijkspel: meer totaalpunten, dan meer rondezeges.',
-  'Push: „Neue Punkte“, Wochen-Zusammenfassung (montags 9 Uhr), Erinnerung 24 Stunden vor Wechsel-Runde und Stichtag, Wechsel-Ergebnisse und alles rund um Tausche.': 'Push: „Nieuwe punten”, weekoverzicht (maandag 9 uur), herinnering 24 uur vóór wisselronde en deadline, wisseluitslagen en alles rond ruilen.',
+  'Push: „Neue Punkte“, eigene Sofort-Nachricht bei Rekord oder persönlicher Bestleistung eines Athleten aus deinem Kader, Wochen-Zusammenfassung (montags 9 Uhr), Erinnerung 24 Stunden vor Wechsel-Runde und Stichtag, Wechsel-Ergebnisse und alles rund um Tausche.': 'Push: „Nieuwe punten”, eigen bericht bij een record of persoonlijk record van een atleet uit je team, weekoverzicht (maandag 9 uur), herinnering 24 uur vóór wisselronde en deadline, wisseluitslagen en alles rond ruilen.',
   'Daten': 'Gegevens', 'Alles von World Athletics ({} Toplisten und Ergebnislisten), Ergebnisse ab 2025.': 'Alles van World Athletics ({0} ranglijsten en uitslagenlijsten), uitslagen vanaf 2025.',
   'stündlich 8–23 Uhr, sobald World Athletics sie veröffentlicht (kleine Wettkämpfe manchmal Tage später).': 'elk uur 8–23 uur, zodra World Athletics ze publiceert (kleine wedstrijden soms dagen later).',
   'Kontrolle': 'Controle', 'nachts alle Kader-Athleten komplett, die übrigen wöchentlich – Korrekturen werden übernommen.': "'s nachts alle selectieatleten volledig, de rest wekelijks – correcties worden overgenomen.",

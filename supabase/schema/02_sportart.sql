@@ -139,6 +139,28 @@ language sql stable security definer set search_path = public as $$
   select case when nation = 'NED' then 'nl' else 'de' end from leagues where id = p_league;
 $$;
 
+-- Höhepunkt eines gewerteten Ergebnisses für die Sofort-Nachricht (notify_new_points): Rekord (WR/ER/DR, nicht eingestellt)
+-- oder echte persönliche Bestleistung (voller PB-Bonus, nicht „=PB“); sonst null
+create or replace function _point_highlight(p_athlete text, p_competition text, p_label text) returns text
+language sql stable security definer set search_path = public as $$
+  select case when w.record in ('WR', 'ER', 'DR') then w.record
+              when r.pb_points > 0 and r.pb_points >= (select pb_points from scoring_config where id = 1) then 'PB' end
+    from results r left join wa_results w on w.id = r.wa_result_id
+   where r.athlete_id = p_athlete and r.competition_id = p_competition and r.label = p_label;
+$$;
+
+-- Überschrift dazu in der Sprache der Liga; DR = Rekord des Landes der Liga
+create or replace function _highlight_title(p_kind text, p_league uuid) returns text
+language sql stable security definer set search_path = public as $$
+  select case p_kind
+    when 'WR' then case when nl then 'Wereldrecord!' else 'Weltrekord!' end
+    when 'ER' then case when nl then 'Europees record!' else 'Europarekord!' end
+    when 'DR' then case when nation = 'NED' then case when nl then 'Nederlands record!' else 'Niederländischer Rekord!' end
+                        else case when nl then 'Duits record!' else 'Deutscher Rekord!' end end
+    when 'PB' then case when nl then 'Persoonlijk record!' else 'Persönliche Bestleistung!' end end
+    from (select nation, _league_lang(id) = 'nl' nl from leagues where id = p_league) x;
+$$;
+
 -- Snake-Draft, automatischer Pick: welche Positionen der Aufstellung muss der nächste Pick füllen? Der Kader wird wie bei
 -- der automatischen Aufstellung auf die festen Positionen verteilt, übrige Athleten belegen Wildcards. null = jeder passt
 -- (Wildcard frei, Aufstellung voll – dann Bank – oder Gesamtkader-Wertung), sonst die offenen Positionen.
