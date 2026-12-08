@@ -35,6 +35,16 @@ describe("PB-Bonus", () => {
       [`${Y}-08-01`, 10], [`${Y}-08-03`, 10], [`${Y}-08-10`, 10], [`${Y}-08-20`, 0], [`${Y}-09-01`, 0]]);
   });
 
+  it("Vorlauf und Finale am selben Tag: Finale nur PB, wenn es besser ist als der Vorlauf", async () => {
+    await add(`${Y}-06-01`, "3:31.00", 1230, { wa_race: "H2", competition: "Boston" });   // Vorlauf PB
+    await add(`${Y}-06-01`, "3:31.80", 1220, { competition: "Boston" });                   // langsameres Finale: keine PB (bringt nichts mehr → keine Zeile)
+    await add(`${Y}-07-01`, "3:30.80", 1232, { wa_race: "SF1", competition: "Paris" });   // Halbfinale PB
+    await add(`${Y}-07-01`, "3:30.50", 1235, { wa_race: "F1", competition: "Paris" });    // schnelleres Finale: wieder PB
+    await db.query("select rebuild_results(null)");
+    expect((await db.all("select label, pb_points from results where athlete_id = 'wa-1' order by result_date, label"))
+      .map((r) => [r.label, Number(r.pb_points)])).toEqual([["1500 Metres · H2", 10], ["1500 Metres · F1", 10], ["1500 Metres · SF1", 10]]);
+  });
+
   it("nur ab der Schwelle; Wert einstellbar", async () => {
     await db.query("insert into athlete_pb_before (athlete_id, discipline, mark) values ('wa-1', '800 Metres', '1:50.00')");
     await add(`${Y}-05-01`, "1:49.90", 990, { discipline: "800 Metres" });   // PB, aber unter der Schwelle

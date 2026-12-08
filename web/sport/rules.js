@@ -156,7 +156,7 @@ export function Rules({ c }) {
         ${row(`+ ${cfg?.pb_points ?? 10}`, 'Persönliche Bestleistung („=PB“ halb)')}
         ${row(`+ ${cfg?.record_dr ?? 50} / ${cfg?.record_er ?? 100} / ${cfg?.record_wr ?? 200}`, `${nt.record} (${nt.rec}) / Europa- / Weltrekord (eingestellt halb, nur der höchste)`)}
       </tbody></table>
-      <p class="muted small">Bestleistung: besser als alles davor (auch vor 2025; Halle, Bahn, Straße getrennt), ab ${thr} WA-Punkten, nicht beim ersten Start.
+      <p class="muted small">Bestleistung: besser als alles davor (auch vor 2025 und frühere Runden desselben Wettkampfs; Halle, Bahn, Straße getrennt), ab ${thr} WA-Punkten, nicht beim ersten Start.
         Rekorde erkennt die App täglich an den Listen von World Athletics.</p>
       <h4 class="rule-sub">Platzierung</h4>
       <ul>

@@ -315,13 +315,22 @@ $$;
 -- 1 = neue PB, 0.5 = PB eingestellt (=PB, gleiche Leistung), 0 = keine. In einem Durchgang über alle Ergebnisse (Fenster
 -- je Athlet und Disziplin), damit auch zehntausende Ergebnisse schnell gehen.
 drop function if exists _pb_factor(text, text, date, text);
+-- Reihenfolge der Runden eines Tages: Vorlauf/Runde, Viertel-, Halbfinale, Finale
+create or replace function _round_order(p_race text) returns int
+language sql immutable as $$
+  select case when p_race ~ '^(H|R)\d*$' then 1 when p_race ~ '^QF\d*$' then 2 when p_race ~ '^SF\d*$' then 3 else 4 end;
+$$;
 create or replace function _pb_factors() returns table (wa_result_id bigint, factor numeric)
 language sql stable as $$
   select x.id, case when x.cost is null or x.prior is null then 0 when x.cost < x.prior then 1 when x.cost = x.prior then 0.5 else 0 end
     from (select w.id, w.cost,
+                 -- vorher = an früheren Tagen oder am selben Tag im selben Wettkampf in einer früheren Runde (Vorlauf vor Finale)
                  least(b.cost, min(w.cost) over (partition by w.athlete_id, w.discipline order by w.date
-                                                 range between unbounded preceding and interval '1 day' preceding)) prior
-            from (select o.id, o.athlete_id, o.discipline, o.date, _mark_cost(d.higher_better, o.mark) cost
+                                                 range between unbounded preceding and interval '1 day' preceding),
+                       min(w.cost) over (partition by w.athlete_id, w.discipline, w.date, w.comp order by w.round
+                                         range between unbounded preceding and 1 preceding)) prior
+            from (select o.id, o.athlete_id, o.discipline, o.date, _mark_cost(d.higher_better, o.mark) cost,
+                         coalesce(o.wa_competition_id::text, o.competition) comp, _round_order(o.wa_race) round
                     from wa_results o left join disciplines d on d.name = o.discipline
                    where o.relay is null and not _is_relay(o.discipline) and not o.not_legal) w   -- Rückenwind: nie PB
             left join (select pb.athlete_id, pb.discipline, _mark_cost(d.higher_better, pb.mark) cost
