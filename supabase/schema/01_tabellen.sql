@@ -119,6 +119,9 @@ create table if not exists toplist_entries (
   updated_at timestamptz not null default now(),
   primary key (athlete_id, year, discipline)
 );
+-- Datum der Leistung laut Topliste: ist es neu und fehlt das Ergebnis, lädt der stündliche Abruf den Athleten nach
+-- (WA führt manche Ergebnisse nicht im Sammelabruf, z. B. US-College-Meetings)
+alter table toplist_entries add column if not exists date date;
 
 -- Von Hand hinzugefügte Athleten (Admin): immer im Pool, auch ohne Toplisteneintrag über der Schwelle
 alter table athletes add column if not exists manual boolean not null default false;
