@@ -15,7 +15,7 @@ await run(db, async () => {
   if (e2) throw e2;
 
   const athletes = new Map<string, Record<string, unknown>>();
-  const entries = new Map<string, { athlete_id: string; year: number; discipline: string; mark: string; score: number }>();
+  const entries = new Map<string, { athlete_id: string; year: number; discipline: string; mark: string; score: number; date: string | null }>();
   const failures: string[] = [];
 
   for (const n of nations as { code: string; wa_code: string; threshold: number | null }[]) {
@@ -33,7 +33,7 @@ await run(db, async () => {
             });
             const key = `${slug}|${y}|${d.name}`;
             const prev = entries.get(key);
-            if (!prev || prev.score < r.score) entries.set(key, { athlete_id: slug, year: y, discipline: d.name, mark: r.mark, score: r.score });
+            if (!prev || prev.score < r.score) entries.set(key, { athlete_id: slug, year: y, discipline: d.name, mark: r.mark, score: r.score, date: r.date ?? null });
           }
           console.log(`${n.code} ${y} ${d.name} ${gender}: ${rows.length}`);
         } catch (e) {

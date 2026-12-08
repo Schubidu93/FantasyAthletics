@@ -14,6 +14,7 @@
 //           RESULT_YEARS (nur MODUS=voll, z. B. "2026,2025"), WA_CONCURRENCY
 import { adminClient, chunked, currentYear, rpc, run, selectAll } from "./supabase";
 import { championshipPlacing, combinedPlace, fetchEventBlocks, isPrelimRace, isSplitFinal, mainRaces, prelimPlacing, PRELIM_CATEGORIES, type EventBlock } from "./placings";
+import { TOPLIST_DAYS, toplistMisses } from "./toplist-signal";
 import { ApiAuthError, RateLimitError, discoverApiConfig, fetchAthleteResults, fetchRecentResults, FEED_LIMIT, sleep, type ApiConfig, type FeedResult } from "./wa";
 
 const CONCURRENCY = Number(process.env.WA_CONCURRENCY ?? 2);
@@ -131,6 +132,31 @@ await run(db, async () => {
       feedUpdates.push({ athlete_id: slug, keys, changed_at: started, rows });
     }
     summary = `Sammelabruf: ${feed.length} Ergebnisse der letzten Wochen, ${feedUpdates.length} Athleten mit Neuem`;
+  }
+
+  // Toplisten-Signal (stündlich und nachts): neue Leistung in der Topliste, Ergebnis fehlt → Athlet nachladen
+  if (MODE !== "voll") {
+    const today = started.slice(0, 10);
+    const since = new Date(Date.parse(today) - TOPLIST_DAYS * 864e5).toISOString().slice(0, 10);
+    const bySlug = new Map(athletes.map((a) => [a.slug, a]));
+    const tl = (await selectAll<{ athlete_id: string; date: string }>((a, b) =>
+      db.from("toplist_entries").select("athlete_id, date").gte("date", since).order("athlete_id").range(a, b)))
+      .filter((e) => bySlug.has(e.athlete_id));
+    if (tl.length) {
+      const ids = [...new Set(tl.map((e) => e.athlete_id))];
+      const have = new Set<string>(), checked = new Map<string, string>();
+      await chunked(ids, 100, async (chunk) => {
+        const { data: res, error } = await db.from("wa_results").select("athlete_id, date").in("athlete_id", chunk).gte("date", since);
+        if (error) throw new Error(`wa_results: ${error.message}`);
+        for (const r of res ?? []) have.add(`${r.athlete_id}|${r.date}`);
+        const { data: sy, error: e2 } = await db.from("athlete_sync").select("athlete_id, year, checked_at").in("athlete_id", chunk);
+        if (e2) throw new Error(`athlete_sync: ${e2.message}`);
+        for (const r of sy ?? []) checked.set(`${r.athlete_id}|${r.year}`, r.checked_at);
+      });
+      const misses = toplistMisses(tl, have, checked, today);
+      for (const m of misses) add(bySlug.get(m.athlete_id)!, m.year);
+      if (misses.length) summary += `; Topliste: ${misses.length} Athleten mit fehlendem Ergebnis nachgeladen`;
+    }
   }
 
   if (!jobs.length) {
