@@ -18,6 +18,10 @@ on:
         description: "Bei „voll“ auch das Vorjahr laden"
         type: boolean
         default: false
+      athleten:
+        description: "Nur diese Athleten (IDs wie wa-14988386, mit Komma getrennt) – z. B. mit „voll“ gezielt nachladen"
+        type: string
+        default: ""
 
 concurrency:
   group: wa-import
@@ -41,6 +45,7 @@ jobs:
       - run: npm run import:results
         env:
           MODUS: ${{ inputs.modus || 'neu' }}
+          ATHLETE_IDS: ${{ inputs.athleten }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           WA_API_URL: ${{ secrets.WA_API_URL }}
