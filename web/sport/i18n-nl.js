@@ -520,8 +520,8 @@ const RULES = {
   'Faktoren': 'Factoren', 'Höher, wo es nur wenige Wettkämpfe im Jahr gibt. Alles andere × 1.': 'Hoger waar er maar weinig wedstrijden per jaar zijn. Al het andere × 1.',
   'Bonus': 'Bonus', 'Persönliche Bestleistung („=PB“ halb)': 'Persoonlijk record („=PR” half)',
   '{} ({}) / Europa- / Weltrekord (eingestellt halb, nur der höchste)': '{0} ({1}) / Europees / wereldrecord (geëvenaard half, alleen het hoogste)',
-  'Bestleistung: besser als alles davor (auch vor 2025; Halle, Bahn, Straße getrennt), ab {} WA-Punkten, nicht beim ersten Start. Rekorde erkennt die App täglich an den Listen von World Athletics.':
-    'Persoonlijk record: beter dan alles daarvoor (ook voor 2025; indoor, baan en weg apart), vanaf {0} WA-punten, niet bij de eerste start. Records herkent de app dagelijks aan de lijsten van World Athletics.',
+  'Bestleistung: besser als alles davor (auch vor 2025 und frühere Runden desselben Wettkampfs; Halle, Bahn, Straße getrennt), ab {} WA-Punkten, nicht beim ersten Start. Rekorde erkennt die App täglich an den Listen von World Athletics.':
+    'Persoonlijk record: beter dan alles daarvoor (ook voor 2025 en eerdere rondes van dezelfde wedstrijd; indoor, baan en weg apart), vanaf {0} WA-punten, niet bij de eerste start. Records herkent de app dagelijks aan de lijsten van World Athletics.',
   'Platzierung': 'Klassering',
   'Nach Kategorie und Platz (World-Ranking-Regeln 2026): OW Olympia/WM · DF DL-Finale · GW Hallen-WM, Diamond League · GL EM · dann A–F.':
     'Naar categorie en plaats (World Ranking-regels 2026): OW Olympische Spelen/WK · DF DL-finale · GW WK indoor, Diamond League · GL EK · dan A–F.',
