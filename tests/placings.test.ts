@@ -163,6 +163,26 @@ describe("Meisterschaft im offenen Rennen", () => {
   });
 });
 
+describe("eigener Block ohne Meisterschaft (z. B. „Invitational Events“)", () => {
+  it("Platz nur über die Läufe dieses Blocks (Boston-Meeting 2026)", async () => {
+    const { combinedPlace, racesForCompetition } = await import("../importer/placings");
+    const e = (id: number, mark: string, place: number) => ({ athleteId: id, name: `A${id}`, mark, place, qualified: false });
+    const r = (name: string, entries: RaceEntry[]) => ({ name, number: null, date: null, entries });
+    const blocks = [
+      { category: "F", title: null, races: [r("Final 1", [e(1, "13:50.00", 1)]), r("Final 2", [e(2, "14:05.00", 1)])] },
+      { category: "F", title: "Invitational Events", races: [r("Final 1", [e(3, "13:20.00", 1), e(4, "13:25.00", 2)]),
+                                                             r("Final 2", [e(5, "13:30.00", 1), e(6, "13:33.79", 2)])] },
+      { category: "B", title: "German Ch.", races: [r("Final", [e(1, "13:50.00", 1)])] },
+    ];
+    const comp = "Boston University Season Opener, Boston, MA (i)";
+    const inv = racesForCompetition(blocks, `${comp} - Invitational Events`);
+    expect(combinedPlace(inv, "13:33.79", { id: 6 }, "5000 Metres Short Track")).toBe(4);
+    expect(combinedPlace(racesForCompetition(blocks, comp), "14:05.00", { id: 2 }, "5000 Metres Short Track")).toBe(2);
+    // Meisterschaft im offenen Rennen: Platz weiter aus der Hauptwertung
+    expect(racesForCompetition(blocks, `${comp} - German Ch.`)).toEqual(racesForCompetition(blocks, comp));
+  });
+});
+
 describe("Platz über mehrere Finalgruppen: Sprung/Wurf weiter ist besser", () => {
   it("combinedPlace nach Weite", async () => {
     const { combinedPlace } = await import("../importer/placings");
