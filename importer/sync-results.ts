@@ -13,7 +13,7 @@
 // Umgebung: SUPABASE_URL, SUPABASE_SERVICE_KEY, MODUS, optional WA_API_URL/WA_API_KEY,
 //           RESULT_YEARS (nur MODUS=voll, z. B. "2026,2025"), WA_CONCURRENCY
 import { adminClient, chunked, currentYear, rpc, run, selectAll } from "./supabase";
-import { championshipPlacing, combinedPlace, fetchEventBlocks, isPrelimRace, isSplitFinal, mainRaces, prelimPlacing, PRELIM_CATEGORIES, type EventBlock } from "./placings";
+import { championshipPlacing, combinedPlace, fetchEventBlocks, isPrelimRace, isSplitFinal, prelimPlacing, racesForCompetition, PRELIM_CATEGORIES, type EventBlock } from "./placings";
 import { TOPLIST_DAYS, toplistMisses } from "./toplist-signal";
 import { ApiAuthError, RateLimitError, discoverApiConfig, fetchAthleteResults, fetchRecentResults, FEED_LIMIT, sleep, type ApiConfig, type FeedResult } from "./wa";
 
@@ -336,7 +336,7 @@ async function resolveEventPlacings(rows: Row[], api: ApiConfig, years: number[]
     }
     return events.get(ek)!;
   };
-  const racesFor = async (r: Row) => mainRaces(await blocksFor(r));
+  const racesFor = async (r: Row) => racesForCompetition(await blocksFor(r), String(r.competition));
 
   let champCount = 0;
   for (const r of champRows) {

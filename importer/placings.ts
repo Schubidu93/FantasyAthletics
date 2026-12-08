@@ -269,6 +269,15 @@ export function mainRaces(blocks: EventBlock[]): Race[] {
 }
 
 /**
+ * Läufe, in denen der Athlet gewertet wird: Gehört sein Ergebnis zu einem eigenen Block, der keine Meisterschaft ist
+ * (WA hängt den Titel an den Wettkampfnamen, z. B. „… - Invitational Events“), zählt nur dieser Block; sonst die Hauptwertung.
+ */
+export function racesForCompetition(blocks: EventBlock[], competition: string): Race[] {
+  const own = blocks.find((b) => b.title && !/\bCh\.|Championships?/i.test(b.title) && competition.endsWith(` - ${b.title}`));
+  return own ? own.races : mainRaces(blocks);
+}
+
+/**
  * Eingebettete Meisterschaft: Platz des Athleten im Finale eines Blocks mit eigenem Titel, wenn es daneben die
  * Hauptwertung gibt. Liefert auch die Kategorie der Hauptwertung (WA schreibt beim Athleten sonst die der Meisterschaft).
  */
