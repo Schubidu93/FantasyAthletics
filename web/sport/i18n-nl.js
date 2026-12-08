@@ -407,7 +407,7 @@ const ADMIN = {
   '· zählt nicht': '· telt niet', 'Bearbeiten': 'Bewerken', 'Nachtrag löschen?': 'Aanvulling wissen?', 'Nachtrag gelöscht.': 'Aanvulling gewist.', 'Löschen': 'Wissen',
   // Athletenprofil
   '{}. ges.': '{0}e tot.', 'Zwischenzeit – Punkte nur bei Rekord oder PB': 'Tussentijd – punten alleen bij record of PR', 'fürs Finale qualifiziert (Q/q)': 'geplaatst voor de finale (Q/q)',
-  'Gesamtplatz der Runde: {}.': 'Totaalplaats in de ronde: {0}.', 'Escape': 'Escape', 'WA-Profil ↗': 'WA-profiel ↗', 'Jg. {} ({} J.)': 'geb. {0} ({1} jr.)',
+  '{}: {}. · Platz rechts über alle Läufe': '{0}: {1}. · plaats rechts over alle series', 'Gesamtplatz der Runde: {}.': 'Totaalplaats in de ronde: {0}.', 'Escape': 'Escape', 'WA-Profil ↗': 'WA-profiel ↗', 'Jg. {} ({} J.)': 'geb. {0} ({1} jr.)',
   'Platz {} von {}': 'Plaats {0} van {1}', 'in dieser Liga{}': 'in deze competitie{0}', 'In dieser Liga nicht wählbar': 'In deze competitie niet te kiezen',
   'Nicht im aktuellen Pool': 'Niet in de huidige pool', 'Bestleistung {} {} ({} WA-Punkte)': 'Persoonlijk record {0} {1} ({2} WA-punten)',
   '{}: {} Punkte{}': '{0}: {1} punten{2}', 'Schließen': 'Sluiten', 'Bestleistungen ({})': 'Persoonlijke records ({0})', 'Zeit': 'Tijd', 'WA-P.': 'WA-p.',
