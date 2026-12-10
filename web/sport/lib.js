@@ -114,22 +114,26 @@ export const GENDER_LABEL = { men: 'Männer', women: 'Frauen', mixed: 'Mixed' };
 const AREA_ALL = { Lauf: 'alle Läufer', Sprint: 'alle Sprinter', Hürden: 'alle Hürdenläufer', Sprung: 'alle Springer', Wurf: 'alle Werfer' };
 /** Disziplinen je Bereich der Liga, sortiert nach Schwerpunkt-Disziplin und Strecke, Halle nach Freiluft */
 export function discSections(names, groupOf, areas) {
-  const key = (d) => [GROUPS.indexOf(groupOf[d]), discMeters(discLabel(d)), /Short Track/.test(d) ? 1 : 0];
+  const gi = (d) => (GROUPS.includes(groupOf[d]) ? GROUPS.indexOf(groupOf[d]) : GROUPS.length);
+  const key = (d) => [gi(d), discMeters(discLabel(d)), /Short Track/.test(d) ? 1 : 0];
   const cmp = (a, b) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1] - y[1] || x[2] - y[2] || a.localeCompare(b); };
   return AREAS.filter((a) => areas.includes(a))
-    .map((a) => ({ area: a, discs: names.filter((d) => groupArea(groupOf[d]) === a).sort(cmp) }))
+    .map((a) => ({ area: a, discs: names.filter((d) => (groupArea(groupOf[d]) || discArea(d)) === a).sort(cmp) }))
     .filter((x) => x.discs.length);
 }
 
-// Disziplin-Auswahl: nach Bereich gruppiert wie bei den Toplisten, Disziplinen ohne Schwerpunkt (z. B. Straßenlauf) unter „Sonstige“.
+// Disziplin-Auswahl: oben die Bereiche der Liga (areas), alle übrigen Disziplinen (andere Bereiche, Staffeln) unter „Sonstige“.
 // names: angebotene Disziplinen (ohne Angabe alle, die Punkte geben können)
-export function DiscFilter({ names, value, onChange }) {
+export function discFilterSections(names, groupOf, areas) {
+  const sections = discSections(names, groupOf, areas);
+  const rest = names.filter((d) => !sections.some((x) => x.discs.includes(d))).sort(discOrder);
+  return rest.length ? [...sections, { area: 'Sonstige', discs: rest }] : sections;
+}
+export function DiscFilter({ names, areas = AREAS, value, onChange }) {
   const dis = useLoad(() => q(sb.from('disciplines').select('name,event_group,factor')), []);
   const groupOf = Object.fromEntries((dis.data || []).map((d) => [d.name, d.event_group]));
   names = names || (dis.data || []).filter((d) => Number(d.factor) > 0).map((d) => d.name);
-  const sections = discSections(names, groupOf, AREAS);
-  const rest = names.filter((d) => !sections.some((x) => x.discs.includes(d))).sort();
-  if (rest.length) sections.push({ area: 'Sonstige', discs: rest });
+  const sections = discFilterSections(names, groupOf, areas);
   if (value && !names.includes(value)) sections.push({ area: '', discs: [value] });
   return html`<select value=${value} onChange=${(e) => onChange(e.target.value)} aria-label="Disziplin">
     <option value="">Alle Disziplinen</option>
