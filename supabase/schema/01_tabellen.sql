@@ -317,8 +317,17 @@ create table if not exists competition_discipline_index (
   discipline     text not null,
   gender         text not null,
   nation         text not null,
-  primary key (competition_id, discipline, gender, nation)
+  area           text not null default '',   -- Bereich der Schwerpunkt-Disziplin des Athleten ('' = unbekannt)
+  primary key (competition_id, discipline, gender, nation, area)
 );
+-- Bereich nachträglich (Ligen zeigen nur Wettkämpfe mit Athleten ihrer Bereiche); Schlüssel um den Bereich erweitern
+alter table competition_discipline_index add column if not exists area text not null default '';
+do $$ begin
+  if (select array_length(conkey, 1) from pg_constraint where conname = 'competition_discipline_index_pkey') = 4 then
+    alter table competition_discipline_index drop constraint competition_discipline_index_pkey;
+    alter table competition_discipline_index add primary key (competition_id, discipline, gender, nation, area);
+  end if;
+end $$;
 
 -- Wettkämpfe (aus den Ergebnissen der Pool-Athleten): id = 'wa-c<WA-Wettkampf-ID>'
 create table if not exists competitions (

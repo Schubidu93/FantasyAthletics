@@ -58,16 +58,18 @@ end $$;
 -- Wettkämpfe → Ergebnisse: welche Disziplinen es je Wettkampf gab (für den Disziplin-Filter)
 drop function if exists competition_disciplines();
 drop function if exists competition_disciplines(text);
--- je Wettkampf die Disziplinen (gesamt, Männer, Frauen) – nur Ergebnisse von Athleten des Landes (p_nation null = alle);
--- Wettkämpfe ohne Ergebnis aus dem Land fehlen ganz (die App blendet sie aus). Nachträge über Name und Datum.
-create or replace function competition_disciplines(p_nation text default null)
+-- je Wettkampf die Disziplinen (gesamt, Männer, Frauen) – nur Ergebnisse von Athleten des Landes (p_nation null = alle)
+-- und, falls angegeben, mit Schwerpunkt-Disziplin in den Bereichen der Liga (p_areas, wie _eligible: unbekannter Bereich zählt);
+-- Wettkämpfe ohne solches Ergebnis fehlen ganz (die App blendet sie aus). Nachträge über Name und Datum.
+create or replace function competition_disciplines(p_nation text default null, p_areas text[] default null)
 returns table (competition_id text, disciplines text[], men text[], women text[])
 language sql stable security definer set search_path = public as $$
   select x.competition_id, array_agg(distinct x.discipline order by x.discipline),
          coalesce(array_agg(distinct x.discipline order by x.discipline) filter (where x.gender = 'men'), '{}'),
          coalesce(array_agg(distinct x.discipline order by x.discipline) filter (where x.gender = 'women'), '{}')
     from competition_discipline_index x
-   where p_nation is null or x.nation = p_nation   -- wie _nation_ok (nation ist schon mit GER ergänzt)
+   where (p_nation is null or x.nation = p_nation)   -- wie _nation_ok (nation ist schon mit GER ergänzt)
+     and (p_areas is null or x.area = '' or x.area = any (p_areas))
    group by x.competition_id order by x.competition_id;
 $$;
 
@@ -82,12 +84,13 @@ $$;
 create or replace function refresh_competition_index() returns void
 language sql security definer set search_path = public as $$
   delete from competition_discipline_index where true;   -- Supabase verbietet DELETE ohne WHERE (pg_safeupdate)
-  insert into competition_discipline_index (competition_id, discipline, gender, nation)
-  select 'wa-c' || w.wa_competition_id, w.discipline, a.gender, coalesce(a.nation, 'GER')
+  insert into competition_discipline_index (competition_id, discipline, gender, nation, area)
+  select 'wa-c' || w.wa_competition_id, w.discipline, a.gender, coalesce(a.nation, 'GER'),
+         coalesce(_group_area(coalesce(a.group_override, a.event_group)), '')
     from wa_results w join athletes a on a.id = w.athlete_id
    where w.wa_competition_id is not null
   union
-  select c.id, w.discipline, a.gender, coalesce(a.nation, 'GER')
+  select c.id, w.discipline, a.gender, coalesce(a.nation, 'GER'), coalesce(_group_area(coalesce(a.group_override, a.event_group)), '')
     from wa_results w join athletes a on a.id = w.athlete_id
     join competitions c on c.id !~ '^wa-c' and c.name = w.competition and w.date between c.start_date and coalesce(c.end_date, c.start_date)
    where w.source = 'manual';
