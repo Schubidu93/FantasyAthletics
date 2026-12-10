@@ -77,3 +77,7 @@ select.mini { font-size: .75rem; padding: 2px 6px; width: auto; min-height: 0; }
 .calc summary::before { content: '▸ '; }
 .calc[open] summary::before { content: '▾ '; }
 .calc ul { margin: 4px 0 2px; padding-left: 1.1em; color: var(--muted); }
+
+/* Wettkämpfe: Kategorie „ab … bis …“ immer nebeneinander in einer eigenen Zeile */
+.filters > .filter-pair { flex: 1 1 100%; display: flex; gap: 8px; }
+.filter-pair > select { flex: 1 1 0; min-width: 0; }
