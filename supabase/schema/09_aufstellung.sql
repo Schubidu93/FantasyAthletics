@@ -14,6 +14,9 @@ language plpgsql stable security definer set search_path = public as $$
 declare md matchdays; v_src uuid; v_slot text; v_used text[] := '{}'; v_set text[] := '{}'; v_roster text[]; v_pick text;
 begin
   select * into md from matchdays where id = p_matchday;
+  -- Fremde Aufstellung erst nach dem Stichtag (bzw. ab Spieltagsbeginn) – vorher bleibt sie geheim
+  if auth.uid() is not null and now() < md.deadline and md.starts_on > current_date
+     and p_manager is distinct from my_manager(md.league_id) then return; end if;
   select lm.id into v_src from matchdays lm
    where lm.league_id = md.league_id and lm.starts_on <= md.starts_on
      and exists (select 1 from lineups x where x.matchday_id = lm.id and x.manager_id = p_manager)
