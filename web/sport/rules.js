@@ -118,8 +118,7 @@ export function Rules({ c }) {
         <ul>
           <li>Wer auf welche Position darf, entscheidet die Schwerpunkt-Disziplin des Athleten (siehe unten).
             ${wildOnly.length ? `${wildOnly.join(', ')} ${wildOnly.length > 1 ? 'haben' : 'hat'} keine eigene Position, nur Wildcards.` : ''}</li>
-          <li>Änderbar bis zum Stichtag, dann fest. Ohne Änderung gilt die Aufstellung vom vorigen Spieltag (beim ersten: automatisch die besten passenden).</li>
-          <li>Wird ein Athlet per Wechsel-Antrag ersetzt, rückt der neue nach, wenn er auf die Position passt.</li>
+          <li>Änderbar bis zum Stichtag, dann fest. Ohne Änderung gilt die Aufstellung vom vorigen Spieltag (beim ersten: automatisch die besten passenden). Ein neuer Athlet übernimmt die Position des abgegebenen, wenn er passt; sonst rückt dort der beste passende übrige Athlet nach. Bewusst leer gelassene Positionen bleiben leer.</li>
         </ul>` : html`<h4 class="rule-sub">Disziplinen</h4><table class="tbl rule-tbl"><tbody>
         ${AREAS.filter((a) => areas.includes(a)).map((a) => html`<tr key=${a}><td>${a}</td><td>${AREA_GROUPS[a].map((g) => GROUP_LABEL[g]).join(' · ')}</td></tr>`)}
       </tbody></table>`}
@@ -197,15 +196,15 @@ export function Rules({ c }) {
         <li>Freien Athleten wählen und einen eigenen abgeben (Kader bleibt voll); mehrere Anträge in Wunschreihenfolge.</li>
         <li>${l.waiver_mode === 'faab'
           ? 'FAAB: verdeckt mit dem Restbudget bieten; Höchstgebot gewinnt, bei Gleichstand der schlechter Platzierte.'
-          : 'Priorität: Tabellenletzter zuerst, höchstens ein Athlet pro Runde; vor dem ersten Spieltag umgekehrte Draft-Reihenfolge.'}</li>
+          : 'Priorität: Tabellenletzter zuerst; reihum je ein Athlet, dann wieder von vorn, solange Anträge gültig sind; vor dem ersten Spieltag umgekehrte Draft-Reihenfolge.'}</li>
         <li>${two ? 'In der Wechsel-Runde Abgegebene sind ab der freien Phase wieder frei, in der freien Phase Abgegebene sofort.' : 'Abgegebene sind bis zum nächsten Stichtag gesperrt.'}</li>
-        <li>Verletzte, gesperrte oder zurückgetretene Athleten (vom Admin markiert) sind sofort ersetzbar.</li>
+        <li>Verletzte, gesperrte oder zurückgetretene Athleten (vom Admin markiert) sind sofort ersetzbar; der Ersatz punktet ab sofort${lineup ? ' (aufgestellt ab dem nächsten Spieltag)' : ''}.</li>
       </ul>
       <h4 class="rule-sub">Tausch</h4>
       <ul>
         <li>Beide stimmen zu – dann wird sofort getauscht; die neuen Besitzer bekommen die Punkte ab dem nächsten Spieltag. Andere offene Angebote mit denselben Athleten sind damit hinfällig.</li>
-        <li>Der Admin kann einen Tausch 24 Stunden lang rückgängig machen (Veto).</li>
-        <li>Ungleich möglich (1 gegen 2): Wer mehr bekommt, gibt dafür eigene Athleten ab; wer weniger bekommt, füllt per Wechsel-Antrag auf.</li>
+        <li>Der Admin kann einen Tausch 24 Stunden lang rückgängig machen (Veto), längstens bis zum Stichtag.</li>
+        <li>Ungleich möglich (1 gegen 2): Wer mehr bekommt, nennt schon beim Angebot bzw. bei der Annahme, wen er dafür entlassen würde – entlassen wird nur, wenn der Kader sonst zu groß wäre; geht das nicht mehr, platzt der Tausch. Wer weniger bekommt, füllt per Wechsel-Antrag auf.</li>
       </ul>
       <h4 class="rule-sub">Tabelle und Nachrichten</h4>
       <ul>
