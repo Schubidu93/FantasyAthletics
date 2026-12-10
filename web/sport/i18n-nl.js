@@ -91,7 +91,7 @@ const UI = {
   'Platz unter den Athleten dieser Position der Liga (nach Punkten im Vorjahr der Saison)': 'Plaats onder de atleten op deze positie (op punten van vorig seizoen)',
   'Keine eigene Position in dieser Liga – nur auf einer Wildcard': 'Geen eigen positie in deze competitie – alleen op een wildcard',
   'nur Wildcard': 'alleen wildcard', 'Beste Leistung der letzten 12 Monate': 'Beste prestatie van de laatste 12 maanden',
-  'Alle Kategorien': 'Alle categorieën', 'Alle Jahre': 'Alle jaren', 'Alle Monate': 'Alle maanden', 'Alle Spieltage': 'Alle speelrondes', 'Alle Länder': 'Alle landen',
+  'Kategorie von': 'Categorie vanaf', 'Kategorie bis': 'Categorie tot', 'Alle Jahre': 'Alle jaren', 'Alle Monate': 'Alle maanden', 'Alle Spieltage': 'Alle speelrondes', 'Alle Länder': 'Alle landen',
   'nur mit Athleten aus Kadern': 'alleen met atleten uit selecties', 'Es werden die neuesten 300 angezeigt – Filter eingrenzen.': 'De nieuwste 300 worden getoond – filter verder.',
   '← Alle Wettkämpfe': '← Alle wedstrijden', 'Wettkampf nicht gefunden.': 'Wedstrijd niet gevonden.', '{}{} {} · {} Punkte gesamt': '{0}{1} {2} · {3} punten totaal',
   'Nur {} ·{}': 'Alleen {0} ·{1}', 'alle Disziplinen zeigen': 'alle onderdelen tonen', 'WA-Ergebnisse ↗': 'WA-uitslagen ↗', 'Ergebnisliste ↗': 'Uitslagenlijst ↗',
