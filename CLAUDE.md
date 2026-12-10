@@ -20,6 +20,9 @@
 - Datenbankänderungen nur über `supabase/schema/NN_*.sql` (nach Themen, Einspielen in Dateireihenfolge), und zwar **idempotent** (`create or replace`, `add column if not exists`,
   `drop function if exists` bei geänderter Signatur). Referenzdaten (Disziplinen, WA-Platzierungstabellen) nur über
   `research/build_placing_sql.py` → `supabase/reference_data.sql`. Nach dem Merge spielt „Datenbank einrichten“ beides ein.
+- **Kaderwechsel stimmig halten** (ausdrücklicher Wunsch des Nutzers): Bei jeder Änderung an Tausch, Waiver/Wechsel, freier Phase,
+  Sofort-Ersatz, Veto oder Aufstellung prüfen, dass alles zusammenpasst – keine Logikfehler, keine doppelt vergebenen Sportler,
+  keine unmöglichen Kader oder hängenden Angebote (Ablauf: Skill `aenderung`, Abschnitt „Absichern“).
 - Spielregeln werden in der Datenbank erzwungen (security-definer-Funktionen), nicht in der App. Positionsregeln gibt es doppelt:
   `_slot_ok`/`league_slots`/`_position_groups`/`_group_area`/`_eligible` in der Datenbank und `slotOk`/`leagueSlots`/`positionGroups`/`groupArea`/`eligible`
   in `web/sport/lib.js` – immer beide ändern. Bereiche je Liga: `leagues.areas` (Lauf, Sprint, Hürden, Sprung, Wurf, Mehrkampf, Gehen);
