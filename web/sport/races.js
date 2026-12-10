@@ -69,17 +69,18 @@ function RaceList({ c, races }) {
   // Wettkämpfe mit Athleten aus Kadern dieser Liga (für den Filter „nur mit Liga-Athleten“)
   const owned = useLoad(async () => new Set((await rpcAll('athlete_competitions', { p_athletes: Object.keys(c.owner) }))
     .map((r) => r.competition_id)), [c.league.id]);
-  const years = useMemo(() => [...new Set(races.map((r) => (r.start_date || '').slice(0, 4)).filter(Boolean))].sort().reverse(), [races]);
-  const countries = useMemo(() => [...new Set(races.map((r) => r.country).filter(Boolean))].sort(), [races]);
+  const years = useMemo(() => [...new Set(races.filter((r) => discs.data?.[r.id]).map((r) => (r.start_date || '').slice(0, 4)).filter(Boolean))].sort().reverse(), [races, discs.data]);
   const md = (c.matchdays || []).find((m) => m.id === mdId);
   const t = normName(term);
-  // nur Wettkämpfe mit Ergebnissen von Athleten aus dem Land der Liga
-  const list = races.filter((r) => discs.data?.[r.id] && matchCat(r, catV) && (!country || r.country === country)
+  // nur Wettkämpfe mit Ergebnissen von Athleten der Liga; alle Filter außer dem Land – daraus auch die Länder-Auswahl (nur Länder, die hier vorkommen)
+  const base = races.filter((r) => discs.data?.[r.id] && matchCat(r, catV)
     && (!year || (month ? overlapsMonth(r, `${year}-${month}`) : (r.start_date || '').slice(0, 4) === year))
     && (!md || (r.start_date <= md.ends_on && (r.end_date || r.start_date) >= md.starts_on))
     && (!mine || owned.data?.has(r.id))
     && (!disc || discs.data?.[r.id]?.disciplines.includes(disc))
     && (!t || t.split(' ').every((w) => normName(`${r.name} ${r.venue || ''}`).includes(w))));
+  const countries = [...new Set([...base.map((r) => r.country), country].filter(Boolean))].sort();
+  const list = base.filter((r) => !country || r.country === country);
 
   return html`<section class="card">
     <div class="row between"><h2>Wettkämpfe</h2><span class="muted small">${list.length} Wettkämpfe</span></div>
