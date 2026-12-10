@@ -31,10 +31,12 @@ create or replace function _pts_digits() returns int language sql immutable as $
 create or replace function _projection_points(r results) returns numeric
 language sql immutable as $$ select r.points - r.pb_points - r.record_points $$;
 
--- Datenabruf zur vollen Stunde (deutsche Zeit), aufgerufen vom Zeitplaner
-create or replace function _sport_tick(h int) returns void
+-- Datenabruf zur vollen Stunde (deutsche Zeit), aufgerufen vom Zeitplaner (alle 15 Minuten, h = Stunde, m = Minute)
+drop function if exists _sport_tick(int);
+create or replace function _sport_tick(h int, m int) returns void
 language plpgsql security definer set search_path = public as $$
 begin
+  if m >= 15 then return; end if;
   if h = 6 then perform dispatch_workflow('import-athletes.yml'); end if;          -- Athletenpool aus den DE-Toplisten
   -- Ergebnisse: stündlich neue Ergebnisse (Sammelabruf), nachts neue Athleten, Kader und ein Siebtel des Pools komplett
   if h between 8 and 23 then perform dispatch_workflow('import-results.yml', '{"modus": "neu"}'); end if;
