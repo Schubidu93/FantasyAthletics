@@ -118,7 +118,7 @@ export function Rules({ c }) {
         <ul>
           <li>Wer auf welche Position darf, entscheidet die Schwerpunkt-Disziplin des Athleten (siehe unten).
             ${wildOnly.length ? `${wildOnly.join(', ')} ${wildOnly.length > 1 ? 'haben' : 'hat'} keine eigene Position, nur Wildcards.` : ''}</li>
-          <li>Änderbar bis zum Stichtag, dann fest. Ohne Änderung gilt die Aufstellung vom vorigen Spieltag (beim ersten: automatisch die besten passenden). Ein neuer Athlet übernimmt die Position des abgegebenen, wenn er passt; sonst rückt dort der beste passende übrige Athlet nach. Bewusst leer gelassene Positionen bleiben leer.</li>
+          <li>Änderbar bis zum Stichtag, dann fest. Ohne Änderung gilt die Aufstellung vom vorigen Spieltag (beim ersten: automatisch die besten passenden). Ein neuer Athlet übernimmt die Position des abgegebenen, wenn er passt; sonst rückt dort der beste passende übrige Athlet nach. Bewusst leer gelassene Positionen bleiben leer. Die Aufstellungen der anderen siehst du erst ab dem Stichtag.</li>
         </ul>` : html`<h4 class="rule-sub">Disziplinen</h4><table class="tbl rule-tbl"><tbody>
         ${AREAS.filter((a) => areas.includes(a)).map((a) => html`<tr key=${a}><td>${a}</td><td>${AREA_GROUPS[a].map((g) => GROUP_LABEL[g]).join(' · ')}</td></tr>`)}
       </tbody></table>`}

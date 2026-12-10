@@ -249,7 +249,7 @@ const VIEWS = {
   'Prognose: Platz {}{} · {} {}{}': 'Verwachting: plaats {0}{1} · {2} {3}{4}', ' · Duelle {}': ' · duels {0}',
   // Team, Tausch
   'Restbudget {}{}': 'Restbudget {0}{1}', '{} ab {}': '{0} vanaf {1}', 'Abgegebene {} ({})': 'Afgestane atleten ({1})', '{} – {} · {} Pkt.': '{0} – {1} · {2} ptn.',
-  'Teamname ändern': 'Teamnaam wijzigen', 'angenommen – wird zum Stichtag ausgeführt': 'geaccepteerd – wordt bij de deadline uitgevoerd',
+  'Teamname ändern': 'Teamnaam wijzigen',
   'zurückgezogen': 'ingetrokken', 'vom Admin rückgängig gemacht': 'door de beheerder teruggedraaid', 'ausgeführt': 'uitgevoerd', 'Zusätzlich entlassen ({}/{})': 'Extra ontslaan ({0}/{1})',
   'Du bekommst mehr {} als du abgibst – damit der Kader nicht zu groß wird. {} aus offenen {}-Anträgen sind ausgenommen.':
     'Je krijgt meer atleten dan je afstaat – zodat de selectie niet te groot wordt. Atleten uit open wisselverzoeken zijn uitgezonderd.',
@@ -380,6 +380,8 @@ const VIEWS = {
   'Zwischenstand · Spieltag bis {}': 'Tussenstand · speelronde tot {0}', 'Gegner:': 'Tegenstander:',
   '🔁 {} und {} tauschen: {} ↔ {}': '🔁 {0} en {1} ruilen: {2} ↔ {3}', '🥇 {}: {} gewinnt den Spieltag mit {} Punkten': '🥇 {0}: {1} wint de speelronde met {2} punten',
   '🔥 {} holt {} Punkte für {}': '🔥 {0} haalt {1} punten voor {2}',
+  '📋 Offene {}-Anträge: {}': '📋 Open wisselaanvragen: {1}', 'Ausgewertet {}': 'Verwerkt {0}', 'Ausgewertet zum nächsten Stichtag': 'Verwerkt bij de volgende deadline',
+  '{} – ändern oder zurückziehen unter {}': '{0} – wijzigen of intrekken onder Wissels',
   'Laufender Spieltag': 'Lopende speelronde', 'Nächster Spieltag': 'Volgende speelronde', 'abgegeben ab {}': 'afgestaan vanaf {0}',
   'Fest bis {}, nur ansehen.': 'Vast tot {0}, alleen bekijken.', 'Es punkten nur die Aufgestellten.': 'Alleen opgestelde atleten scoren.',
   'Nicht aufgestellt': 'Niet opgesteld',
@@ -523,7 +525,7 @@ const RULES = {
   'ihre Ergebnisse, auch in anderen Disziplinen{}.': 'uitslagen mee, ook in andere onderdelen{0}.', 'Positionen ({})': 'Posities ({0})', 'Wildcard{}': 'Wildcard{0}',
   '{} {} keine eigene Position, nur Wildcards.': '{0} {1} geen eigen positie, alleen wildcards.', 'haben': 'hebben', 'hat': 'heeft',
   'Wer auf welche Position darf, entscheidet die Schwerpunkt-Disziplin des Athleten (siehe unten). {}': 'Wie op welke positie mag, bepaalt het hoofdonderdeel van de atleet (zie hieronder). {0}',
-  'Änderbar bis zum Stichtag, dann fest. Ohne Änderung gilt die Aufstellung vom vorigen Spieltag (beim ersten: automatisch die besten passenden). Ein neuer Athlet übernimmt die Position des abgegebenen, wenn er passt; sonst rückt dort der beste passende übrige Athlet nach. Bewusst leer gelassene Positionen bleiben leer.': 'Te wijzigen tot de deadline, daarna vast. Zonder wijziging geldt de opstelling van de vorige speelronde (bij de eerste: automatisch de best passende). Een nieuwe atleet neemt de positie van de vertrokken atleet over als hij past; anders schuift daar de best passende overige atleet door. Bewust leeg gelaten posities blijven leeg.',
+  'Änderbar bis zum Stichtag, dann fest. Ohne Änderung gilt die Aufstellung vom vorigen Spieltag (beim ersten: automatisch die besten passenden). Ein neuer Athlet übernimmt die Position des abgegebenen, wenn er passt; sonst rückt dort der beste passende übrige Athlet nach. Bewusst leer gelassene Positionen bleiben leer. Die Aufstellungen der anderen siehst du erst ab dem Stichtag.': 'Te wijzigen tot de deadline, daarna vast. Zonder wijziging geldt de opstelling van de vorige speelronde (bij de eerste: automatisch de best passende). Een nieuwe atleet neemt de positie van de vertrokken atleet over als hij past; anders schuift daar de best passende overige atleet door. Bewust leeg gelaten posities blijven leeg. De opstellingen van de anderen zie je pas vanaf de deadline.',
     'Schwerpunkt-Disziplin': 'Hoofdonderdeel', '; Cross nach Länge': '; cross naar afstand',
   'Disziplin mit den meisten Punkten {} (gilt die ganze Saison {}). Verwandtes zählt mit: Meile → 1500 m, 3000 m → 5000 m, Halbmarathon → Marathon, 60 m → 100 m{}.':
     'Onderdeel met de meeste punten {0} (geldt het hele seizoen {1}). Verwante onderdelen tellen mee: mijl → 1500 m, 3000 m → 5000 m, halve marathon → marathon, 60 m → 100 m{2}.',
