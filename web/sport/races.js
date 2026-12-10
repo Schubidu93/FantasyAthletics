@@ -4,13 +4,21 @@ import { all, cached, flag, fmtDate, fmtPts, Loading, nationCode, normName, open
 import { BackToAthlete, CatBadge, leagueAreas, DiscFilter, discLabel, discOrder, discWithKm, foldWind, markText, MONTHS, raceLabel, raceOrder, SexBadge, waResultUrl } from './lib.js';
 
 // WA-Wettkampfkategorien (World-Ranking-Regeln): OW = Olympia/WM … F = nationale Meetings
-const CATS = [['', 'Alle Kategorien'], ['top', 'OW, DF, GW, GL'], ['OW', 'OW – Olympia/WM'], ['DF', 'DF – DL-Finale'],
-  ['GW', 'GW – Hallen-WM, Diamond League'], ['GL', 'GL – EM, Gold-Meetings'], ['A', 'A'], ['B', 'B – u. a. DM'],
-  ['C', 'C'], ['D', 'D'], ['E', 'E'], ['F', 'F']];
-const matchCat = (r, g) => !g || (g === 'top' ? ['OW', 'DF', 'GW', 'GL'].includes(r.category) : r.category === g);
+// Reihenfolge von der höchsten zur niedrigsten; Filter „von … bis …“ (eine Kategorie: beide gleich)
+const CATS = [['OW', 'OW – Olympia/WM'], ['DF', 'DF – DL-Finale'], ['GW', 'GW – Hallen-WM, Diamond League'],
+  ['GL', 'GL – EM, Gold-Meetings'], ['A', 'A'], ['B', 'B – u. a. DM'], ['C', 'C'], ['D', 'D'], ['E', 'E'], ['F', 'F']];
+const catIdx = (k) => CATS.findIndex(([x]) => x === k);
+/** Kategorie des Wettkampfs liegt zwischen from und to (leer = offen; vertauschte Grenzen sind egal) */
+export function matchCat(r, from, to) {
+  if (!from && !to) return true;
+  const i = catIdx(r.category);
+  if (i < 0) return false;
+  const a = from ? catIdx(from) : 0, b = to ? catIdx(to) : CATS.length - 1;
+  return i >= Math.min(a, b) && i <= Math.max(a, b);
+}
 
 // Filter bleiben beim Zurückkehren aus einem Wettkampf erhalten
-const saved = { cat: '', country: '', term: '', year: String(new Date().getFullYear()), month: '', md: '', mine: false, disc: '' };
+const saved = { catFrom: '', catTo: '', country: '', term: '', year: String(new Date().getFullYear()), month: '', md: '', mine: false, disc: '' };
 const keep = (key, setter) => (v) => { saved[key] = v; setter(v); };
 // Wettkampf läuft (zumindest teilweise) im Monat ym = 'JJJJ-MM'
 const overlapsMonth = (r, ym) => (r.start_date || '').slice(0, 7) <= ym && (r.end_date || r.start_date || '').slice(0, 7) >= ym;
@@ -47,7 +55,8 @@ function months(list) {
 }
 
 function RaceList({ c, races }) {
-  const [catV, setCatRaw] = useState(saved.cat);
+  const [catFrom, setCatFromRaw] = useState(saved.catFrom);
+  const [catTo, setCatToRaw] = useState(saved.catTo);
   const [country, setCountryRaw] = useState(saved.country);
   const [term, setTermRaw] = useState(saved.term);
   const [year, setYearRaw] = useState(saved.year);
@@ -62,7 +71,7 @@ function RaceList({ c, races }) {
   const discs = useLoad(() => cached(`discs:${nation}:${areas.join()}`, async () =>
     Object.fromEntries((await rpcAll('competition_disciplines', { p_nation: nation, p_areas: areas })).map((r) => [r.competition_id, r]))), [areas.join()]);
   const discNames = useMemo(() => [...new Set(Object.values(discs.data || {}).flatMap((x) => x.disciplines))], [discs.data]);
-  const setCatV = keep('cat', setCatRaw), setCountry = keep('country', setCountryRaw), setTerm = keep('term', setTermRaw);
+  const setCatFrom = keep('catFrom', setCatFromRaw), setCatTo = keep('catTo', setCatToRaw), setCountry = keep('country', setCountryRaw), setTerm = keep('term', setTermRaw);
   const setMonth = keep('month', setMonthRaw), setMine = keep('mine', setMineRaw);
   const setYear = (v) => { keep('year', setYearRaw)(v); setMonth(''); };
   const setMd = (v) => { keep('md', setMdRaw)(v); if (v) setYear(''); };
@@ -73,7 +82,7 @@ function RaceList({ c, races }) {
   const md = (c.matchdays || []).find((m) => m.id === mdId);
   const t = normName(term);
   // nur Wettkämpfe mit Ergebnissen von Athleten der Liga; alle Filter außer dem Land – daraus auch die Länder-Auswahl (nur Länder, die hier vorkommen)
-  const base = races.filter((r) => discs.data?.[r.id] && matchCat(r, catV)
+  const base = races.filter((r) => discs.data?.[r.id] && matchCat(r, catFrom, catTo)
     && (!year || (month ? overlapsMonth(r, `${year}-${month}`) : (r.start_date || '').slice(0, 4) === year))
     && (!md || (r.start_date <= md.ends_on && (r.end_date || r.start_date) >= md.starts_on))
     && (!mine || owned.data?.has(r.id))
@@ -86,7 +95,10 @@ function RaceList({ c, races }) {
     <div class="row between"><h2>Wettkämpfe</h2><span class="muted small">${list.length} Wettkämpfe</span></div>
     <div class="filters">
       <input type="search" placeholder="Name oder Ort" value=${term} onInput=${(e) => setTerm(e.target.value)} />
-      <select value=${catV} onChange=${(e) => setCatV(e.target.value)}>${CATS.map(([k, l]) => html`<option value=${k}>${l}</option>`)}</select>
+      <select value=${catFrom} onChange=${(e) => setCatFrom(e.target.value)} aria-label="Kategorie von">
+        <option value="">Kategorie von</option>${CATS.map(([k, l]) => html`<option value=${k}>ab ${l}</option>`)}</select>
+      <select value=${catTo} onChange=${(e) => setCatTo(e.target.value)} aria-label="Kategorie bis">
+        <option value="">Kategorie bis</option>${CATS.map(([k, l]) => html`<option value=${k}>bis ${l}</option>`)}</select>
       <select value=${year} onChange=${(e) => setYear(e.target.value)}><option value="">Alle Jahre</option>${years.map((y) => html`<option value=${y}>${y}</option>`)}</select>
       ${year && html`<select value=${month} onChange=${(e) => setMonth(e.target.value)}><option value="">Alle Monate</option>
         ${MONTHS.map((m, i) => html`<option value=${String(i + 1).padStart(2, '0')}>${m} ${year}</option>`)}</select>`}
