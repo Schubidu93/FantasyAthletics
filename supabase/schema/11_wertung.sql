@@ -9,7 +9,7 @@ language sql immutable as $$
   select case when p_race is null or p_race in ('', 'F') then 'F' end;
 $$;
 
--- Toplisten eines Athleten mit Platz in der DE-Topliste (je Jahr, Disziplin und Geschlecht; gleiche Punkte = gleicher Platz).
+-- Toplisten eines Athleten mit Platz in der Topliste seines Landes (wie toplist(); je Jahr, Disziplin und Geschlecht; gleiche Punkte = gleicher Platz).
 -- Gespeichert sind alle Einträge ab der Pool-Schwelle, also auch alle, die vor dem Athleten liegen.
 -- Platz nach der Leistung (wie die WA-Topliste), nicht nach WA-Punkten (Hallenzeiten haben mehr Punkte)
 create or replace function athlete_toplists(p_athlete text)
@@ -20,6 +20,7 @@ begin
   select t.year, t.discipline, t.mark, t.score,
          (select count(*) + 1 from toplist_entries o join athletes oa on oa.id = o.athlete_id
            where o.year = t.year and o.discipline = t.discipline and oa.gender = a.gender
+             and _nation_ok(coalesce(a.nation, 'GER'), oa)
              and _mark_cost(t.discipline, o.mark) < _mark_cost(t.discipline, t.mark))::int
     from toplist_entries t join athletes a on a.id = t.athlete_id
    where t.athlete_id = p_athlete
