@@ -436,7 +436,7 @@ const ADMIN = {
   'Platz {} von {}': 'Plaats {0} van {1}', 'in dieser Liga{}': 'in deze competitie{0}', 'In dieser Liga nicht wählbar': 'In deze competitie niet te kiezen',
   'Nicht im aktuellen Pool': 'Niet in de huidige pool', 'Bestleistung {} {} ({} WA-Punkte)': 'Persoonlijk record {0} {1} ({2} WA-punten)',
   '{}: {} Punkte{}': '{0}: {1} punten{2}', 'Schließen': 'Sluiten', 'Bestleistungen ({})': 'Persoonlijke records ({0})', 'Zeit': 'Tijd', 'WA-P.': 'WA-p.',
-  'Farbig: Bestleistung aus {}.': 'Gekleurd: persoonlijk record uit {0}.', 'Toplisten (DE)': 'Ranglijsten', 'Toplisten ({})': 'Ranglijsten ({0})', 'Jahr': 'Jaar', 'Platz': 'Plaats',
+  'Farbig: Bestleistung aus {}.': 'Gekleurd: persoonlijk record uit {0}.', 'Toplisten ({})': 'Ranglijsten ({0})', 'Toplisten {}': 'Ranglijsten {0}', 'Jahr': 'Jaar', 'Platz': 'Plaats',
   'Punkte{}': 'Punten{0}', '{} Punkte in {}': '{0} punten in {1}', 'Sortieren: „Datum“ oder „Pkt.“ antippen (orange = aktiv)': 'Sorteren: tik op „Datum” of „Ptn.” (oranje = actief)',
   'auch ohne Punkte': 'ook zonder punten', 'mit Punkten': 'met punten', 'Keine Ergebnisse{}{}{}.': 'Geen uitslagen{0}{1}{2}.', 'Wettkampf · Lauf · Zeit': 'Wedstrijd · race · tijd',
   '🏆 Meister': '🏆 Kampioen', '=PB': '=PR', 'Bestleistung eingestellt': 'Persoonlijk record geëvenaard', 'PB': 'PR', 'Bestleistung': 'Persoonlijk record',
