@@ -54,6 +54,10 @@ export function Lineup({ c }) {
   </section>`;
 }
 
+// Feste Aufstellung eines laufenden Spieltags (Team → Kader → Laufender Spieltag): Position und Athlet
+export const loadFixedLineup = (md, managerId) => rpc('effective_lineup_slots', { p_matchday: md.id, p_manager: managerId });
+export const FixedSlot = ({ slot }) => html`<${SlotLabel} slot=${slot} />`;
+
 /** Kader im Draft nach den Positionen der Liga (vor dem Draft leer): jeder Pick füllt die erste freie passende Position
  *  (erst Disziplin, dann Wildcard), danach die Reserveplätze; offene Plätze sind hervorgehoben */
 export function DraftRoster({ c, managerId }) {
