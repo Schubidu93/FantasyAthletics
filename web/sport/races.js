@@ -95,10 +95,11 @@ function RaceList({ c, races }) {
     <div class="row between"><h2>Wettkämpfe</h2><span class="muted small">${list.length} Wettkämpfe</span></div>
     <div class="filters">
       <input type="search" placeholder="Name oder Ort" value=${term} onInput=${(e) => setTerm(e.target.value)} />
-      <select value=${catFrom} onChange=${(e) => setCatFrom(e.target.value)} aria-label="Kategorie von">
-        <option value="">Kategorie von</option>${CATS.map(([k, l]) => html`<option value=${k}>ab ${l}</option>`)}</select>
-      <select value=${catTo} onChange=${(e) => setCatTo(e.target.value)} aria-label="Kategorie bis">
-        <option value="">Kategorie bis</option>${CATS.map(([k, l]) => html`<option value=${k}>bis ${l}</option>`)}</select>
+      <div class="filter-pair">
+        <select value=${catFrom} onChange=${(e) => setCatFrom(e.target.value)} aria-label="Kategorie von">
+          <option value="">Kategorie von</option>${CATS.map(([k, l]) => html`<option value=${k}>ab ${l}</option>`)}</select>
+        <select value=${catTo} onChange=${(e) => setCatTo(e.target.value)} aria-label="Kategorie bis">
+          <option value="">Kategorie bis</option>${CATS.map(([k, l]) => html`<option value=${k}>bis ${l}</option>`)}</select></div>
       <select value=${year} onChange=${(e) => setYear(e.target.value)}><option value="">Alle Jahre</option>${years.map((y) => html`<option value=${y}>${y}</option>`)}</select>
       ${year && html`<select value=${month} onChange=${(e) => setMonth(e.target.value)}><option value="">Alle Monate</option>
         ${MONTHS.map((m, i) => html`<option value=${String(i + 1).padStart(2, '0')}>${m} ${year}</option>`)}</select>`}
