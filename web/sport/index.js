@@ -4,7 +4,7 @@ import { html } from '../vendor/preact-htm.js';
 export * from './config.js';
 import './i18n-nl.js';   // niederländische Texte (Ligen in den Niederlanden)
 import { normName, openRider, useSaved } from '../lib.js';
-import { discLabel, eligible, GROUP_LABEL, GroupFilter, groupFilterMatch, raceLabel, riderGroup, SexBadge } from './lib.js';
+import { discLabel, eligible, GROUP_LABEL, GroupFilter, groupFilterMatch, raceLabel, riderGroup, SexBadge, slotLabel, unfilledPositions } from './lib.js';
 
 /** Darf in dieser Liga geholt werden (Waiver, Draft)? Im aktuellen Pool und in einem Bereich der Liga */
 export const selectable = (r, league) => eligible(r, league);
@@ -57,6 +57,16 @@ export function RiderCell({ r, noRank }) {
     <span class="rider-meta"><${SexBadge} g=${r.gender} />${meta ? ` ${meta}` : ''}</span>
     ${best && html`<span class="rider-team" title="Beste Leistung der letzten 12 Monate">${best}</span>`}
   </span>`;
+}
+
+/** Hinweis (kein Verbot), wenn nach einem Wechsel oder Tausch mehr Positionen der Aufstellung unbesetzbar sind als vorher.
+ *  before/after: Athleten-IDs des eigenen Kaders vorher und nachher */
+export function LineupGapHint({ c, before, after }) {
+  if (c.league.scoring_mode !== 'lineup') return '';
+  const gaps = (ids) => unfilledPositions(c.league, ids.map((id) => c.riderMap[id]).filter(Boolean));
+  const now = gaps(after);
+  if (now.length <= gaps(before).length) return '';
+  return html`<p class="small"><span class="tag warn">Hinweis</span> Danach ist in deiner Aufstellung nicht mehr alles besetzbar – frei bleibt: ${now.map(slotLabel).join(', ')}. Möglich ist es trotzdem, leere Positionen bringen keine Punkte.</p>`;
 }
 
 /** Suchtext für die Personenauswahl (Name plus Disziplingruppe bzw. Team) */

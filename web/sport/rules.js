@@ -197,12 +197,15 @@ export function Rules({ c }) {
         <li>${l.waiver_mode === 'faab'
           ? 'FAAB: verdeckt mit dem Restbudget bieten; Höchstgebot gewinnt, bei Gleichstand der schlechter Platzierte.'
           : 'Priorität: Tabellenletzter zuerst; reihum je ein Athlet, dann wieder von vorn, solange Anträge gültig sind; vor dem ersten Spieltag umgekehrte Draft-Reihenfolge.'}</li>
+        <li>Wird ein Antrag durch eine andere Änderung unmöglich (Wunsch-Athlet vergeben, abzugebender Athlet weg), endet er sofort – mit Push-Nachricht.</li>
+        ${lineup ? html`<li>Bleibt nach einem Wechsel oder Tausch eine Position der Aufstellung unbesetzbar, zeigt die App einen Hinweis. Möglich ist es trotzdem – die Position bringt dann keine Punkte.</li>` : ''}
         <li>${two ? 'In der Wechsel-Runde Abgegebene sind ab der freien Phase wieder frei, in der freien Phase Abgegebene sofort.' : 'Abgegebene sind bis zum nächsten Stichtag gesperrt.'}</li>
         <li>Verletzte, gesperrte oder zurückgetretene Athleten (vom Admin markiert) sind sofort ersetzbar; der Ersatz punktet ab sofort${lineup ? ' (aufgestellt ab dem nächsten Spieltag)' : ''}.</li>
       </ul>
       <h4 class="rule-sub">Tausch</h4>
       <ul>
         <li>Beide stimmen zu – dann wird sofort getauscht; die neuen Besitzer bekommen die Punkte ab dem nächsten Spieltag. Andere offene Angebote mit denselben Athleten sind damit hinfällig.</li>
+        <li>Ist ein Angebot nicht mehr möglich (z. B. ein Athlet daraus ist anderweitig weg), endet es sofort – beide bekommen eine Push-Nachricht. Unbeantwortete Angebote verfallen nach 14 Tagen.</li>
         <li>Der Admin kann einen Tausch 24 Stunden lang rückgängig machen (Veto), längstens bis zum Stichtag.</li>
         <li>Ungleich möglich (1 gegen 2): Wer mehr bekommt, nennt schon beim Angebot bzw. bei der Annahme, wen er dafür entlassen würde – entlassen wird nur, wenn der Kader sonst zu groß wäre; geht das nicht mehr, platzt der Tausch. Wer weniger bekommt, füllt per Wechsel-Antrag auf.</li>
       </ul>
