@@ -258,6 +258,15 @@ const VIEWS = {
   'Du bekommst mehr {} als du abgibst. Ist dein Kader beim Zustandekommen voll, werden diese in der gewählten Reihenfolge entlassen – sonst niemand. {} aus offenen {}-Anträgen sind ausgenommen.':
     'Je krijgt meer atleten dan je afstaat. Is je selectie vol als de ruil doorgaat, dan worden deze in de gekozen volgorde ontslagen – anders niemand. Atleten uit open wisselverzoeken zijn uitgezonderd.',
   'entlässt falls nötig: {}': 'ontslaat zo nodig: {0}',
+  'verfällt am {}': 'vervalt op {0}', 'Hinweis': 'Let op',
+  'Danach ist in deiner Aufstellung nicht mehr alles besetzbar – frei bleibt: {}. Möglich ist es trotzdem, leere Positionen bringen keine Punkte.':
+    'Daarna kun je niet meer alle posities in je opstelling bezetten – leeg blijft: {0}. Het mag wel, lege posities leveren geen punten op.',
+  'Wird ein Antrag durch eine andere Änderung unmöglich (Wunsch-Athlet vergeben, abzugebender Athlet weg), endet er sofort – mit Push-Nachricht.':
+    'Wordt een aanvraag door een andere wijziging onmogelijk (gewenste atleet vergeven, af te geven atleet weg), dan vervalt hij direct – met pushbericht.',
+  'Bleibt nach einem Wechsel oder Tausch eine Position der Aufstellung unbesetzbar, zeigt die App einen Hinweis. Möglich ist es trotzdem – die Position bringt dann keine Punkte.':
+    'Blijft na een wissel of ruil een positie in de opstelling onbezetbaar, dan toont de app een melding. Het mag wel – de positie levert dan geen punten op.',
+  'Ist ein Angebot nicht mehr möglich (z. B. ein Athlet daraus ist anderweitig weg), endet es sofort – beide bekommen eine Push-Nachricht. Unbeantwortete Angebote verfallen nach 14 Tagen.':
+    'Is een aanbod niet meer mogelijk (bijv. een atleet eruit is al elders heen), dan vervalt het direct – beiden krijgen een pushbericht. Onbeantwoorde aanbiedingen vervallen na 14 dagen.',
   '(aufgestellt ab dem nächsten Spieltag)': '(opgesteld vanaf de volgende speelronde)',
   'Veto nur bis zum Stichtag des Spieltags, ab dem der Tausch zählt.': 'Veto alleen tot de deadline van de speelronde waarvanaf de ruil telt.',
   'Auch ungleich möglich (z. B. 1 gegen 2): Wer mehr {} bekommt, entlässt dafür eigene. Beide müssen zustimmen; ausgeführt wird sofort mit der Zusage, die {} zählen ab dem nächsten Spieltag für das neue Team. Der Admin kann den Tausch 24 Stunden lang rückgängig machen, längstens bis zum Stichtag.': 'Ook ongelijk mogelijk (bijv. 1 tegen 2): wie meer {0} krijgt, ontslaat er zelf een paar. Beiden moeten akkoord gaan; de ruil wordt direct uitgevoerd, de {1} tellen vanaf de volgende speelronde voor het nieuwe team. De beheerder kan de ruil 24 uur lang terugdraaien, uiterlijk tot de deadline.',

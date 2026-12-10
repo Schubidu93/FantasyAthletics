@@ -211,6 +211,24 @@ export function SlotLabel({ slot }) {
   const [g, sex] = slot.split(':');
   return html`${slotLabel(g)}${sex ? html` <${SexBadge} g=${sex} />` : ''}`;
 }
+// Positionen der Aufstellung, die mit diesen Athleten nicht zu besetzen sind: größtmögliche Zuordnung – erst die
+// Disziplin-Positionen (Zuordnung mit Ausweichen), übrige Athleten auf Wildcards
+export function unfilledPositions(l, athletes) {
+  const slots = leagueSlots(l);
+  const fixed = slots.filter((s) => !s.startsWith('WC'));
+  const wild = slots.filter((s) => s.startsWith('WC'));
+  const at = {};   // Position → Index des Athleten
+  const place = (i, seen) => fixed.some((s) => {
+    if (seen.has(s) || !slotOk(s, athletes[i])) return false;
+    seen.add(s);
+    if (at[s] !== undefined && !place(at[s], seen)) return false;
+    at[s] = i;
+    return true;
+  });
+  athletes.forEach((_, i) => place(i, new Set()));
+  const left = athletes.length - Object.keys(at).length;
+  return [...fixed.filter((s) => at[s] === undefined), ...wild.slice(Math.min(left, wild.length))];
+}
 // Darf der Athlet auf diese Position? (gleiche Regel wie _slot_ok in der Datenbank)
 export function slotOk(slot, r) {
   if (!r) return false;
