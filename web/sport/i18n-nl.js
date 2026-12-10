@@ -380,6 +380,9 @@ const VIEWS = {
   'Zwischenstand · Spieltag bis {}': 'Tussenstand · speelronde tot {0}', 'Gegner:': 'Tegenstander:',
   '🔁 {} und {} tauschen: {} ↔ {}': '🔁 {0} en {1} ruilen: {2} ↔ {3}', '🥇 {}: {} gewinnt den Spieltag mit {} Punkten': '🥇 {0}: {1} wint de speelronde met {2} punten',
   '🔥 {} holt {} Punkte für {}': '🔥 {0} haalt {1} punten voor {2}',
+  'Laufender Spieltag': 'Lopende speelronde', 'Nächster Spieltag': 'Volgende speelronde', 'abgegeben ab {}': 'afgestaan vanaf {0}',
+  'Fest bis {}, nur ansehen.': 'Vast tot {0}, alleen bekijken.', 'Es punkten nur die Aufgestellten.': 'Alleen opgestelde atleten scoren.',
+  'Nicht aufgestellt': 'Niet opgesteld',
   'an {} Spieltag{} gepunktet': 'in {0} speelronde{1} gescoord', 'abgegeben': 'afgestaan', 'inzwischen abgegeben': 'inmiddels afgestaan',
   'Duelle': 'Duels', 'Duell-Punkte: Sieg 3, Unentschieden 1': 'Duelpunten: winst 3, gelijk 1', 'Siege – Unentschieden – Niederlagen': 'Winst – gelijk – verlies',
   'Duelle je Spieltag: Sieg 3, Unentschieden 1 Punkt. Gleichstand: zuerst mehr Gesamtpunkte, dann Spieltagssiege.':

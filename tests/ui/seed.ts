@@ -137,7 +137,8 @@ await as(users.alice);
 const md = async (name: string, s: number, e: number) =>
   (await db.query("select upsert_matchday($1, null, $2, $3, $4) id", [league, name, day(s), day(e)])).rows[0].id;
 // Spieltage in der Vergangenheit direkt anlegen (upsert_matchday sperrt nur laufende Fristen nicht)
-for (const [name, s, e] of [["Hallensaison", -260, -200], ["Frühjahr", -199, -60], ["Sommer", -59, -2]] as [string, number, number][]) {
+// „Sommer“ läuft noch (Stichtag vorbei): Team → Kader zeigt „Laufender Spieltag“
+for (const [name, s, e] of [["Hallensaison", -260, -200], ["Frühjahr", -199, -60], ["Sommer", -59, 1]] as [string, number, number][]) {
   await db.query(`insert into matchdays (league_id, name, starts_on, ends_on, deadline, status, waivers_done, locked)
                   values ($1, $2, $3, $4, $3::date - 1, 'running', true, true)`, [league, name, day(s), day(e)]);
 }
