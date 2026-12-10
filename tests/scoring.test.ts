@@ -250,6 +250,10 @@ describe("Ein Wettkampf = ein Ergebnis", () => {
       { competition_id: "wa-c7200001", disciplines: ["1500 Metres", "800 Metres", "Discus Throw"], men: [], women: ["1500 Metres", "800 Metres", "Discus Throw"] },
       { competition_id: "wa-c7200002", disciplines: ["Discus Throw"], men: [], women: ["Discus Throw"] },
     ]);
+    // reine Laufliga: nur Wettkämpfe mit Läufern, ohne die Disziplinen der Werferin
+    expect(await db.all("select * from competition_disciplines(null, '{Lauf}')")).toEqual([
+      { competition_id: "wa-c7200001", disciplines: ["1500 Metres", "800 Metres"], men: [], women: ["1500 Metres", "800 Metres"] },
+    ]);
   });
 
   it("Top-Leistungen: meiste Punkte im Zeitraum, je Disziplin und Geschlecht", async () => {
