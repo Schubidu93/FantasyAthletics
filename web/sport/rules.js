@@ -194,6 +194,7 @@ export function Rules({ c }) {
       <h4 class="rule-sub">Wechsel</h4>
       <ul>
         <li>Freien Athleten wählen und einen eigenen abgeben (Kader bleibt voll); mehrere Anträge in Wunschreihenfolge.</li>
+        <li>Geht auch direkt im Athletenprofil: freie Athleten beantragen bzw. in der freien Phase holen, Athleten anderer Teams zum Tausch vorschlagen.</li>
         <li>${l.waiver_mode === 'faab'
           ? 'FAAB: verdeckt mit dem Restbudget bieten; Höchstgebot gewinnt, bei Gleichstand der schlechter Platzierte.'
           : 'Priorität: Tabellenletzter zuerst; reihum je ein Athlet, dann wieder von vorn, solange Anträge gültig sind; vor dem ersten Spieltag umgekehrte Draft-Reihenfolge.'}</li>
