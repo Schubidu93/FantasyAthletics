@@ -1,7 +1,7 @@
 // Wettkämpfe: alle Wettkämpfe, bei denen Athleten aus dem Pool gestartet sind, mit deren Ergebnissen und Punkten
 import { html, useState, useMemo } from '../vendor/preact-htm.js';
 import { all, cached, flag, fmtDate, fmtPts, Loading, nationCode, normName, openRider, q, rpcAll, sb, useLoad, useResultOwners, withFlag } from '../lib.js';
-import { BackToAthlete, CatBadge, DiscFilter, discLabel, discOrder, discWithKm, foldWind, markText, MONTHS, raceLabel, raceOrder, SexBadge, waResultUrl } from './lib.js';
+import { BackToAthlete, CatBadge, leagueAreas, DiscFilter, discLabel, discOrder, discWithKm, foldWind, markText, MONTHS, raceLabel, raceOrder, SexBadge, waResultUrl } from './lib.js';
 
 // WA-Wettkampfkategorien (World-Ranking-Regeln): OW = Olympia/WM … F = nationale Meetings
 const CATS = [['', 'Alle Kategorien'], ['top', 'OW, DF, GW, GL'], ['OW', 'OW – Olympia/WM'], ['DF', 'DF – DL-Finale'],
@@ -57,9 +57,10 @@ function RaceList({ c, races }) {
   const [disc, setDiscRaw] = useState(saved.disc);
   const setDisc = keep('disc', setDiscRaw);
   // Disziplinen je Wettkampf (für den Disziplin-Filter)
-  const nation = c.league.nation || 'GER';
-  const discs = useLoad(() => cached(`discs:${nation}`, async () =>
-    Object.fromEntries((await rpcAll('competition_disciplines', { p_nation: nation })).map((r) => [r.competition_id, r]))), []);
+  // nur Wettkämpfe mit Athleten, die es in dieser Liga gibt (Land und Bereiche der Liga)
+  const nation = c.league.nation || 'GER', areas = leagueAreas(c.league);
+  const discs = useLoad(() => cached(`discs:${nation}:${areas.join()}`, async () =>
+    Object.fromEntries((await rpcAll('competition_disciplines', { p_nation: nation, p_areas: areas })).map((r) => [r.competition_id, r]))), [areas.join()]);
   const discNames = useMemo(() => [...new Set(Object.values(discs.data || {}).flatMap((x) => x.disciplines))], [discs.data]);
   const setCatV = keep('cat', setCatRaw), setCountry = keep('country', setCountryRaw), setTerm = keep('term', setTermRaw);
   const setMonth = keep('month', setMonthRaw), setMine = keep('mine', setMineRaw);
@@ -118,7 +119,9 @@ function RaceDetail({ c, slug }) {
   }, [slug]);
   const counted = useResultOwners(c, [slug]);   // Team, für das ein Ergebnis gezählt hat
   if (!data.data) return html`<${Loading} error=${data.error} />`;
-  const { race, rows: allRows } = data.data;
+  const { race } = data.data;
+  // nur Athleten, die es in dieser Liga gibt (Bereiche der Liga oder früher im Kader)
+  const allRows = data.data.rows.filter((r) => c.riderMap[r.athlete_id]);
   // Rückenwind: gewertete und gültige Leistung einer Runde in einer Zeile
   const rows = foldWind(only ? allRows.filter((r) => r.discipline === only) : allRows);
   const back = html`<div class="row between"><a href=${`#/league/${c.league.id}/races`} class="small-link">← Alle Wettkämpfe</a><${BackToAthlete} /></div>`;
