@@ -259,6 +259,9 @@ const VIEWS = {
     'Je krijgt meer atleten dan je afstaat. Is je selectie vol als de ruil doorgaat, dan worden deze in de gekozen volgorde ontslagen – anders niemand. Atleten uit open wisselverzoeken zijn uitgezonderd.',
   'entlässt falls nötig: {}': 'ontslaat zo nodig: {0}',
   'verfällt am {}': 'vervalt op {0}', 'Hinweis': 'Let op',
+  '🔁 Tausch vorschlagen': '🔁 Ruil voorstellen',
+  'Geht auch direkt im Athletenprofil: freie Athleten beantragen bzw. in der freien Phase holen, Athleten anderer Teams zum Tausch vorschlagen.':
+    'Kan ook direct in het atletenprofiel: vrije atleten aanvragen of in de vrije fase halen, atleten van andere teams voor een ruil voorstellen.',
   'Danach ist in deiner Aufstellung nicht mehr alles besetzbar – frei bleibt: {}. Möglich ist es trotzdem, leere Positionen bringen keine Punkte.':
     'Daarna kun je niet meer alle posities in je opstelling bezetten – leeg blijft: {0}. Het mag wel, lege posities leveren geen punten op.',
   'Wird ein Antrag durch eine andere Änderung unmöglich (Wunsch-Athlet vergeben, abzugebender Athlet weg), endet er sofort – mit Push-Nachricht.':
