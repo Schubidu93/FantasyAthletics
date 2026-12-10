@@ -1,9 +1,9 @@
 // Sportart Leichtathletik: alles, worin sich Athletics Fantasy von UCI Fantasy unterscheidet (Begriffe,
 // Spaltennamen, Texte). Der übrige App-Code ist in beiden Apps gleich und liest diese Werte hier.
-import { html, useState } from '../vendor/preact-htm.js';
+import { html } from '../vendor/preact-htm.js';
 export * from './config.js';
 import './i18n-nl.js';   // niederländische Texte (Ligen in den Niederlanden)
-import { normName, openRider } from '../lib.js';
+import { normName, openRider, useSaved } from '../lib.js';
 import { discLabel, eligible, GROUP_LABEL, GroupFilter, groupFilterMatch, raceLabel, riderGroup, SexBadge } from './lib.js';
 
 /** Darf in dieser Liga geholt werden (Waiver, Draft)? Im aktuellen Pool und in einem Bereich der Liga */
@@ -16,8 +16,8 @@ export const PersonLine = ({ r, sub }) => html`<${SexBadge} g=${r?.gender} /> ${
 
 /** Filter für Personenlisten (freie Athleten): Disziplin, in Mixed-Ligen auch Geschlecht. Liefert [Eingaben, Prüfung]. */
 export function usePeopleFilter(c) {
-  const [group, setGroup] = useState('');
-  const [gender, setGender] = useState('');
+  const [group, setGroup] = useSaved(`free:${c.league.id}:group`, '');
+  const [gender, setGender] = useSaved(`free:${c.league.id}:gender`, '');
   const ui = html`<${GroupFilter} league=${c.league} value=${group} onChange=${setGroup} />
       ${c.league.gender === 'mixed' && html`<select value=${gender} onChange=${(e) => setGender(e.target.value)}>
         <option value="">Männer und Frauen</option><option value="men">Männer</option><option value="women">Frauen</option></select>`}`;
