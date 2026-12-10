@@ -379,7 +379,10 @@ const VIEWS = {
   '⚔️ Dein Duell · {}': '⚔️ Jouw duel · {0}', 'Tabelle →': 'Stand →', 'An diesem Spieltag hast du spielfrei.': 'In deze speelronde ben je vrij.',
   'Zwischenstand · Spieltag bis {}': 'Tussenstand · speelronde tot {0}', 'Gegner:': 'Tegenstander:',
   '🔁 {} und {} tauschen: {} ↔ {}': '🔁 {0} en {1} ruilen: {2} ↔ {3}', '🥇 {}: {} gewinnt den Spieltag mit {} Punkten': '🥇 {0}: {1} wint de speelronde met {2} punten',
-  '🔥 {} holt {} Punkte für {}': '🔥 {0} haalt {1} punten voor {2}',
+  '🔥 {} holt {} Punkte für {}': '🔥 {0} haalt {1} punten voor {2}', '➕ {} holt {}': '➕ {0} haalt {1}',
+  // Liga-Ticker mit fetten Teamnamen: Satzteile zwischen den Namen
+  'und': 'en', 'tauschen: {} ↔ {}': 'ruilen: {0} ↔ {1}', 'holt {}': 'haalt {0}', 'gewinnt den Spieltag mit {} Punkten': 'wint de speelronde met {0} punten',
+  '🔥 {} holt {} Punkte für': '🔥 {0} haalt {1} punten voor',
   '📋 Offene {}-Anträge: {}': '📋 Open wisselaanvragen: {1}', 'Ausgewertet {}': 'Verwerkt {0}', 'Ausgewertet zum nächsten Stichtag': 'Verwerkt bij de volgende deadline',
   '{} – ändern oder zurückziehen unter {}': '{0} – wijzigen of intrekken onder Wissels',
   'Laufender Spieltag': 'Lopende speelronde', 'Nächster Spieltag': 'Volgende speelronde', 'abgegeben ab {}': 'afgestaan vanaf {0}',
