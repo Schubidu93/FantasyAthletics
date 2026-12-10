@@ -92,7 +92,7 @@ function RaceList({ c, races }) {
         ${MONTHS.map((m, i) => html`<option value=${String(i + 1).padStart(2, '0')}>${m} ${year}</option>`)}</select>`}
       ${(c.matchdays || []).length > 0 && html`<select value=${mdId} onChange=${(e) => setMd(e.target.value)}>
         <option value="">Alle Spieltage</option>${c.matchdays.map((m) => html`<option value=${m.id}>${m.name}</option>`)}</select>`}
-      <${DiscFilter} names=${discNames} value=${disc} onChange=${setDisc} />
+      <${DiscFilter} names=${discNames} areas=${leagueAreas(c.league)} value=${disc} onChange=${setDisc} />
       <select value=${country} onChange=${(e) => setCountry(e.target.value)}><option value="">Alle Länder</option>${countries.map((x) => html`<option value=${x}>${withFlag(x)}</option>`)}</select>
       <label class="check small"><input type="checkbox" checked=${mine} onChange=${(e) => setMine(e.target.checked)} /> nur mit Athleten aus Kadern</label>
     </div>

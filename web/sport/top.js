@@ -2,7 +2,7 @@
 // optional je Disziplin, Team oder nur freie bzw. vergebene Athleten
 import { html, useState } from '../vendor/preact-htm.js';
 import { fmtDate, fmtPts, Loading, openRider, rpc, useLoad, useResultOwners } from '../lib.js';
-import { BackToAthlete, DiscFilter, discLabel, raceLabel, SexBadge } from './lib.js';
+import { BackToAthlete, DiscFilter, discLabel, leagueAreas, raceLabel, SexBadge } from './lib.js';
 
 const iso = (d) => d.toISOString().slice(0, 10);
 const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return iso(d); };
@@ -55,7 +55,7 @@ export function TopResults({ c }) {
       <select value=${period} onChange=${(e) => setPeriod(e.target.value)} aria-label="Zeitraum">
         ${PERIODS.map(([k, l]) => html`<option value=${k}>${l}</option>`)}
         ${started.length > 0 && html`<optgroup label="Spieltage">${[...started].reverse().map((m) => html`<option value=${`md:${m.id}`}>${m.name}</option>`)}</optgroup>`}</select>
-      <${DiscFilter} value=${disc} onChange=${setDisc} />
+      <${DiscFilter} areas=${leagueAreas(c.league)} value=${disc} onChange=${setDisc} />
       <select value=${order} onChange=${(e) => setOrder(e.target.value)} aria-label="Sortierung">
         ${ORDERS.map(([k, l]) => html`<option value=${k}>${l}</option>`)}</select>
       <select value=${team || who} onChange=${(e) => setTeam(e.target.value)} aria-label="Team">
