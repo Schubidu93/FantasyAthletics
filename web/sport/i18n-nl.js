@@ -99,7 +99,7 @@ const UI = {
   'Letzte 30 Tage': 'Laatste 30 dagen', 'Dieses Jahr': 'Dit jaar', 'Eigener Zeitraum': 'Eigen periode', 'Nach Fantasy-Pkt.': 'Op fantasypunten',
   'Nach WA-Punkten': 'Op WA-punten', 'Nur Ergebnisse, die diesem Team in der Liga Punkte gebracht haben.': 'Alleen uitslagen die dit team in de competitie punten opleverden.',
   'Die einzelnen Ergebnisse mit den meisten Punkten.{}': 'De losse uitslagen met de meeste punten.{0}', 'Zeitraum': 'Periode', 'Sortierung': 'Sortering',
-  'Alle Teams': 'Alle teams', 'von': 'van', 'bis': 'tot', 'Keine Ergebnisse mit Punkten in diesem Zeitraum.': 'Geen uitslagen met punten in deze periode.',
+  'Freie Athleten': 'Vrije atleten', 'In einem Kader': 'In een selectie', 'Gezählt für': 'Geteld voor', 'für {}': 'voor {0}', 'Kader: {}': 'Selectie: {0}', 'von': 'van', 'bis': 'tot', 'Keine Ergebnisse mit Punkten in diesem Zeitraum.': 'Geen uitslagen met punten in deze periode.',
   'Bestenliste {} von World Athletics – die besten 20 je Disziplin.': 'Ranglijst {0} van World Athletics – de beste 20 per onderdeel.',
   'Noch keine Toplisten geladen.': 'Nog geen ranglijsten geladen.', 'Geschlecht': 'Geslacht', 'Keine Einträge.': 'Geen vermeldingen.',
   // Aufstellung
