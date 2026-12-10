@@ -116,7 +116,8 @@ describe("Aufstellung und Wertung", () => {
     await db.query("select _lineup_swap($1, $2, 'wa-2', 'wa-4', $3)", [L.id, L.alice, day(-1)]);   // W 1500 passt nicht auf 800:W
     await db.query("select _lineup_swap($1, $2, 'wa-6', 'wa-8', $3)", [L.id, L.alice, day(-1)]);   // Wildcard nimmt jeden
     expect(await db.all("select slot, athlete_id from lineups where manager_id = $1 order by slot", [L.alice]))
-      .toEqual([{ slot: "800:M", athlete_id: "wa-1" }, { slot: "WC1", athlete_id: "wa-8" }]);
+      .toEqual([{ slot: "800:M", athlete_id: "wa-1" }, { slot: "800:W", athlete_id: "wa-2" }, { slot: "WC1", athlete_id: "wa-8" }]);
+    // passt der Neue nicht, bleibt der Abgegebene stehen; die gültige Aufstellung ersetzt ihn, sobald er nicht mehr im Kader ist
   });
 
   it("Push bei jedem neuen Ergebnis: Punkte zählen nur für Aufgestellte", async () => {
