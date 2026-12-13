@@ -256,6 +256,20 @@ describe("Ein Wettkampf = ein Ergebnis", () => {
     ]);
   });
 
+  it("Wettkampf in Teilen (Cross-EM: Erwachsene GL, U20 F): Name und Kategorie des höchsten Teils", async () => {
+    const a = await athlete(db, 1, "Läuferin", "women", "10,000 Metres", 1200);
+    const b = await athlete(db, 2, "Juniorin", "women", "5000 Metres", 1100);
+    for (const [id, comp, cat] of [[b, "Cross EM, Beograd - U20 Events - XC 6km", "F"], [a, "Cross EM, Beograd - XC 8km", "GL"]] as const) {
+      await db.query(`insert into wa_results (athlete_id, date, competition, discipline, category, race, place, mark, result_score, wa_competition_id)
+        values ($1, $2, $3, 'Cross Country', $4, 'F', 5, '20:00', 1100, 7300001)`, [id, D, comp, cat]);
+    }
+    await db.query("insert into competitions (id, name, category, start_date) values ('wa-c7300001', 'Cross EM, Beograd - U20 Events', 'F', $1)", [D]);
+    await db.query("select refresh_pool(null)");
+    expect(await db.one("select name, category from competitions where id = 'wa-c7300001'")).toEqual({ name: "Cross EM, Beograd", category: "GL" });
+    // je Rennen bleibt die Kategorie des Teils (die App zeigt sie an der Rennüberschrift)
+    expect((await db.all("select category from competition_results('wa-c7300001') order by category")).map((r) => r.category)).toEqual(["F", "GL"]);
+  });
+
   it("Top-Leistungen: meiste Punkte im Zeitraum, je Disziplin und Geschlecht", async () => {
     const a = await athlete(db, 1, "Läuferin", "women", "800 Metres", 1200);
     const b = await athlete(db, 2, "Läufer", "men", "800 Metres", 1200);

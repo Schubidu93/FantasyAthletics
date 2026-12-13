@@ -147,9 +147,9 @@ function RaceDetail({ c, slug }) {
     const disc = discWithKm(r.discipline, r.competition);
     // Männer und Frauen getrennt
     const sex = c.riderMap[r.athlete_id]?.gender || '';
-    const key = `${r.date}|${disc}|${r.wa_race}|${sex}`;
+    const key = `${r.date}|${disc}|${r.wa_race}|${sex}|${r.category || ''}`;   // Teile mit eigener Kategorie (z. B. U20) getrennt
     let g = groups.find((x) => x.key === key);
-    if (!g) groups.push(g = { key, date: r.date, disc, sex, race: r.wa_race, event: r.wa_event_id, rows: [] });
+    if (!g) groups.push(g = { key, date: r.date, disc, sex, race: r.wa_race, event: r.wa_event_id, cat: r.category, rows: [] });
     g.rows.push(r);
   }
   groups.forEach((g) => g.rows.sort((a, b) => (a.wa_place ?? 999) - (b.wa_place ?? 999)));
@@ -171,7 +171,8 @@ function RaceDetail({ c, slug }) {
     </div>
     ${groups.length === 0 ? html`<p class="muted">Keine Ergebnisse von Pool-Athleten.</p>` : groups.map((g) => html`<div class="detail-rider" key=${g.key}>
       <div class="row between split"><strong>${g.disc}${g.race && g.race !== 'F' ? ` · ${raceLabel(g.race)}` : ''}${g.sex
-        ? html` · ${g.sex === 'women' ? 'Frauen' : 'Männer'} <${SexBadge} g=${g.sex} />` : ''}</strong>
+        ? html` · ${g.sex === 'women' ? 'Frauen' : 'Männer'} <${SexBadge} g=${g.sex} />` : ''}${g.cat && g.cat !== race.category
+        ? html` <${CatBadge} cat=${g.cat} />` : ''}</strong>
         <span class="muted small">${fmtDate(g.date)}${race.id?.startsWith('wa-c') && g.event ? html` · <a href=${waResultUrl(race.id.slice(4), g.event)} target="_blank" rel="noopener">WA ↗</a>` : ''}</span></div>
       <ul class="list compact">${g.rows.map((r) => {
         const owner = counted(r.athlete_id, slug);
