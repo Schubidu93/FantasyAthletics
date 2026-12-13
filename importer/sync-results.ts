@@ -251,7 +251,7 @@ await run(db, async () => {
     if (error) throw new Error(`athlete_feed: ${error.message}`);
   });
 
-  // Wettkämpfe
+  // Wettkämpfe (Name und Kategorie bei mehreren Teilen setzt danach refresh_competition_index: der höchste Teil)
   const competitions = new Map<string, Row>();
   for (const r of unique) {
     if (!r.wa_competition_id) continue;

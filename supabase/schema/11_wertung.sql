@@ -81,6 +81,11 @@ language sql stable security definer set search_path = public as $$
    where w.athlete_id = any (p_athletes) and w.wa_competition_id is not null;
 $$;
 
+-- Rang einer WA-Kategorie (OW = 1 … F = 10, unbekannt zuletzt)
+create or replace function _cat_rank(p text) returns int
+language sql immutable as $$
+  select coalesce(array_position(array['OW', 'DF', 'GW', 'GL', 'A', 'B', 'C', 'D', 'E', 'F'], p), 99);
+$$;
 -- Auszug für competition_disciplines neu bilden (WA-Wettkämpfe über die ID, Nachträge über Name und Datum)
 create or replace function refresh_competition_index() returns void
 language sql security definer set search_path = public as $$
@@ -95,6 +100,14 @@ language sql security definer set search_path = public as $$
     from wa_results w join athletes a on a.id = w.athlete_id
     join competitions c on c.id !~ '^wa-c' and c.name = w.competition and w.date between c.start_date and coalesce(c.end_date, c.start_date)
    where w.source = 'manual';
+  -- WA teilt manche Wettkämpfe in Teile mit eigener Kategorie (Cross-EM: Erwachsene GL, „- U20 Events“ F).
+  -- Der Wettkampf trägt Name und Kategorie des höchsten Teils; die Teile zeigt die App je Rennen (competition_results.category).
+  update competitions c set name = h.name, category = h.category
+    from (select distinct on (w.wa_competition_id) 'wa-c' || w.wa_competition_id id, w.category,
+                 regexp_replace(w.competition, '\s*-\s*XC\s*[\d.,]+\s*km$', '', 'i') name
+            from wa_results w where w.wa_competition_id is not null and w.source = 'wa'
+           order by w.wa_competition_id, _cat_rank(w.category), length(w.competition), w.competition) h
+   where c.id = h.id and (c.name is distinct from h.name or c.category is distinct from h.category);
 $$;
 
 -- Ergebnisse eines Wettkampfs (WA über die Wettkampf-ID, Nachträge über Name und Datum) mit Fantasy-Punkten,
