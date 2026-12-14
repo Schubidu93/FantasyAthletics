@@ -1,16 +1,17 @@
 name: Ergebnisse laden (World Athletics)
 
 # Gestartet vom Zeitplaner in der Datenbank:
-# - stündlich 8–23 Uhr "neu": ein Sammelabruf zeigt, wer in den letzten Wochen neue Ergebnisse hat;
-#   nur diese Athleten werden einzeln (mit WA-Punkten) nachgeladen
-# - 3 Uhr "nacht": neue Pool-Athleten komplett (aktuelles Jahr + Vorjahr) sowie Kader-Athleten und ein Siebtel der übrigen zur Kontrolle
-# Von Hand: "voll" lädt alle Athleten komplett (optional mit Vorjahr).
+# - stündlich 8–23 Uhr "neu": Profilseiten der Kader-Athleten, dazu einige der am längsten nicht geprüften übrigen
+#   und Athleten mit neuer Leistung in der Topliste
+# - 3 Uhr "nacht": neue Pool-Athleten sowie Kader-Athleten und ein Siebtel der übrigen zur Kontrolle
+# Von Hand: "voll" lädt alle Athleten komplett. Die WA-Profilseite zeigt nur die aktuelle Saison (Vorjahr nur, solange es
+# noch keine Ergebnisse im neuen Jahr gibt).
 
 on:
   workflow_dispatch:
     inputs:
       modus:
-        description: "neu = nur neue Ergebnisse, nacht = Kontrolle, voll = alle Athleten komplett"
+        description: "neu = Kader und einige weitere, nacht = Kontrolle, voll = alle Athleten komplett"
         type: choice
         options: [neu, nacht, voll]
         default: neu
@@ -48,5 +49,3 @@ jobs:
           ATHLETE_IDS: ${{ inputs.athleten }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          WA_API_URL: ${{ secrets.WA_API_URL }}
-          WA_API_KEY: ${{ secrets.WA_API_KEY }}

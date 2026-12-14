@@ -6,39 +6,36 @@ import { createServer, type Server } from "node:http";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { as, athlete, createUser, freshDb, urlFor, type Db } from "./db";
+import { athletePage } from "./wa-page";
 
 const run = promisify(execFile);
 const Y = new Date().getFullYear();
-const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-const waDate = (iso: string) => `${iso.slice(8, 10)} ${MON[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
-const day = (n: number) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const today = new Date().toISOString().slice(0, 10);
+const jan = (d: number) => `${Y}-01-${String(d).padStart(2, "0")}`;   // Tage im laufenden Jahr, nicht nach heute
 
-// --- Nachbau WA ------------------------------------------------------------------------------
-type Res = { date: string; competition: string; discipline: string; race: string; place: string; mark: string; resultScore: number; category: string; competitionId: number; eventId: number;
-  late?: boolean };   // late: steht schon im Sammelabruf, im Einzelabruf noch nicht (bei WA häufig)
-const wa = new Map<number, Res[]>();       // Athleten-ID -> Ergebnisse
-const calls = { feed: 0, single: [] as string[], other: 0 };
+// --- Nachbau WA-Website (Profilseiten) -------------------------------------------------------
+type Res = { date: string; competition: string; venue?: string; discipline: string; disciplineId: number; race: string; place: string;
+  mark: string; score: number; category: string; competitionId: number };
+const wa = new Map<number, Res[] | "leer">();   // Athleten-ID -> Ergebnisse ("leer": Seite ohne Daten)
+const calls = { pages: [] as number[], other: 0 };
 let waServer: Server;
 let waUrl = "";
 
-function handleWa(body: { operationName?: string; variables?: Record<string, unknown> }) {
-  if (body.operationName === "ResultsByAthlete") {
-    calls.feed++;
-    const ids = (body.variables!.ids as string[]).map(Number);
-    const cutoff = day(-30);
-    return { data: { resultsByAthlete: { results: ids.flatMap((id) => (wa.get(id) ?? []).filter((r) => r.date >= cutoff).map((r) => ({
-      athlete: { id }, competition: r.competition, date: waDate(r.date), discipline: r.discipline, mark: r.mark, place: r.place, race: r.race.toLowerCase(),
-    }))) } } };
+function handleWa(url: string): string | null {
+  const m = url.match(/^\/en\/athletes\/[^/]*-(\d+)\/results$/);
+  if (!m) { calls.other++; return null; }
+  const id = Number(m[1]);
+  calls.pages.push(id);
+  const rows = wa.get(id);
+  if (!rows || rows === "leer") return athletePage({});
+  const seasons: Record<string, object[]> = {};
+  for (const r of rows) {
+    (seasons[r.date.slice(0, 4)] ??= []).push({ discipline: `Men's ${r.discipline.toLowerCase()}`, result: r.mark, resultNumeric: 0, wind: null,
+      score: r.score, competitionName: r.competition, venueDisplayName: r.venue ?? "Ort (GER)", venueCountry: "GER", dateIso: r.date,
+      competitionId: r.competitionId, disciplineId: r.disciplineId, listPosition: 0, category: r.category, place: r.place, race: r.race,
+      remark: "", notLegal: false, records: [] });
   }
-  if (body.operationName === "GetSingleCompetitorResultsDate") {
-    const { id, resultsByYear } = body.variables as { id: number; resultsByYear: number };
-    calls.single.push(`${id}/${resultsByYear}`);
-    return { data: { getSingleCompetitorResultsDate: { resultsByDate: (wa.get(id) ?? [])
-      .filter((r) => r.date.startsWith(String(resultsByYear)) && !r.late)
-      .map((r) => ({ ...r, date: waDate(r.date), venue: "Ort (GER)", country: "GER", remark: null })) } } };
-  }
-  calls.other++;
-  return { data: null };
+  return athletePage(seasons);
 }
 
 // --- Ablauf ----------------------------------------------------------------------------------
@@ -48,18 +45,20 @@ const PORT = 54391 + Math.floor(Math.random() * 500);
 const serviceJwt = `x.${Buffer.from(JSON.stringify({ role: "service_role" })).toString("base64url")}.x`;
 
 async function importer(modus: string) {
-  calls.feed = 0; calls.single = []; calls.other = 0;
+  calls.pages = []; calls.other = 0;
   const { stdout } = await run("npx", ["tsx", "importer/sync-results.ts"], {
     env: { ...process.env, MODUS: modus, SUPABASE_URL: `http://localhost:${PORT}`, SUPABASE_SERVICE_KEY: serviceJwt,
-           WA_API_URL: waUrl, WA_API_KEY: "test", WA_CONCURRENCY: "2", RESULT_YEARS: String(Y) },
+           WA_SITE_URL: waUrl, WA_CONCURRENCY: "2", WA_HOURLY: "1", RESULT_YEARS: String(Y) },
   });
   return stdout.trim();
 }
 const stored = async () => (await db.all(
   "select athlete_id, date::text, discipline, mark, result_score from wa_results order by athlete_id, date, discipline"))
   .map((r) => `${r.athlete_id} ${r.date} ${r.discipline} ${r.mark} ${r.result_score}`);
+const EVENT: Record<string, number> = { "800 Metres": 10229501, "1500 Metres": 10229502, "5000 Metres": 10229609, "Cross Country": 10229623 };
 const res = (date: string, discipline: string, mark: string, score: number, comp = 7400100): Res =>
-  ({ date, competition: `Meeting ${comp}`, discipline, race: "F", place: "1.", mark, resultScore: score, category: "F", competitionId: comp, eventId: 1 });
+  ({ date, competition: `Meeting ${comp}`, discipline, disciplineId: EVENT[discipline], race: "F", place: "1.", mark, score, category: "F",
+     competitionId: comp });
 
 beforeAll(async () => {
   db = await freshDb();
@@ -67,14 +66,13 @@ beforeAll(async () => {
   await athlete(db, 102, "Läuferin B", "women", "1500 Metres", 1150);
   await athlete(db, 103, "Läufer C", "men", "5000 Metres", 1150);
   await db.query("select refresh_pool(null)");
-  waServer = createServer(async (req, res) => {
-    let b = "";
-    for await (const c of req) b += c;
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify(handleWa(JSON.parse(b))));
+  waServer = createServer((req, res) => {
+    const html = handleWa(req.url ?? "");
+    res.writeHead(html === null ? 404 : 200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(html ?? "Not found");
   });
   await new Promise<void>((r) => waServer.listen(0, r));
-  waUrl = `http://localhost:${(waServer.address() as { port: number }).port}/graphql`;
+  waUrl = `http://localhost:${(waServer.address() as { port: number }).port}`;
   api = spawn(process.execPath, ["--import", "tsx", "tests/ui/mock-api.ts"], { env: { ...process.env, DATABASE_URL: urlFor((db as unknown as { database: string }).database), PORT: String(PORT) }, stdio: "pipe" });
   await new Promise<void>((resolve) => api.stdout!.on("data", (d) => String(d).includes("Mock-API") && resolve()));
 });
@@ -86,80 +84,79 @@ afterAll(async () => {
 });
 
 describe("Ergebnisabruf", () => {
-  it("nachts: neue Athleten einmal komplett (aktuelles Jahr und Vorjahr)", async () => {
-    wa.set(101, [res(day(-60), "800 Metres", "1:46.00", 1150, 7400101), res(day(-5), "800 Metres", "1:45.50", 1160)]);
-    wa.set(102, [res(day(-40), "1500 Metres", "4:05.00", 1120)]);
+  it("nachts: neue Athleten einmal komplett, danach Kader und ein Siebtel", async () => {
+    wa.set(101, [res(jan(1), "800 Metres", "1:46.00", 1150, 7400101), res(today, "800 Metres", "1:45.50", 1160)]);
+    wa.set(102, [res(jan(1), "1500 Metres", "4:05.00", 1120)]);
     const out = await importer("nacht");
     expect(out).toMatch(/3 neue Athleten/);
-    expect(calls.single.sort()).toEqual([`101/${Y - 1}`, `101/${Y}`, `102/${Y - 1}`, `102/${Y}`, `103/${Y - 1}`, `103/${Y}`].sort());
+    expect(calls.pages.sort()).toEqual([101, 102, 103]);
+    expect(calls.other).toBe(0);
     expect(await stored()).toHaveLength(3);
     expect(Number((await db.one("select count(*) n from results")).n)).toBe(3);
 
     // zweite Nacht: nur noch ein Siebtel zur Kontrolle (bei 3 Athleten: einer) ...
     await importer("nacht");
-    expect(calls.single).toHaveLength(1);
+    expect(calls.pages).toHaveLength(1);
     // ... plus alle Kader-Athleten
     const u = await createUser(db, "admin");
     await as(db, u);
     const lg = (await db.one("select create_league('Liga', 'Team', '{}') id")).id;
     const mgr = (await db.one("select id from managers where league_id = $1", [lg])).id;
-    await db.query("insert into roster_entries (league_id, manager_id, athlete_id, price, source, acquired_on) values ($1, $2, 'wa-103', 1, 'offline', $3)", [lg, mgr, day(0)]);
+    await db.query("insert into roster_entries (league_id, manager_id, athlete_id, price, source, acquired_on) values ($1, $2, 'wa-103', 1, 'offline', $3)", [lg, mgr, today]);
     await importer("nacht");
-    expect(calls.single).toContain(`103/${Y}`);
-    expect(calls.single).toHaveLength(2);   // wa-103 (Kader) + eines der beiden übrigen
+    expect(calls.pages).toContain(103);
+    expect(calls.pages).toHaveLength(2);   // wa-103 (Kader) + eines der beiden übrigen
   });
 
-  it("stündlich: nur ein Sammelabruf, Einzelabruf nur bei Neuem", async () => {
-    // erster Lauf kennt den Stand noch nicht: Athlet mit Ergebnis der letzten 30 Tage wird einmal geladen
+  it("stündlich: Kader und die am längsten nicht geprüften; ohne Änderung keine Neuberechnung", async () => {
+    const out = await importer("neu");
+    expect(calls.pages).toHaveLength(2);   // wa-103 (Kader) + einer (WA_HOURLY=1)
+    expect(calls.pages).toContain(103);
+    expect(out).toMatch(/keine Änderungen/);
+    // reihum: beim nächsten Mal ist der andere übrige Athlet dran
+    const before = calls.pages.find((p) => p !== 103);
     await importer("neu");
-    expect(calls.feed).toBe(1);
-    expect(calls.single).toEqual([`101/${Y}`]);
-    // nichts Neues: kein Einzelabruf
-    expect(await importer("neu")).toMatch(/nichts zu laden/);
-    expect(calls).toEqual({ feed: 1, single: [], other: 0 });
+    expect(calls.pages.find((p) => p !== 103)).not.toBe(before);
   });
 
-  it("Ergebnis im Sammelabruf früher als im Einzelabruf: nächste Stunde erneut laden", async () => {
-    const r = { ...res(day(0), "5000 Metres", "13:40.00", 1170, 7400300), late: true };
-    wa.set(103, [...(wa.get(103) ?? []), r]);
-    await importer("neu");
-    expect(calls.single).toEqual([`103/${Y}`]);
-    // Einzelabruf hat es noch immer nicht: wieder laden statt als bekannt abhaken
-    await importer("neu");
-    expect(calls.single).toEqual([`103/${Y}`]);
-    // jetzt geliefert: gespeichert, danach Ruhe
-    r.late = false;
-    await importer("neu");
-    expect(calls.single).toEqual([`103/${Y}`]);
-    expect(await stored()).toContain(`wa-103 ${day(0)} 5000 Metres 13:40.00 1170`);
-    expect(await importer("neu")).toMatch(/nichts zu laden/);
-  });
-
-  it("schrittweise hochgeladene Wettkämpfe und Korrekturen", async () => {
-    // Meeting: erst 800 m von A ...
-    wa.get(101)!.push(res(day(0), "800 Metres", "1:44.90", 1175, 7400200));
-    await importer("neu");
-    expect(calls.single).toEqual([`101/${Y}`]);
-    // ... Stunden später 1500 m von B und eine zweite Disziplin von A
-    wa.get(102)!.push(res(day(0), "1500 Metres", "3:59.00", 1180, 7400200));
-    wa.get(101)!.push(res(day(0), "1500 Metres", "3:40.00", 1165, 7400200));
-    await importer("neu");
-    expect(calls.single.sort()).toEqual([`101/${Y}`, `102/${Y}`]);
+  it("neue und korrigierte Ergebnisse, gelöschte verschwinden, Nachträge bleiben", async () => {
+    // neues Ergebnis des Kader-Athleten: gespeichert und gewertet
+    wa.set(103, [res(today, "5000 Metres", "13:40.00", 1170, 7400300)]);
+    expect(await importer("neu")).toMatch(/1 Änderungen/);
+    expect(await stored()).toContain(`wa-103 ${today} 5000 Metres 13:40.00 1170`);
+    expect(Number((await db.one("select count(*) n from results where athlete_id = 'wa-103'")).n)).toBe(1);
     // Korrektur der Zeit
-    wa.get(102)!.at(-1)!.mark = "3:59.10";
-    wa.get(102)!.at(-1)!.resultScore = 1179;
+    (wa.get(103) as Res[])[0].mark = "13:40.10";
+    (wa.get(103) as Res[])[0].score = 1169;
     await importer("neu");
-    expect(calls.single).toEqual([`102/${Y}`]);
-    expect(await stored()).toContain(`wa-102 ${day(0)} 1500 Metres 3:59.10 1179`);
-    // gelöschtes Ergebnis verschwindet beim nächsten Komplettabruf des Athleten
-    wa.get(101)!.splice(1, 1);
-    // Nachträge (z. B. RaceResult) überstehen den Komplettabruf
+    expect(await stored()).toContain(`wa-103 ${today} 5000 Metres 13:40.10 1169`);
+    expect((await stored()).filter((s) => s.startsWith("wa-103"))).toHaveLength(1);
+    // gelöschtes Ergebnis verschwindet beim nächsten Abruf des Athleten; Nachträge (z. B. RaceResult) bleiben
+    (wa.get(101) as Res[]).splice(1, 1);
     await db.query(`insert into wa_results (athlete_id, date, competition, discipline, race, wa_race, mark, result_score, source)
-                    values ('wa-103', $1, 'Stadtlauf', '10 Kilometres Road', 'F', 'F', '29:00', 1200, 'manual')`, [day(-3)]);
+                    values ('wa-101', $1, 'Stadtlauf', '10 Kilometres Road', 'F', 'F', '29:00', 1200, 'manual')`, [jan(2)]);
     await importer("voll");
-    expect((await db.one("select count(*)::int n from wa_results where source = 'manual'")).n).toBe(1);
-    expect(calls.single).toHaveLength(3);
-    expect((await stored()).filter((s) => s.startsWith("wa-101"))).toHaveLength(3);
-    expect(Number((await db.one("select count(*) n from results where athlete_id = 'wa-101'")).n)).toBe(3);
+    expect(calls.pages.sort()).toEqual([101, 102, 103]);
+    expect((await stored()).filter((s) => s.startsWith("wa-101"))).toEqual([
+      `wa-101 ${jan(1)} 800 Metres 1:46.00 1150`, `wa-101 ${jan(2)} 10 Kilometres Road 29:00 1200`]);
+  });
+
+  it("bekannte Ergebnisse behalten ihre bisherigen Namen (Cross-Distanz der alten Schnittstelle)", async () => {
+    await db.query(`insert into wa_results (athlete_id, date, competition, venue, discipline, race, wa_race, wa_place, place, mark,
+                      result_score, category, wa_competition_id, wa_event_id, source)
+                    values ('wa-102', $1, 'Crosslauf, Ort - XC 7.5km', 'Ort (GER)', 'Cross Country', 'F', 'F', 3, 3, '24:00', 0, 'F',
+                            7400400, 10229623, 'wa')`, [jan(3)]);
+    wa.set(102, [...(wa.get(102) as Res[]), { ...res(jan(3), "Cross Country", "24:00", 0, 7400400), competition: "Crosslauf", place: "3." }]);
+    expect(await importer("voll")).toMatch(/keine Änderungen/);
+    const cross = await db.all("select competition, discipline from wa_results where athlete_id = 'wa-102' and date = $1", [jan(3)]);
+    expect(cross).toEqual([{ competition: "Crosslauf, Ort - XC 7.5km", discipline: "Cross Country" }]);
+  });
+
+  it("Seite ohne Daten (z. B. falsche Kennung bei WA): nichts löschen", async () => {
+    const before = (await stored()).filter((s) => s.startsWith("wa-101"));
+    wa.set(101, "leer");
+    const out = await importer("voll");
+    expect(out).toMatch(/1 ohne Daten/);
+    expect((await stored()).filter((s) => s.startsWith("wa-101"))).toEqual(before);
   });
 });

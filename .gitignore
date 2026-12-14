@@ -10,3 +10,4 @@ research/out/*
 research/out/rules/*
 !research/out/rules/*.txt
 !research/out/log.txt
+probe-out

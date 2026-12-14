@@ -115,14 +115,18 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
 
 ## Daten
 
-- Quelle nur **World Athletics**: DE-Toplisten aller Disziplinen (`importer/sync-pool.ts`, Liste in `importer/disciplines.ts`) und die GraphQL-Schnittstelle der Website
-  (`importer/sync-results.ts`, `importer/placings.ts`). Ehrliche Kennung, Pausen zwischen Abfragen, keine Umgehung von Bot-Schutz.
-  Den API-Schlüssel liest der Importer bei Bedarf selbst von worldathletics.org.
-- Ergebnisabruf sparsam: `resultsByAthlete` (Sammelabruf, letzte ~30 Tage, keine WA-Punkte/Wettkampf-ID) nur als Signal;
-  Einzelabruf (`getSingleCompetitorResultsDate`, ganzes Jahr mit WA-Punkten) nur für Athleten mit Neuem bzw. nachts zur Kontrolle.
-  WA meldet Neues im Sammelabruf oft Stunden früher als im Einzelabruf: als bekannt gilt ein Ergebnis erst, wenn der Einzelabruf
-  es liefert (`feedCovered`, bis 3 Tage nach dem Wettkampf), sonst wird der Athlet stündlich erneut geladen.
-  Ende-zu-Ende-Test: `tests/importer.test.ts` (Nachbau von WA und Supabase-Schnittstelle).
+- Quelle nur **World Athletics**. Seit 14.12.2026 ist worldathletics.org eine neue Website (Next.js); die alte GraphQL-Schnittstelle
+  liefert nichts mehr. Zugriff über `importer/wa-site.ts`: Seiten wie ein Browser laden und das eingebettete JSON lesen
+  (`pageData`/`jsonAfter`). Ehrliche Kennung, Pausen zwischen Abfragen, keine Umgehung von Bot-Schutz.
+  Umgestellt: Ergebnisse (`importer/sync-results.ts`). Noch auf der alten Schnittstelle (fallen aus, bis umgestellt): Toplisten/Pool
+  (`sync-pool.ts`), Bestleistungen (`sync-pbs.ts`), Kalender, Rekorde, Detailergebnisse (geteilte Finals/Vorrunden, `placings.ts`),
+  Athlet hinzufügen. Die Website nutzt dafür Server-Aktionen (z. B. `getTopListsData`, Kennung im JavaScript der Seite).
+- Ergebnisse: Profilseite `…/en/athletes/a-<WA-ID>/results` (nur die aktuelle Saison des Athleten, mit WA-Punkten). Stündlich
+  alle Kader-Athleten und die 30 am längsten nicht geprüften übrigen, nachts neue Athleten, Kader und ein Siebtel; Toplisten-Signal
+  wie bisher. Ohne Änderung keine Neuberechnung. Disziplinnamen über die WA-Kennung (`importer/wa-disciplines.ts`); schon
+  bekannte Ergebnisse behalten ihre bisherigen Namen (`adoptKnown`: Cross-Distanz, Wettkampfteile, Wind kamen nur von der alten
+  Schnittstelle). Neue Cross-Ergebnisse haben vorerst keine Distanz. Ende-zu-Ende-Test: `tests/importer.test.ts`
+  (Nachbau der Profilseite `tests/wa-page.ts` und der Supabase-Schnittstelle), echte Daten in `tests/fixtures/wa-site-results-*.json`.
 - Nachträge: `wa_results.source = 'manual'` (+ `source_url`), angelegt über `add_manual_result`; der Importer löscht/überschreibt
   nur `source = 'wa'`. WA-Punkte (`wa_points`) aus den offiziellen WA-Tabellen `wa_scoring_tables` (`research/build_wa_scoring.py` → `research/wa_scoring.txt`,
   PDF über Ablauf „WA-Punktetabellen laden“), sonst aus `scoring_coefficients` (Parabel je Disziplin/Geschlecht aus WA-Ergebnissen, nachts neu berechnet).
@@ -172,7 +176,8 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
 - Straßenlauf mit krummer Distanz: WA-Disziplin „Road Race“, Distanz im Wettkampfnamen („… - Non-standard distance 4.737 Mile“) →
   `road_km()`; gewertet wie die nächstkürzere Standarddistanz (`_scoring_discipline()` in `rebuild_results`: Platzierungstabelle und Faktor).
 - Q/q: im GraphQL-Feld `qualified` steht für Q und q `false`, für Ausgeschiedene `null` (geprüft an WM 2025, Hallen-WM 2026, EM 2026).
-- worldathletics.org ist aus der Claude-Umgebung meist gesperrt; Rohdaten dann per Workflow „WA-Regeln und Beispieldaten laden“ holen.
+- worldathletics.org ist aus der Claude-Umgebung gesperrt; erkunden per Workflow „WA-Website erkunden“ (`probe-site.yml`:
+  Seiten im Browser, Rohtext mit Auswertung des eingebetteten JSON, Aufruf von Server-Aktionen).
 - Namen: `athletes.id` = `wa-<WA-ID>` (Fremdschlüssel überall `athlete_id`), `competitions.id` = `wa-c<Wettkampf-ID>`
   (`results.competition_id`), Fantasy-Punkte `results.points`, Pool-Rang `athletes.pool_rank` – seit November 2026 in beiden Apps
   dieselben Namen (vorher `riders`/`pcs_slug`/`rider_slug`/`races`/`uci_*`; die Umbenennung steht oben in `supabase/schema/01_tabellen.sql`).

@@ -7,6 +7,12 @@ on:
       pages:
         description: Adressen (mit Leerzeichen getrennt, leer = Standardauswahl)
         required: false
+      find:
+        description: Suchwörter im Seitenquelltext (mit | getrennt)
+        required: false
+      click:
+        description: Reiter zum Antippen (mit | getrennt, z. B. Results|Bests)
+        required: false
 
 permissions:
   contents: read
@@ -22,7 +28,31 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium || npx playwright install chromium
       - run: npx tsx research/probe-site.ts
+        if: inputs.click == 'raw'
         env:
           PAGES: ${{ inputs.pages }}
+          RAW_ONLY: '1'
+      - run: npx tsx research/probe-analyze.ts
+        if: inputs.click == 'raw'
+        env:
+          FIND: ${{ inputs.find }}
+          DUMP: ${{ inputs.find }}
+      - run: npx tsx research/probe-actions.ts
+        if: inputs.click == 'actions'
+        env:
+          CALLS: ${{ inputs.pages }}
+      - if: inputs.click != 'raw' && inputs.click != 'actions'
+        run: npx playwright install --with-deps chromium || npx playwright install chromium
+      - run: npx tsx research/probe-site.ts
+        if: inputs.click != 'raw' && inputs.click != 'actions'
+        env:
+          PAGES: ${{ inputs.pages }}
+          CLICK: ${{ inputs.click }}
+          FIND: ${{ inputs.find }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-out
+          path: probe-out/
+          retention-days: 3
