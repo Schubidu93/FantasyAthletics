@@ -4,7 +4,7 @@
 //             geprüften übrigen Athleten und Athleten mit neuer Leistung in der Topliste, aber fehlendem Ergebnis.
 // MODUS=nacht (3 Uhr): neue Athleten, alle Kader-Athleten und ein Siebtel der übrigen (fängt Korrekturen ab).
 // MODUS=voll  (von Hand): alle Athleten für RESULT_YEARS komplett.
-// Die Profilseite zeigt nur die aktuelle Saison des Athleten; ältere Jahre bleiben, wie sie sind.
+// Die Profilseite zeigt die neueste Saison des Athleten, ältere Jahre lädt fetchAthleteResults wie die Jahresauswahl der Seite.
 //
 // Danach: geteilte Finals und Vorrunden auflösen, Wettkämpfe speichern, Punkte (rebuild_results),
 // Saisonwertungen und fällige Stichtage (run_maintenance).

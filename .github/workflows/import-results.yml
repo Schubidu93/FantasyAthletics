@@ -4,8 +4,7 @@ name: Ergebnisse laden (World Athletics)
 # - stündlich 8–23 Uhr "neu": Profilseiten der Kader-Athleten, dazu einige der am längsten nicht geprüften übrigen
 #   und Athleten mit neuer Leistung in der Topliste
 # - 3 Uhr "nacht": neue Pool-Athleten sowie Kader-Athleten und ein Siebtel der übrigen zur Kontrolle
-# Von Hand: "voll" lädt alle Athleten komplett. Die WA-Profilseite zeigt nur die aktuelle Saison (Vorjahr nur, solange es
-# noch keine Ergebnisse im neuen Jahr gibt).
+# Von Hand: "voll" lädt alle Athleten komplett, mit „Vorjahr“ auch das letzte Jahr (über die Jahresauswahl der WA-Profilseite).
 
 on:
   workflow_dispatch:

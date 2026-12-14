@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { actionIdsFromScript, actionResult, adoptKnown, athleteBests, athleteHeader, disciplineById, competitionLabel, countChanges, disciplineName, jsonAfter, pageData, seasonResults, toplistRows, type SiteResult, type SiteToplist } from "../importer/wa-site";
+import { actionIdsFromScript, actionResult, adoptKnown, athleteBests, athleteHeader, disciplineById, competitionLabel, countChanges, disciplineName, jsonAfter, mapSiteResult, pageData, resultsPage, seasonResults, toplistRows, type SiteResult, type SiteToplist } from "../importer/wa-site";
 import { TOPLIST_DISCIPLINES } from "../importer/disciplines";
 import { WA_DISCIPLINES } from "../importer/wa-disciplines";
 import { athletePage, progressionPage } from "./wa-page";
@@ -50,6 +50,19 @@ describe("Ergebnisse der Profilseite (echte Daten: Zehnkämpfer, Crossläufer 20
     expect(seasonResults(html, 2025)).toBeNull();
     expect(seasonResults(athletePage({}), 2026)).toBeNull();
     expect(() => seasonResults("<html>Wartung</html>", 2026)).toThrow(/ohne Ergebnisdaten/);
+  });
+
+  it("Jahresauswahl: alle Saisons der Seite, ältere Jahre über fetchResultsData (echte Antwort 2025)", () => {
+    expect(resultsPage(athletePage({ 2026: [], 2024: [], 2025: [] }))).toMatchObject({ seasons: [2026, 2025, 2024],
+      api: "https://sdp-wa-proxy.worldathletics.org" });
+    const file = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", "wa-site-results-by-year-14854181-2025.json"), "utf8"));
+    const rows = (file.response.rowsBySeason["2025"] as SiteResult[]).map(mapSiteResult);
+    expect(rows).toHaveLength(12);
+    expect(rows.every((r) => r.date.startsWith("2025-"))).toBe(true);
+    // Kürzel („1500“, „DEC“) → bisherige Namen über die WA-Kennung
+    expect(rows.find((r) => r.mark === "5:00.22")).toMatchObject({ discipline: "1500 Metres", race: "CE", resultScore: 292,
+      competition: "Nordrhein Mehrkampfmeisterschaften 2025, Besagroup-Sportpark, Rhede - Combined Events", competitionId: 7219060 });
+    expect(rows.filter((r) => r.discipline === "Decathlon").length).toBeGreaterThan(0);
   });
 });
 

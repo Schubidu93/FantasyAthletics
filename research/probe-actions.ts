@@ -3,16 +3,41 @@
 const UA = "AthleticsFantasy/1.0 (+https://github.com/Schubidu93/FantasyAthletics)";
 const calls = JSON.parse(process.env.CALLS || "[]") as { page: string; action: string; args: unknown[] }[];
 const ids = new Map<string, string>();
+const sources: string[] = [];   // JavaScript der Seite (für „?Name“: Aufrufstellen einer Aktion zeigen)
 async function discover(page: string) {
   const html = await (await fetch(page, { headers: { "User-Agent": UA } })).text();
   for (const m of html.matchAll(/<script[^>]+src="([^"]+\.js[^"]*)"/g)) {
     const js = await (await fetch(new URL(m[1], page), { headers: { "User-Agent": UA } })).text();
+    sources.push(js);
     for (const a of js.matchAll(/createServerReference\)\("([0-9a-f]+)",[^)]*?"(\w+)"\)/g)) ids.set(a[2], a[1]);
     await new Promise((r) => setTimeout(r, 200));
   }
 }
 for (const c of calls) {
   // action "*": alle Server-Aktionen der Seite auflisten
+  // action "?Name": wo und mit welchen Argumenten das JavaScript der Seite die Aktion aufruft
+  if (c.action.startsWith("?")) {
+    await discover(c.page);
+    const name = c.action.slice(1);
+    for (const js of sources) {
+      const at = js.indexOf(`"${name}")`);
+      if (at < 0) continue;
+      // Umgebung der Definition (Modul mit Export-Namen) und Aufrufe über den Export-Namen in allen Skripten
+      console.log(`\n### ${name} DEF ${js.slice(Math.max(0, at - 300), at + 7000)}`);
+      const v = js.slice(Math.max(0, at - 300), at).match(/([\w$]+)=\(0,[\w$.]+\.createServerReference\)\("[0-9a-f]+"[^"]*$/)?.[1];
+      const exp = v ? js.slice(Math.max(0, at - 4000), at + 4000).match(new RegExp(`([\\w$]+):\\(\\)=>${v.replace(/\$/g, "\\$")}[,}]|([\\w$]+):function\\(\\)\\{return ${v.replace(/\$/g, "\\$")}\\}`)) : null;
+      const key = exp?.[1] ?? exp?.[2];
+      console.log(`VAR ${v} EXPORT ${key}`);
+      if (!key) continue;
+      let k = 0;
+      for (const src of sources) for (const m of src.matchAll(new RegExp(`\\.${key.replace(/\$/g, "\\$")}\\)\\(`, "g"))) {
+        if (k++ > 6) break;
+        const i = m.index ?? 0;
+        console.log(`CALL ${src.slice(Math.max(0, i - 900), i + 500)}`);
+      }
+    }
+    continue;
+  }
   if (c.action === "*") { await discover(c.page); console.log(`\n### Aktionen auf ${c.page}:\n${[...ids.keys()].sort().join(" ")}`); continue; }
   if (!ids.has(c.action)) await discover(c.page);
   const id = ids.get(c.action);

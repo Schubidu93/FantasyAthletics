@@ -6,7 +6,7 @@ import { createServer, type Server } from "node:http";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { as, athlete, createUser, freshDb, urlFor, type Db } from "./db";
-import { athletePage } from "./wa-page";
+import { ACTIONS_SCRIPT, RESULTS_ACTION, actionsScript, athletePage } from "./wa-page";
 
 const run = promisify(execFile);
 const Y = new Date().getFullYear();
@@ -17,25 +17,38 @@ const jan = (d: number) => `${Y}-01-${String(d).padStart(2, "0")}`;   // Tage im
 type Res = { date: string; competition: string; venue?: string; discipline: string; disciplineId: number; race: string; place: string;
   mark: string; score: number; category: string; competitionId: number };
 const wa = new Map<number, Res[] | "leer">();   // Athleten-ID -> Ergebnisse ("leer": Seite ohne Daten)
-const calls = { pages: [] as number[], other: 0 };
+const calls = { pages: [] as number[], years: [] as string[], other: 0 };
 let waServer: Server;
 let waUrl = "";
 
-function handleWa(url: string): string | null {
-  const m = url.match(/^\/en\/athletes\/[^/]*-(\d+)\/results$/);
-  if (!m) { calls.other++; return null; }
-  const id = Number(m[1]);
-  calls.pages.push(id);
+function seasonsOf(id: number): Record<string, object[]> {
   const rows = wa.get(id);
-  if (!rows || rows === "leer") return athletePage({});
   const seasons: Record<string, object[]> = {};
+  if (!rows || rows === "leer") return seasons;
   for (const r of rows) {
     (seasons[r.date.slice(0, 4)] ??= []).push({ discipline: `Men's ${r.discipline.toLowerCase()}`, result: r.mark, resultNumeric: 0, wind: null,
       score: r.score, competitionName: r.competition, venueDisplayName: r.venue ?? "Ort (GER)", venueCountry: "GER", dateIso: r.date,
       competitionId: r.competitionId, disciplineId: r.disciplineId, listPosition: 0, category: r.category, place: r.place, race: r.race,
       remark: "", notLegal: false, records: [] });
   }
-  return athletePage(seasons);
+  return seasons;
+}
+
+/** Antwort der WA-Website: Profilseite (GET), Skript mit den Server-Aktionen, Jahresauswahl (POST fetchResultsData) */
+function handleWa(method: string, url: string, action: string | undefined, body: string): string | null {
+  if (url === ACTIONS_SCRIPT) return actionsScript();
+  const m = url.match(/^\/en\/athletes\/[^/]*-(\d+)\/results$/);
+  if (!m) { calls.other++; return null; }
+  const id = Number(m[1]);
+  if (method === "POST") {
+    if (action !== RESULTS_ACTION) return null;
+    const [[api, year]] = JSON.parse(body) as [[string, string], object];
+    if (!api.endsWith(`/athlete-profile/${id}/results-by-year/${year}`)) return null;
+    calls.years.push(`${id}/${year}`);
+    return `0:{"a":"$@1","f":"","b":"2.0.0"}\n1:${JSON.stringify({ rowsBySeason: { [year]: seasonsOf(id)[year] ?? [] }, eventGroupsBySeason: {} })}\n`;
+  }
+  calls.pages.push(id);
+  return athletePage(seasonsOf(id));
 }
 
 // --- Ablauf ----------------------------------------------------------------------------------
@@ -44,11 +57,11 @@ let api: ChildProcess;
 const PORT = 54391 + Math.floor(Math.random() * 500);
 const serviceJwt = `x.${Buffer.from(JSON.stringify({ role: "service_role" })).toString("base64url")}.x`;
 
-async function importer(modus: string) {
-  calls.pages = []; calls.other = 0;
+async function importer(modus: string, years = String(Y)) {
+  calls.pages = []; calls.years = []; calls.other = 0;
   const { stdout } = await run("npx", ["tsx", "importer/sync-results.ts"], {
     env: { ...process.env, MODUS: modus, SUPABASE_URL: `http://localhost:${PORT}`, SUPABASE_SERVICE_KEY: serviceJwt,
-           WA_SITE_URL: waUrl, WA_CONCURRENCY: "2", WA_HOURLY: "1", RESULT_YEARS: String(Y) },
+           WA_SITE_URL: waUrl, WA_CONCURRENCY: "2", WA_HOURLY: "1", RESULT_YEARS: years },
   });
   return stdout.trim();
 }
@@ -67,9 +80,13 @@ beforeAll(async () => {
   await athlete(db, 103, "Läufer C", "men", "5000 Metres", 1150);
   await db.query("select refresh_pool(null)");
   waServer = createServer((req, res) => {
-    const html = handleWa(req.url ?? "");
-    res.writeHead(html === null ? 404 : 200, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(html ?? "Not found");
+    let body = "";
+    req.on("data", (d) => { body += String(d); });
+    req.on("end", () => {
+      const html = handleWa(req.method ?? "GET", req.url ?? "", req.headers["next-action"] as string | undefined, body);
+      res.writeHead(html === null ? 404 : 200, { "Content-Type": req.method === "POST" ? "text/x-component" : "text/html; charset=utf-8" });
+      res.end(html ?? "Not found");
+    });
   });
   await new Promise<void>((r) => waServer.listen(0, r));
   waUrl = `http://localhost:${(waServer.address() as { port: number }).port}`;
@@ -166,5 +183,14 @@ describe("Ergebnisabruf", () => {
     const out = await importer("voll");
     expect(out).toMatch(/1 ohne Daten/);
     expect((await stored()).filter((s) => s.startsWith("wa-101"))).toEqual(before);
+  });
+
+  it("ältere Jahre wie die Jahresauswahl der Seite (fetchResultsData), nur wenn WA das Jahr anbietet", async () => {
+    wa.set(103, [...(wa.get(103) as Res[]), res(`${Y - 1}-06-01`, "5000 Metres", "13:50.00", 1150, 7400500)]);
+    await importer("voll", `${Y},${Y - 1}`);
+    expect(calls.years).toEqual([`103/${Y - 1}`]);   // 101/102 haben kein Vorjahr: keine Anfrage, nichts geändert
+    expect(await stored()).toContain(`wa-103 ${Y - 1}-06-01 5000 Metres 13:50.00 1150`);
+    expect(await stored()).toContain(`wa-103 ${today} 5000 Metres 13:40.10 1169`);
+    expect(calls.other).toBe(0);
   });
 });

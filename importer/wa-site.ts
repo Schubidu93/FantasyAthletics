@@ -203,24 +203,47 @@ export function mapSiteResult(r: SiteResult): WaResult {
   };
 }
 
-/**
- * Ergebnisse eines Jahres aus der Profilseite. Die Seite zeigt nur die aktuelle Saison des Athleten (die neueste mit
- * Ergebnissen). `null` = dieses Jahr steht nicht auf der Seite (ältere Saison oder Athlet ohne Daten) – dann nichts ändern.
- */
-export function seasonResults(html: string, year: number): WaResult[] | null {
+/** Datenquelle der Jahresauswahl (steht auch in der Seite, DE_API_BASE_URL) */
+const RESULTS_API = "https://sdp-wa-proxy.worldathletics.org";
+
+/** Ergebnisdaten der Profilseite: Ergebnisse der angezeigten Saison, alle Saisons der Jahresauswahl, Adresse der Datenquelle */
+export function resultsPage(html: string) {
   const data = pageData(html);
   const bySeason = jsonAfter<Record<string, SiteResult[]>>(data, "rowsBySeason");
   if (bySeason === undefined) throw new Error("Ergebnisseite ohne Ergebnisdaten (Aufbau der WA-Seite geändert?)");
   const seasons = (jsonAfter<string[]>(data, "activeSeasons") ?? []).map(Number).filter(Boolean);
+  return { bySeason, seasons, api: jsonAfter<string>(data, "DE_API_BASE_URL") || RESULTS_API };
+}
+const mapRows = (rows: SiteResult[]) => rows.filter((r) => r.dateIso && r.discipline).map(mapSiteResult);
+
+/**
+ * Ergebnisse eines Jahres, soweit sie schon auf der Profilseite stehen (die Seite zeigt die neueste Saison des Athleten).
+ * `[]` = neue Saison noch ohne Ergebnisse; `null` = Jahr steht nicht auf der Seite (ältere Saison oder Athlet ohne Daten).
+ */
+export function seasonResults(html: string, year: number): WaResult[] | null {
+  const { bySeason, seasons } = resultsPage(html);
   const rows = bySeason[String(year)];
-  if (rows) return rows.filter((r) => r.dateIso && r.discipline).map(mapSiteResult);
-  // neue Saison ohne Ergebnisse (die Seite zeigt dann noch das Vorjahr)
+  if (rows) return mapRows(rows);
   if (seasons.length && year > Math.max(...seasons)) return [];
   return null;
 }
 
+/**
+ * Ergebnisse eines Jahres: die neueste Saison direkt von der Profilseite, ältere wie die Jahresauswahl der Seite über die
+ * Server-Aktion `fetchResultsData`. `null` = WA hat für dieses Jahr nichts (dann nichts ändern).
+ */
 export async function fetchAthleteResults(athleteId: number, year: number): Promise<WaResult[] | null> {
-  return seasonResults(await fetchPage(`${SITE}/en/athletes/a-${athleteId}/results`), year);
+  const page = `${SITE}/en/athletes/a-${athleteId}/results`;
+  const html = await fetchPage(page);
+  const shown = seasonResults(html, year);
+  if (shown) return shown;
+  const { seasons, api } = resultsPage(html);
+  if (!seasons.includes(year)) return null;
+  const data = await serverAction<{ rowsBySeason?: Record<string, SiteResult[]> } | null>("fetchResultsData",
+    [[`${api}/athlete-profile/${athleteId}/results-by-year/${year}`, String(year)], {}], page);
+  const rows = data?.rowsBySeason?.[String(year)];
+  if (!rows) throw new Error(`fetchResultsData: keine Ergebnisdaten für ${year}`);
+  return mapRows(rows);
 }
 
 // ---------------------------------------------------------------------------

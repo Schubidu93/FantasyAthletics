@@ -24,9 +24,12 @@ import { mkdirSync, writeFileSync } from "node:fs";
 mkdirSync("probe-out", { recursive: true });
 const UA = "AthleticsFantasy/1.0 (+https://github.com/Schubidu93/FantasyAthletics)";
 let n = 0;
-for (const url of PAGES) {
+// Nur im Rohtext-Modus. Die React-Daten über eine eigene Adresse (_rsc=…) holen: sonst merkt sich der Zwischenspeicher
+// der Website die React-Daten unter der normalen Adresse und liefert sie danach auch Browsern aus.
+for (const url of process.env.RAW_ONLY ? PAGES : []) {
   for (const [kind, headers] of [["html", {}], ["rsc", { RSC: "1" }]] as const) {
-    const res = await fetch(url, { headers: { "User-Agent": UA, ...headers }, signal: AbortSignal.timeout(60_000) })
+    const target = kind === "rsc" ? `${url}${url.includes("?") ? "&" : "?"}_rsc=probe` : url;
+    const res = await fetch(target, { headers: { "User-Agent": UA, ...headers }, signal: AbortSignal.timeout(60_000) })
       .catch((e) => { console.log(`RAW ${kind} ${url}: ${e.cause?.code || e.message}`); return null; });
     if (!res) continue;
     const text = await res.text();
