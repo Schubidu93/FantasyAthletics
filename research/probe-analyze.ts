@@ -1,0 +1,22 @@
+// Wertet probe-out/ aus: React-Daten (self.__next_f) entschlüsseln, häufige Feldnamen und Ausschnitte um Suchwörter ausgeben.
+import { readdirSync, readFileSync } from "node:fs";
+
+const FIND = (process.env.FIND || "").split("|").filter(Boolean);
+for (const f of readdirSync("probe-out").filter((f) => f.endsWith("-html.txt")).sort((a, b) => parseInt(a) - parseInt(b))) {
+  const raw = readFileSync(`probe-out/${f}`, "utf8");
+  let flight = "";
+  for (const m of raw.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)) flight += JSON.parse(m[1]);
+  console.log(`\n===== ${f} ${raw.split("\n")[0]} flight=${flight.length}`);
+  const keys = new Map<string, number>();
+  for (const m of flight.matchAll(/"([A-Za-z_][A-Za-z0-9_]{1,40})":/g)) keys.set(m[1], (keys.get(m[1]) || 0) + 1);
+  console.log(`KEYS ${[...keys].filter(([, c]) => c >= 3).sort((a, b) => b[1] - a[1]).slice(0, 150).map(([k, c]) => `${k}:${c}`).join(" ")}`);
+  for (const w of FIND) {
+    let i = -1;
+    for (let k = 0; k < 2; k++) {
+      i = flight.indexOf(w, i + 1);
+      if (i < 0) break;
+      console.log(`FIND ${w} @${i}: ${flight.slice(Math.max(0, i - 400), i + 2500)}`);
+      i += 3000;
+    }
+  }
+}

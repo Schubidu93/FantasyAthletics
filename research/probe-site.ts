@@ -36,6 +36,8 @@ for (const url of PAGES) {
   }
 }
 
+if (process.env.RAW_ONLY) process.exit(0);
+
 const short = (s: string, n = 600) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
 const browser = await chromium.launch();

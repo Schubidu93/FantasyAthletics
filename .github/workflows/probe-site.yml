@@ -28,8 +28,19 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium || npx playwright install chromium
       - run: npx tsx research/probe-site.ts
+        if: inputs.click == 'raw'
+        env:
+          PAGES: ${{ inputs.pages }}
+          RAW_ONLY: '1'
+      - run: npx tsx research/probe-analyze.ts
+        if: inputs.click == 'raw'
+        env:
+          FIND: ${{ inputs.find }}
+      - if: inputs.click != 'raw'
+        run: npx playwright install --with-deps chromium || npx playwright install chromium
+      - run: npx tsx research/probe-site.ts
+        if: inputs.click != 'raw'
         env:
           PAGES: ${{ inputs.pages }}
           CLICK: ${{ inputs.click }}
