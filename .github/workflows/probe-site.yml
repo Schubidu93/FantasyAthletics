@@ -7,6 +7,9 @@ on:
       pages:
         description: Adressen (mit Leerzeichen getrennt, leer = Standardauswahl)
         required: false
+      find:
+        description: Suchwörter im Seitenquelltext (mit | getrennt)
+        required: false
       click:
         description: Reiter zum Antippen (mit | getrennt, z. B. Results|Bests)
         required: false
@@ -30,3 +33,4 @@ jobs:
         env:
           PAGES: ${{ inputs.pages }}
           CLICK: ${{ inputs.click }}
+          FIND: ${{ inputs.find }}

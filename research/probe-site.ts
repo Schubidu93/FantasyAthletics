@@ -46,9 +46,9 @@ for (const url of PAGES) {
   for (const m of html.matchAll(/(graphql[^"'\s<]{0,80}|da2-[a-z0-9]{26}|https:\/\/[a-z0-9.-]*api[a-z0-9.-]*\.[a-z]+[^"'\s<]{0,60})/gi)) console.log(`HIT ${m[0]}`);
   const links = [...new Set(await page.$$eval("a[href], button", (els) => els.map((e) => `${e.tagName} ${(e as HTMLAnchorElement).getAttribute("href") || ""} ${(e.textContent || "").trim().slice(0, 30)}`)))];
   console.log(`LINKS ${links.filter((l) => /result|best|progress|tab|athlete|competition|top-list|calendar/i.test(l)).slice(0, 60).join(" | ")}`);
-  for (const w of ["resultScore", "competitionId", "eventId", "personalBests", "seasonBests", "results"]) {
+  for (const w of (process.env.FIND || "resultScore|competitionId|eventId").split("|")) {
     const i = html.indexOf(w);
-    console.log(`DATA ${w}: ${html.split(w).length - 1}× ${i >= 0 ? short(html.slice(Math.max(0, i - 200), i + 400).replace(/\s+/g, " "), 600) : ""}`);
+    console.log(`DATA ${w}: ${html.split(w).length - 1}× ${i >= 0 ? short(html.slice(Math.max(0, i - 300), i + 1500).replace(/\s+/g, " "), 1800) : ""}`);
   }
   console.log(`TEXT ${short((await page.innerText("body").catch(() => "")).replace(/\s+/g, " "), 1500)}`);
   // Reiter/Knöpfe antippen (CLICK="Results|Bests|Progression"), um die nachgeladenen Daten zu sehen
