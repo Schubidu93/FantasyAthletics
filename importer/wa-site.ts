@@ -2,6 +2,7 @@
 // liefert nichts mehr. Die Seiten enthalten ihre Daten als eingebettetes JSON (React-Daten „self.__next_f“) – wir laden
 // sie wie ein Browser: ehrliche Kennung, Pausen zwischen den Abrufen (Aufrufer), keine Umgehung von Bot-Schutz.
 import { errorText, parsePlace, RateLimitError, sleep, type ToplistRow, type WaResult } from "./wa";
+import type { RawPb, RawProgression } from "./pbs";
 import { WA_DISCIPLINES } from "./wa-disciplines";
 
 export const SITE = (process.env.WA_SITE_URL || "https://www.worldathletics.org").replace(/\/$/, "");
@@ -218,6 +219,60 @@ export function seasonResults(html: string, year: number): WaResult[] | null {
 
 export async function fetchAthleteResults(athleteId: number, year: number): Promise<WaResult[] | null> {
   return seasonResults(await fetchPage(`${SITE}/en/athletes/a-${athleteId}/results`), year);
+}
+
+// ---------------------------------------------------------------------------
+// Kopf der Profilseite (Name, Land) und Saisonbestleistungen (Profil → Progression)
+// ---------------------------------------------------------------------------
+
+const jsonString = (s: string) => JSON.parse(`"${s}"`) as string;
+const STR = String.raw`"((?:[^"\\]|\\.)*)"`;
+
+/** Name („Vorname NACHNAME“ wie auf der Seite) und Land aus dem Kopf jeder Profilseite; null, wenn nicht gefunden. */
+export function athleteHeader(data: string): { name: string | null; nation: string | null } {
+  const given = data.match(new RegExp(String.raw`athlete-header-hero-label-primary","children":${STR}\}\],\["\$","h1"`));
+  const family = data.match(new RegExp(String.raw`\["\$","h1",null,\{[^{}]*athlete-header-hero-label-primary","children":${STR}`));
+  const nation = data.match(/"venueCountry":"([A-Z]{3})","aria-hidden":"true"/);
+  const name = family ? [given ? jsonString(given[1]) : "", jsonString(family[1])].join(" ").replace(/\s+/g, " ").trim() : "";
+  return { name: name || null, nation: nation?.[1] ?? null };
+}
+
+export type SiteProgression = { discipline: { id: number; code: string; genderCode: string };
+  rows: { result: string | null; wind: string | number | null; score: number | null; venueDisplayName: string | null; dateIso: string;
+          notLegal: unknown }[] }[];
+
+/** Irregulär: so markiert oder mit über 2,0 m/s Rückenwind (die Seite markiert windunterstützte Leistungen nicht) */
+const irregular = (r: SiteProgression[number]["rows"][number]) => r.notLegal === true || Number(String(r.wind ?? "").replace(",", ".")) > 2;
+
+/** Saisonbestleistungen je Disziplin (eine Zeile je Saison); [] = Athlet ohne Bestleistungen. Wirft, wenn der Abschnitt fehlt. */
+export function progressionData(data: string): SiteProgression {
+  if (data.includes('"progression-no-data-message"') && !data.includes('"children":"Progression"}],["$"')) return [];
+  const i = data.indexOf('"children":"Progression"}],["$"');
+  if (i < 0) throw new Error("Profilseite ohne Bestleistungen (Aufbau der WA-Seite geändert?)");
+  return jsonAfter<SiteProgression>(data.slice(i), "data") ?? [];
+}
+
+export type AthleteBests = { name: string | null; nation: string | null; pbs: RawPb[]; progression: RawProgression[]; unknown: number[] };
+
+/** Für importer/pbs.ts aufbereitet: Disziplin über die WA-Kennung (Halle hat eigene Kennungen „… Short Track“), unbekannte
+ *  Disziplinen (Jugendgeräte u. ä.) fallen weg und werden gemeldet. */
+export function athleteBests(html: string): AthleteBests {
+  const data = pageData(html);
+  const out: AthleteBests = { ...athleteHeader(data), pbs: [], progression: [], unknown: [] };
+  for (const p of progressionData(data)) {
+    const discipline = WA_DISCIPLINES[p.discipline.id]?.[0];
+    if (!discipline) { out.unknown.push(p.discipline.id); continue; }
+    const rows = p.rows.filter((r) => r.result && r.dateIso);
+    out.pbs.push(...rows.map((r) => ({ discipline, mark: r.result, notLegal: irregular(r), venue: r.venueDisplayName ?? null,
+                                       date: r.dateIso.slice(0, 10), resultScore: typeof r.score === "number" ? r.score : null })));
+    out.progression.push({ discipline, results: rows.filter((r) => !irregular(r))
+      .map((r) => ({ season: Number(r.dateIso.slice(0, 4)), mark: r.result, date: r.dateIso.slice(0, 10) })) });
+  }
+  return out;
+}
+
+export async function fetchAthleteBests(athleteId: number): Promise<AthleteBests> {
+  return athleteBests(await fetchPage(`${SITE}/en/athletes/a-${athleteId}/progression`));
 }
 
 // ---------------------------------------------------------------------------

@@ -1,6 +1,9 @@
-// Persönliche Bestleistungen aus getSingleCompetitor (personalBests, progressionOfSeasonsBests) aufbereiten.
+// Persönliche Bestleistungen aus den Saisonbestleistungen der WA-Profilseite (wa-site.ts: athleteBests) aufbereiten.
 import { markCost } from "./marks";
 import { parseWaDate } from "./wa";
+
+/** Datum als JJJJ-MM-TT (WA-Website) oder „18 OCT 2026“ (alte Schnittstelle) */
+const toDate = (s: string | null | undefined) => (/^\d{4}-\d{2}-\d{2}/.test(s ?? "") ? s!.slice(0, 10) : parseWaDate(s ?? ""));
 
 export type RawPb = { indoor?: boolean | null; discipline?: string | null; mark?: string | null; notLegal?: boolean | null;
                       venue?: string | null; date?: string | null; resultScore?: number | null };
@@ -22,7 +25,7 @@ export function currentPbs(athleteId: string, raw: RawPb[], known: Set<string>) 
     const prev = out.get(discipline);
     const s = markCost(discipline, r.mark);
     if (prev && s !== null && (markCost(discipline, prev.mark) ?? Infinity) <= s) continue;
-    out.set(discipline, { athlete_id: athleteId, discipline, mark: r.mark, date: parseWaDate(r.date ?? ""),
+    out.set(discipline, { athlete_id: athleteId, discipline, mark: r.mark, date: toDate(r.date),
                           result_score: r.resultScore ?? null, venue: r.venue ?? null });
   }
   // WA führt alte Hallenzeiten teils zusätzlich als Bahn-Bestleistung → gleiche Zeit am gleichen Tag nur als Halle
@@ -40,7 +43,7 @@ export function bestBefore(athleteId: string, progression: RawProgression[], bef
       const s = markCost(discipline, r.mark);
       if (s === null || !r.mark || Number(r.season) >= beforeYear) continue;
       const prev = out.get(discipline);
-      if (!prev || s < prev.s) out.set(discipline, { athlete_id: athleteId, discipline, mark: r.mark, date: parseWaDate(r.date ?? ""), s });
+      if (!prev || s < prev.s) out.set(discipline, { athlete_id: athleteId, discipline, mark: r.mark, date: toDate(r.date), s });
     }
   }
   const indoor = new Set([...out.values()].filter((p) => /short track/i.test(p.discipline)).map((p) => `${p.discipline.replace(/ Short Track$/i, "")}|${p.mark}|${p.date}`));

@@ -120,8 +120,10 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
   (`pageData`/`jsonAfter`). Ehrliche Kennung, Pausen zwischen Abfragen, keine Umgehung von Bot-Schutz.
   Umgestellt: Ergebnisse (`importer/sync-results.ts`), Toplisten/Pool (`sync-pool.ts`) und Rekorde (`sync-records.ts`) über die
   Server-Aktion `getTopListsData` (`serverAction` in `wa-site.ts`: Kennung aus dem JavaScript der Seite; Disziplin-Kennungen `ids` je
-  Geschlecht in `importer/disciplines.ts`, Test gleicht sie mit `wa-disciplines.ts` ab). Noch auf der alten Schnittstelle (fallen aus,
-  bis umgestellt): Bestleistungen (`sync-pbs.ts`), Kalender, Detailergebnisse (geteilte Finals/Vorrunden, `placings.ts`), Athlet hinzufügen.
+  Geschlecht in `importer/disciplines.ts`, Test gleicht sie mit `wa-disciplines.ts` ab), Bestleistungen (`sync-pbs.ts`: Profilseite
+  `…/a-<WA-ID>/progression` mit Name, Land und Saisonbestleistungen je Disziplin-Kennung; Rückenwind über 2,0 ist dort nicht markiert →
+  `athleteBests` filtert ihn; täglich nur Athleten ohne Bestleistungen, mit neuen Ergebnissen und reihum ein Siebtel, `PBS_ALL=1` alle).
+  Noch auf der alten Schnittstelle (fallen aus, bis umgestellt): Kalender, Detailergebnisse (geteilte Finals/Vorrunden, `placings.ts`), Athlet hinzufügen.
 - Ergebnisse: Profilseite `…/en/athletes/a-<WA-ID>/results` (nur die aktuelle Saison des Athleten, mit WA-Punkten). Stündlich
   alle Kader-Athleten und die 30 am längsten nicht geprüften übrigen, nachts neue Athleten, Kader und ein Siebtel; Toplisten-Signal
   wie bisher. Ohne Änderung keine Neuberechnung. Disziplinnamen über die WA-Kennung (`importer/wa-disciplines.ts`); schon
@@ -137,7 +139,7 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
   nach den Fantasy-Punkten im Vorjahr des Spieljahrs (`game_year()`: ab 1.11. das Folgejahr; Cross nach Länge über `_result_group`; `rebuild_results` ruft danach `refresh_pool`),
   ohne Punkte beste Leistung, neue Athleten erste Leistung ab `new_group_threshold` (975) im Spieljahr, sonst Toplisten.
   Listen zeigen die beste Leistung der letzten 12 Monate (`athletes.recent_*`, in `refresh_pool`; ohne Staffeln/Zwischenzeiten/Mehrkampf-Teile).
-  Namen: neue Athleten aus der Topliste, danach täglich aus dem WA-Profil (`sync-pbs.ts`, `waName`: „Vorname NACHNAME“) – so kommen Namenswechsel an.
+  Namen: neue Athleten aus der Topliste, danach aus dem Kopf der WA-Profilseite (`sync-pbs.ts`, `athleteHeader`: „Vorname NACHNAME“, Groß-/Kleinschreibung egal) – so kommen Namenswechsel an.
   Länder: `pool_nations` (GER, NED; je Land Toplisten, Landesrekord „DR“, ggf. eigene Pool-Schwelle). Im Pool nur Athleten dieser Länder (`athletes.nation` laut WA-Profil, täglich aus `sync-pbs.ts`;
   neue zunächst mit dem Land der Topliste; Nationenwechsel → `refresh_pool` löscht sie über `prune_athletes(true)`, außer in einer Liga verwendet) oder `manual`.
   Jede Liga hat ein Land (`leagues.nation`, beim Anlegen gewählt, danach fest); `_eligible`/`eligible` lassen nur Athleten dieses Landes zu (auch von Hand hinzugefügte).
@@ -148,7 +150,7 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
   Gehen wie Lauf über die gleiche Strecke; Sprung und Speer 1,3, Kugel/Diskus 1, Hammer 1,5).
   `rebuild_results`: je Athlet, Wettkampf und Disziplin Leistung + Platzierung nur der besten Runde (PB-/Rekord-Bonus jede Runde); Mehrkampf-Einzeldisziplinen (`wa_race` CE…) Leistung (ab 1000) und PB-/Rekord-Bonus, keine Platzierung;
   Staffeln (`_is_relay`) nie PB-Bonus.
-- Bestleistungen: `importer/sync-pbs.ts` (getSingleCompetitor: personalBests, progressionOfSeasonsBests) → `athlete_pbs` (Profil)
+- Bestleistungen: `importer/sync-pbs.ts` (Saisonbestleistungen der Profilseite, `fetchAthleteBests`) → `athlete_pbs` (Profil)
   und `athlete_pb_before` (beste Leistung vor 2025). PB-Bonus `scoring_config.pb_points` über `_pb_factor()` in `rebuild_results`
   (schneller als alles davor = 1, gleich = 0,5 „=PB“; eingestellte Rekorde `=DR/=ER/=WR` halb; ab Schwelle, auch Zwischenzeiten, keine Staffeln; Halle = „… Short Track“).
 - Rekorde: `importer/sync-records.ts` liest die All-time-Listen (alle Leistungen) DE/Europa/Welt, `recordMarks()` erkennt Rekorde ab 2025

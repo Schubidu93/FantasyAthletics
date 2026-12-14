@@ -2,10 +2,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { actionIdsFromScript, actionResult, adoptKnown, competitionLabel, countChanges, disciplineName, jsonAfter, pageData, seasonResults, toplistRows, type SiteResult, type SiteToplist } from "../importer/wa-site";
+import { actionIdsFromScript, actionResult, adoptKnown, athleteBests, athleteHeader, competitionLabel, countChanges, disciplineName, jsonAfter, pageData, seasonResults, toplistRows, type SiteResult, type SiteToplist } from "../importer/wa-site";
 import { TOPLIST_DISCIPLINES } from "../importer/disciplines";
 import { WA_DISCIPLINES } from "../importer/wa-disciplines";
-import { athletePage } from "./wa-page";
+import { athletePage, progressionPage } from "./wa-page";
+import { bestBefore, currentPbs } from "../importer/pbs";
 
 const fixture = (id: number) => JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", `wa-site-results-${id}.json`), "utf8")).rows as SiteResult[];
 
@@ -124,5 +125,42 @@ describe("Toplisten (Server-Aktion getTopListsData)", () => {
       if (known && (known[0] !== d.name || known[1] !== g)) wrong.push(`${d.name} ${g} ${id}: ${known.join(" ")}`);
     }
     expect(wrong).toEqual([]);
+  });
+});
+
+describe("Bestleistungen (Profil → Progression)", () => {
+  const fx = (id: number) => JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", `wa-site-progression-${id}.json`), "utf8")) as
+    { header: string; data: object[] };
+  const gina = fx(14450088);
+
+  it("liest Name und Land aus dem Kopf der Profilseite", () => {
+    expect(athleteHeader(pageData(progressionPage(gina.header, gina.data)))).toEqual({ name: "Gina LÜCKENKEMPER", nation: "GER" });
+    expect(athleteHeader("")).toEqual({ name: null, nation: null });
+  });
+
+  it("Bestleistungen und beste Leistung vor 2025 mit echten Daten (Sprinterin mit Halle, Zehnkämpfer mit Jugendgeräten)", () => {
+    const known = new Set(Object.values(WA_DISCIPLINES).map(([n]) => n));
+    const g = athleteBests(progressionPage(gina.header, gina.data));
+    const pbs = Object.fromEntries(currentPbs("wa-14450088", g.pbs, known).map((p) => [p.discipline, [p.mark, p.date, p.result_score]]));
+    expect(pbs["100 Metres"]).toEqual(["10.93", "2024-09-01", 1215]);   // nicht die gleiche Zeit mit +2,5 Rückenwind
+    expect(pbs["200 Metres"]?.[0]).toBe("22.67");                          // 22.41 hatte +2,6
+    expect(pbs["60 Metres"]).toEqual(["7.11", "2018-01-21", 1182]);
+    expect(pbs["200 Metres Short Track"]?.[0]).toBe("23.69");
+    const before = Object.fromEntries(bestBefore("wa-14450088", g.progression, 2025, known).map((p) => [p.discipline, p.mark]));
+    expect(before["60 Metres"]).toBe("7.11");
+    expect(before["100 Metres"]).toBe("10.93");
+    expect(before["200 Metres"]).toBe("22.67");
+
+    const d = fx(14854181);
+    const dec = athleteBests(progressionPage(gina.header, d.data));
+    const decPbs = Object.fromEntries(currentPbs("wa-14854181", dec.pbs, known).map((p) => [p.discipline, p.mark]));
+    expect(decPbs["Decathlon"]).toBeTruthy();
+    expect(decPbs["High Jump"]).toBe("2.00");       // mehr ist besser
+    expect(dec.unknown.every((id) => !WA_DISCIPLINES[id])).toBe(true);
+  });
+
+  it("Athlet ohne Bestleistungen: leer; fehlender Abschnitt: Fehler statt alles zu löschen", () => {
+    expect(athleteBests(progressionPage(gina.header, null)).pbs).toEqual([]);
+    expect(() => athleteBests(athletePage({}))).toThrow(/Aufbau der WA-Seite/);
   });
 });
