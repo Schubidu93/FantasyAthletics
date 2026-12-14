@@ -37,8 +37,7 @@ jobs:
         if: inputs.click == 'raw'
         env:
           FIND: ${{ inputs.find }}
-          ACTIONS: none
-          JSFIND: ${{ inputs.find }}
+          DUMP: ${{ inputs.find }}
       - run: npx tsx research/probe-actions.ts
         if: inputs.click == 'actions'
         env:

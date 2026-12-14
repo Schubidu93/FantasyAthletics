@@ -51,3 +51,30 @@ if (process.env.ACTIONS) {
     await new Promise((r) => setTimeout(r, 300));
   }
 }
+
+// DUMP=Schlüssel: den JSON-Wert nach "Schlüssel": vollständig ausgeben (eine Zeile je Listeneintrag)
+function jsonAfter(text: string, key: string): unknown {
+  const i = text.indexOf(`"${key}":`);
+  if (i < 0) return undefined;
+  let j = i + key.length + 3, depth = 0, inStr = false;
+  const start = j;
+  for (; j < text.length; j++) {
+    const ch = text[j];
+    if (inStr) { if (ch === "\\") j++; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true;
+    else if (ch === "{" || ch === "[") depth++;
+    else if (ch === "}" || ch === "]") { if (--depth === 0) break; }
+  }
+  return JSON.parse(text.slice(start, j + 1));
+}
+for (const key of (process.env.DUMP || "").split("|").filter(Boolean)) {
+  for (const f of readdirSync("probe-out").filter((f) => f.endsWith("-html.txt")).sort((a, b) => parseInt(a) - parseInt(b))) {
+    const raw = readFileSync(`probe-out/${f}`, "utf8");
+    let flight = "";
+    for (const m of raw.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)) flight += JSON.parse(m[1]);
+    const v = jsonAfter(flight, key);
+    console.log(`\nDUMP ${key} ${raw.split("\n")[0]}`);
+    const rows = Array.isArray(v) ? v : v && typeof v === "object" ? Object.values(v as object).flat() : [v];
+    for (const r of rows as unknown[]) console.log(`ROW ${JSON.stringify(r)}`);
+  }
+}
