@@ -1,19 +1,26 @@
 // Nachbau einer WA-Profilseite „Results“ wie die echte (seit 14.12.2026): Daten als eingebettetes JSON in mehreren
 // self.__next_f-Stücken; die Seite enthält nur die ausgewählte (neueste) Saison.
 const push = (s: string) => `<script>self.__next_f.push([1,${JSON.stringify(s)}])</script>`;
-const page = (data: string) => {
+const page = (data: string, head = "") => {
   const half = Math.floor(data.length / 2);
-  return `<!DOCTYPE html><html><head></head><body><main>…</main>${push("0:[\"$\",\"div\"]\n")}${push(data.slice(0, half))}` +
+  return `<!DOCTYPE html><html><head>${head}</head><body><main>…</main>${push("0:[\"$\",\"div\"]\n")}${push(data.slice(0, half))}` +
     `${push(data.slice(half))}</body></html>`;
 };
 
+/** Skript der Seite mit der Server-Aktion der Jahresauswahl (Kennung wie im echten JavaScript) */
+export const ACTIONS_SCRIPT = "/en/_next/static/chunks/results.js";
+export const RESULTS_ACTION = "6042ffb037cac546a5e199a9302694ce94d06003ce";
+export const actionsScript = () =>
+  `let f=(0,g.createServerReference)("${RESULTS_ACTION}",g.callServer,void 0,g.findSourceMapURL,"fetchResultsData");`;
+
+/** Profilseite „Results“: alle Saisons in der Jahresauswahl, Ergebnisse nur der neuesten (ältere über fetchResultsData) */
 export function athletePage(seasons: Record<string, object[]>): string {
   const active = Object.keys(seasons).sort().reverse();
   const sel = active[0] ?? "";
   const data = `2e:["$","$L2d",null,{"athleteId":"1","labels":{"result":"Result","place":"Place"},"colorSchemaKey":"light",` +
     `"activeSeasons":${JSON.stringify(active)},"selectedSeason":${JSON.stringify(sel)},` +
     `"rowsBySeason":${JSON.stringify(sel ? { [sel]: seasons[sel] } : {})},"eventGroupsBySeason":{},"children":"$L2f"}]\n`;
-  return page(data);
+  return page(data, `<script src="${ACTIONS_SCRIPT}" async=""></script>`);
 }
 
 /** Profilseite „Progression“: Kopf (Name, Land; aus der echten Seite) und Saisonbestleistungen je Disziplin */

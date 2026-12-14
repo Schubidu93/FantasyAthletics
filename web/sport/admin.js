@@ -63,7 +63,7 @@ function AddAthlete({ c }) {
       <h3>Athlet hinzufügen</h3>
       <p class="muted small">Für Athleten, die nicht automatisch im Pool sind (z. B. unter der Punkte-Grenze oder aus dem Ausland).
         Mit der WA-ID oder dem Link zum Profil bei World Athletics (Athlet auf worldathletics.org suchen und die Adresse kopieren); einen Namen findet die App nur bei schon bekannten Athleten. Geschlecht, Land und Geburtsdatum kommen von World Athletics.
-        Ergebnisse der laufenden Saison und Bestleistungen werden geladen, der Athlet ist danach im Pool und draftbar.</p>
+        Ergebnisse dieses und des letzten Jahres und Bestleistungen werden geladen, der Athlet ist danach im Pool und draftbar.</p>
       <form class="stack" onSubmit=${add}>
         <label>WA-ID, Profil-Link oder Name<input value=${query} onInput=${(e) => setQuery(e.target.value)}
           placeholder="z. B. 14682657 oder Link zum Profil" required /></label>
