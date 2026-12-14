@@ -1,0 +1,23 @@
+// Ruft Server-Aktionen der WA-Website auf (wie der Browser beim Filtern) und zeigt die Antworten.
+// CALLS: JSON-Liste [{ page, action, args }] ; die Kennung der Aktion wird aus dem JavaScript der Seite gelesen.
+const UA = "AthleticsFantasy/1.0 (+https://github.com/Schubidu93/FantasyAthletics)";
+const calls = JSON.parse(process.env.CALLS || "[]") as { page: string; action: string; args: unknown[] }[];
+const ids = new Map<string, string>();
+async function discover(page: string) {
+  const html = await (await fetch(page, { headers: { "User-Agent": UA } })).text();
+  for (const m of html.matchAll(/<script[^>]+src="([^"]+\.js[^"]*)"/g)) {
+    const js = await (await fetch(new URL(m[1], page), { headers: { "User-Agent": UA } })).text();
+    for (const a of js.matchAll(/createServerReference\)\("([0-9a-f]+)",[^)]*?"(\w+)"\)/g)) ids.set(a[2], a[1]);
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}
+for (const c of calls) {
+  if (!ids.has(c.action)) await discover(c.page);
+  const id = ids.get(c.action);
+  if (!id) { console.log(`\n### ${c.action}: keine Kennung`); continue; }
+  const res = await fetch(c.page, { method: "POST", body: JSON.stringify(c.args),
+    headers: { "User-Agent": UA, "Next-Action": id, Accept: "text/x-component", "Content-Type": "text/plain;charset=UTF-8" } });
+  const text = await res.text();
+  console.log(`\n### ${c.action} ${JSON.stringify(c.args)} → ${res.status} ${res.headers.get("content-type")} ${text.length} Zeichen\n${text.slice(0, Number(process.env.SHOW || 2500))}`);
+  await new Promise((r) => setTimeout(r, 1500));
+}
