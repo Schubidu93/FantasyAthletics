@@ -23,7 +23,7 @@ for (const c of calls) {
       const at = js.indexOf(`"${name}")`);
       if (at < 0) continue;
       // Umgebung der Definition (Modul mit Export-Namen) und Aufrufe über den Export-Namen in allen Skripten
-      console.log(`\n### ${name} DEF ${js.slice(Math.max(0, at - 1500), at + 300)}`);
+      console.log(`\n### ${name} DEF ${js.slice(Math.max(0, at - 300), at + 7000)}`);
       const v = js.slice(Math.max(0, at - 300), at).match(/([\w$]+)=\(0,[\w$.]+\.createServerReference\)\("[0-9a-f]+"[^"]*$/)?.[1];
       const exp = v ? js.slice(Math.max(0, at - 4000), at + 4000).match(new RegExp(`([\\w$]+):\\(\\)=>${v.replace(/\$/g, "\\$")}[,}]|([\\w$]+):function\\(\\)\\{return ${v.replace(/\$/g, "\\$")}\\}`)) : null;
       const key = exp?.[1] ?? exp?.[2];
