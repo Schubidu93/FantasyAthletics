@@ -337,7 +337,8 @@ create or replace function _round_order(p_race text) returns int
 language sql immutable as $$
   select case when p_race ~ '^(H|R)\d*$' then 1 when p_race ~ '^QF\d*$' then 2 when p_race ~ '^SF\d*$' then 3 else 4 end;
 $$;
-create or replace function _pb_factors() returns table (wa_result_id bigint, factor numeric)
+drop function if exists _pb_factors();   -- jetzt mit Athleten-Auswahl
+create or replace function _pb_factors(p_athletes text[] default null) returns table (wa_result_id bigint, factor numeric)
 language sql stable as $$
   select x.id, case when x.cost is null or x.prior is null then 0 when x.cost < x.prior then 1 when x.cost = x.prior then 0.5 else 0 end
     from (select w.id, w.cost,
@@ -349,20 +350,25 @@ language sql stable as $$
             from (select o.id, o.athlete_id, o.discipline, o.date, _mark_cost(d.higher_better, o.mark) cost,
                          coalesce(o.wa_competition_id::text, o.competition) comp, _round_order(o.wa_race) round
                     from wa_results o left join disciplines d on d.name = o.discipline
-                   where o.relay is null and not _is_relay(o.discipline) and not o.not_legal) w   -- Rückenwind: nie PB
+                   where o.relay is null and not _is_relay(o.discipline) and not o.not_legal   -- Rückenwind: nie PB
+                     and (p_athletes is null or o.athlete_id = any (p_athletes))) w
             left join (select pb.athlete_id, pb.discipline, _mark_cost(d.higher_better, pb.mark) cost
-                         from athlete_pb_before pb left join disciplines d on d.name = pb.discipline) b
+                         from athlete_pb_before pb left join disciplines d on d.name = pb.discipline
+                        where p_athletes is null or pb.athlete_id = any (p_athletes)) b
               on b.athlete_id = w.athlete_id and b.discipline = w.discipline) x;
 $$;
 
-create or replace function rebuild_results(p_from date default null) returns int
+-- p_athletes: nur diese Athleten neu berechnen (Nachtrag, Rekord, Meisterschaftsplatz von Hand – muss in der App schnell gehen);
+-- dann ohne refresh_pool, den holt der nächste Ergebnisabruf nach.
+drop function if exists rebuild_results(date);
+create or replace function rebuild_results(p_from date default null, p_athletes text[] default null) returns int
 language plpgsql security definer set search_path = public as $$
 declare c scoring_config; n int;
 begin
   select * into c from scoring_config where id = 1;
-  delete from results where p_from is null or result_date >= p_from;
+  delete from results where (p_from is null or result_date >= p_from) and (p_athletes is null or athlete_id = any (p_athletes));
   insert into results (athlete_id, competition_id, label, result_date, rank, points, perf_points, placing_points, record_points, pb_points, wa_result_id)
-  with pb as materialized (select * from _pb_factors())
+  with pb as materialized (select * from _pb_factors(p_athletes))
   -- Ein Wettkampf = ein Ergebnis: je Athlet, Wettkampf und Disziplin bringen nur der besten Runde (Vorlauf, Halbfinale, Finale …)
   -- Leistungs- und Platzierungspunkte, damit Disziplinen mit vielen Runden (Sprint, Hürden) nicht mehrfach punkten.
   -- Bestleistungs- und Rekord-Bonus zählen in jeder Runde.
@@ -418,6 +424,7 @@ begin
         from wa_results w left join disciplines d on d.name = _scoring_discipline(w.discipline, w.competition)   -- krumme Straßendistanz
         left join pb pf on pf.wa_result_id = w.id
        where (p_from is null or w.date >= p_from) and w.date >= date '2025-01-01'
+         and (p_athletes is null or w.athlete_id = any (p_athletes))
          -- Nachtrag entfällt, sobald World Athletics dasselbe Ergebnis führt (gleiche Disziplin, ±1 Tag)
          and not (w.source = 'manual' and w.relay is null and exists (select 1 from wa_results o
                    where o.athlete_id = w.athlete_id and o.source = 'wa' and o.discipline = w.discipline
@@ -426,7 +433,7 @@ begin
    where p + plc2 + rec + pb > 0
   on conflict (athlete_id, competition_id, label) do nothing;
   get diagnostics n = row_count;
-  perform refresh_pool();   -- Pool-Rang und Gruppe hängen an den Punkten im Bezugsjahr
+  if p_athletes is null then perform refresh_pool(); end if;   -- Pool-Rang und Gruppe hängen an den Punkten im Bezugsjahr
   return n;
 end $$;
 
@@ -466,7 +473,7 @@ end $$;
 -- Meisterschaftsplatz an einem Ergebnis eintragen (null = entfernen) – jeder Liga-Admin; Punkte werden neu berechnet
 create or replace function set_result_champ(p_id bigint, p_place int, p_category text default 'B') returns void
 language plpgsql security definer set search_path = public as $$
-declare d date;
+declare d date; a text;
 begin
   if not exists (select 1 from leagues where admin_user = auth.uid()) and not _is_service() then
     raise exception 'Nur Liga-Admins dürfen Meisterschaftsplätze eintragen.';
@@ -476,9 +483,9 @@ begin
     raise exception 'Unbekannte Kategorie: %', p_category;
   end if;
   update wa_results set champ_place = p_place, champ_category = case when p_place is null then null else coalesce(p_category, 'B') end
-   where id = p_id returning date into d;
+   where id = p_id returning date, athlete_id into d, a;
   if d is null then raise exception 'Ergebnis nicht gefunden.'; end if;
-  perform rebuild_results(d);
+  perform rebuild_results(d, array[a]);
   perform refresh_season_stats(extract(year from d)::int);
   insert into admin_log (league_id, user_id, action, details)
     select id, auth.uid(), 'result_champ', jsonb_build_object('wa_result', p_id, 'place', p_place, 'category', p_category)
@@ -487,15 +494,15 @@ end $$;
 
 create or replace function set_result_record(p_id bigint, p_record text) returns void
 language plpgsql security definer set search_path = public as $$
-declare d date;
+declare d date; a text;
 begin
   if not exists (select 1 from leagues where admin_user = auth.uid()) and not _is_service() then
     raise exception 'Nur Liga-Admins dürfen Rekorde eintragen.';
   end if;
   if p_record is not null and p_record not in ('DR', 'ER', 'WR', '=DR', '=ER', '=WR') then raise exception 'Unbekannter Rekord: %', p_record; end if;
-  update wa_results set record = p_record where id = p_id returning date into d;
+  update wa_results set record = p_record where id = p_id returning date, athlete_id into d, a;
   if d is null then raise exception 'Ergebnis nicht gefunden.'; end if;
-  perform rebuild_results(d);
+  perform rebuild_results(d, array[a]);
   perform refresh_season_stats(extract(year from d)::int);
   insert into admin_log (league_id, user_id, action, details)
     select id, auth.uid(), 'result_record', jsonb_build_object('wa_result', p_id, 'record', p_record) from leagues where admin_user = auth.uid();

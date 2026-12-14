@@ -128,7 +128,7 @@ begin
   insert into competitions (id, name, venue, start_date, end_date, loaded_at)
   values (v_slug, v_comp, nullif(trim(p->>'venue'), ''), v_date, v_date, now())
   on conflict (id) do nothing;
-  perform rebuild_results(v_date);
+  perform rebuild_results(v_date, array[r.id]);
   perform refresh_season_stats(extract(year from v_date)::int);
   return v_id;
 end $$;
@@ -157,7 +157,7 @@ declare r athletes; d disciplines; v_date date := (p->>'date')::date; v_mark tex
         v_cat text := upper(coalesce(nullif(trim(p->>'category'), ''), 'F')); v_place int := nullif(p->>'place', '')::int;
         v_relay text := nullif(p->>'relay', ''); v_disc text := p->>'discipline'; v_legs int := 1; v_secs numeric;
         v_leg text; pts int; v_ids text[]; v_old date; v_slug text := nullif(p->>'competition_id', ''); n int := 0; a text;
-        v_venue text := nullif(trim(p->>'venue'), '');
+        v_venue text := nullif(trim(p->>'venue'), ''); v_old_ids text[];
 begin
   perform _require_any_admin();
   select array_agg(x) into v_ids from jsonb_array_elements_text(coalesce(p->'athlete_ids', jsonb_build_array(p->>'athlete_id'))) x where x is not null;
@@ -190,7 +190,7 @@ begin
   v_leg := _fmt_seconds(round(v_secs / v_legs, 2));
   -- Bearbeiten: alte Zeilen entfernen (nur Nachträge)
   if p ? 'replace_ids' then
-    select min(date) into v_old from wa_results where id in (select x::bigint from jsonb_array_elements_text(p->'replace_ids') x);
+    select min(date), array_agg(distinct athlete_id) into v_old, v_old_ids from wa_results where id in (select x::bigint from jsonb_array_elements_text(p->'replace_ids') x);
     if exists (select 1 from wa_results where id in (select x::bigint from jsonb_array_elements_text(p->'replace_ids') x) and source <> 'manual') then
       raise exception 'Nur Nachträge können geändert werden.';
     end if;
@@ -220,7 +220,7 @@ begin
                                  end_date = greatest(competitions.end_date, excluded.end_date),
                                  country = coalesce(excluded.country, competitions.country),
                                  venue = coalesce(excluded.venue, competitions.venue), category = excluded.category;
-  perform rebuild_results(least(v_date, coalesce(v_old, v_date)));
+  perform rebuild_results(least(v_date, coalesce(v_old, v_date)), v_ids || coalesce(v_old_ids, '{}'));
   perform refresh_season_stats(extract(year from v_date)::int);
   if v_old is not null and extract(year from v_old) <> extract(year from v_date) then perform refresh_season_stats(extract(year from v_old)::int); end if;
   return n;
@@ -255,11 +255,11 @@ end $$;
 
 create or replace function delete_manual_result(p_id bigint) returns void
 language plpgsql security definer set search_path = public as $$
-declare v_date date;
+declare v_date date; v_athlete text;
 begin
   perform _require_any_admin();
-  delete from wa_results where id = p_id and source = 'manual' returning date into v_date;
+  delete from wa_results where id = p_id and source = 'manual' returning date, athlete_id into v_date, v_athlete;
   if v_date is null then raise exception 'Nachtrag nicht gefunden.'; end if;
-  perform rebuild_results(v_date);
+  perform rebuild_results(v_date, array[v_athlete]);
   perform refresh_season_stats(extract(year from v_date)::int);
 end $$;
