@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { athleteIdFromHref, mapResult, parsePlace, parseToplist, parseWaDate, toplistUrl } from "../importer/wa";
+import { athleteIdFromHref, errorText, mapResult, parsePlace, parseToplist, parseWaDate, toplistUrl } from "../importer/wa";
 
 const TOPLIST_HTML = `
 <table class="records-table"><thead><tr><th>Rank</th></tr></thead><tbody>
@@ -72,5 +72,12 @@ describe("All-time-Liste", () => {
       <td data-th="Competitor"><a href="/athletes/germany/robert-farken-14650473">Robert FARKEN</a></td>
       <td data-th="Date">18 JUL 2026</td><td data-th="ResultScore">1243</td></tr></table>`);
     expect(rows[0]).toMatchObject({ athleteId: 14650473, mark: "3:30.09", date: "2026-07-18" });
+  });
+});
+
+describe("errorText", () => {
+  it("nennt den Grund hinter „fetch failed“", () => {
+    expect(errorText(new TypeError("fetch failed", { cause: { code: "ECONNRESET" } }))).toBe("fetch failed (ECONNRESET)");
+    expect(errorText(new Error("503 Service Unavailable"))).toBe("503 Service Unavailable");
   });
 });

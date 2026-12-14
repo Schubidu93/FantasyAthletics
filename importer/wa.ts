@@ -113,14 +113,21 @@ export function parseToplist(html: string): ToplistRow[] {
   return rows;
 }
 
+/** Fehlermeldung mit Grund: „fetch failed“ allein sagt nicht, ob Zeitüberschreitung, Verbindungsabbruch oder Sperre */
+export function errorText(e: unknown): string {
+  const err = e as Error & { cause?: { code?: string; message?: string } };
+  const cause = err.cause ? err.cause.code || err.cause.message : "";
+  return cause ? `${err.message} (${cause})` : err.message;
+}
+
 async function fetchText(url: string, tries = 3): Promise<string> {
   for (let attempt = 1; ; attempt++) {
     try {
-      const res = await fetch(url, { headers: { "User-Agent": USER_AGENT } });
+      const res = await fetch(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(60_000) });
       if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
       return await res.text();
     } catch (e) {
-      if (attempt >= tries) throw new Error(`GET ${url}: ${(e as Error).message}`);
+      if (attempt >= tries) throw new Error(`GET ${url}: ${errorText(e)}`);
       await sleep(1000 * 2 ** attempt);
     }
   }

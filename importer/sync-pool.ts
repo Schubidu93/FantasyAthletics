@@ -17,6 +17,7 @@ await run(db, async () => {
   const athletes = new Map<string, Record<string, unknown>>();
   const entries = new Map<string, { athlete_id: string; year: number; discipline: string; mark: string; score: number; date: string | null }>();
   const failures: string[] = [];
+  let loaded = 0;
 
   for (const n of nations as { code: string; wa_code: string; threshold: number | null }[]) {
   const minScore = (n.threshold ?? cfg.pool_threshold) as number;
@@ -36,8 +37,11 @@ await run(db, async () => {
             if (!prev || prev.score < r.score) entries.set(key, { athlete_id: slug, year: y, discipline: d.name, mark: r.mark, score: r.score, date: r.date ?? null });
           }
           console.log(`${n.code} ${y} ${d.name} ${gender}: ${rows.length}`);
+          loaded++;
         } catch (e) {
           failures.push(`${n.code} ${y} ${d.name} ${gender}: ${(e as Error).message}`);
+          // Seite ganz nicht erreichbar (alle bisherigen Abrufe gescheitert): früh abbrechen statt eine Stunde weiterzuprobieren
+          if (failures.length >= 10 && !loaded) throw new Error(`Toplisten nicht erreichbar:\n${failures.join("\n")}`);
         }
         await sleep(300);
       }
