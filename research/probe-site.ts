@@ -19,6 +19,23 @@ for (const url of OLD_HOSTS) for (const key of OLD_KEYS) {
   console.log(`GRAPHQL ${url} ${key.slice(0, 8)}… → ${res.status} ${(await res.text()).slice(0, 300)}`);
 }
 
+// Rohtext ohne Browser (so wie der Importer abrufen würde): HTML und React-Daten (RSC) je Seite in probe-out/ speichern.
+import { mkdirSync, writeFileSync } from "node:fs";
+mkdirSync("probe-out", { recursive: true });
+const UA = "AthleticsFantasy/1.0 (+https://github.com/Schubidu93/FantasyAthletics)";
+let n = 0;
+for (const url of PAGES) {
+  for (const [kind, headers] of [["html", {}], ["rsc", { RSC: "1" }]] as const) {
+    const res = await fetch(url, { headers: { "User-Agent": UA, ...headers }, signal: AbortSignal.timeout(60_000) })
+      .catch((e) => { console.log(`RAW ${kind} ${url}: ${e.cause?.code || e.message}`); return null; });
+    if (!res) continue;
+    const text = await res.text();
+    writeFileSync(`probe-out/${++n}-${kind}.txt`, `${url}\n${res.status} ${res.headers.get("content-type")}\n\n${text}`);
+    console.log(`RAW ${kind} ${res.status} ${text.length} Zeichen ${url}`);
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+}
+
 const short = (s: string, n = 600) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
 const browser = await chromium.launch();
