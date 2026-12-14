@@ -30,6 +30,15 @@ if (process.env.ACTIONS) {
   for (const src of scripts) {
     const js = await (await fetch(src, { headers: { "User-Agent": "AthleticsFantasy/1.0 (+https://github.com/Schubidu93/FantasyAthletics)" } })).text();
     for (const m of js.matchAll(/createServerReference\)?\(\s*"([0-9a-f]{40,})"[^)]{0,200}\)/g)) console.log(`ACTION ${src.split("/").pop()} ${m[0].slice(0, 300)}`);
+    for (const w of (process.env.JSFIND || "").split("|").filter(Boolean)) {
+      let i = -1;
+      for (let k = 0; k < 3; k++) {
+        i = js.indexOf(w, i + 1);
+        if (i < 0) break;
+        console.log(`JS ${w} ${src.split("/").pop()}: ${js.slice(Math.max(0, i - 600), i + 900)}`);
+        i += 900;
+      }
+    }
     for (const name of (process.env.ACTIONS || "").split("|")) {
       const def = js.match(new RegExp(`([\\w$]+)=\\(0,[\\w$.]+createServerReference\\)\\("[0-9a-f]+",[^)]*"${name}"\\)`));
       if (!def) continue;
