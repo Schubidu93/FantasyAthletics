@@ -3,6 +3,7 @@
 // sie wie ein Browser: ehrliche Kennung, Pausen zwischen den Abrufen (Aufrufer), keine Umgehung von Bot-Schutz.
 import { errorText, parsePlace, RateLimitError, sleep, type ToplistRow, type WaResult } from "./wa";
 import type { RawPb, RawProgression } from "./pbs";
+import { TOPLIST_DISCIPLINES } from "./disciplines";
 import { WA_DISCIPLINES } from "./wa-disciplines";
 
 export const SITE = (process.env.WA_SITE_URL || "https://www.worldathletics.org").replace(/\/$/, "");
@@ -252,6 +253,10 @@ export function progressionData(data: string): SiteProgression {
   return jsonAfter<SiteProgression>(data.slice(i), "data") ?? [];
 }
 
+const TOPLIST_NAMES = new Map(TOPLIST_DISCIPLINES.flatMap((d) => Object.values(d.ids).map((id) => [id, d.name] as const)));
+/** Name einer WA-Disziplin-Kennung: aus den Ergebnissen bekannt oder eine Toplisten-Disziplin */
+export const disciplineById = (id: number): string | undefined => WA_DISCIPLINES[id]?.[0] ?? TOPLIST_NAMES.get(id);
+
 export type AthleteBests = { name: string | null; nation: string | null; pbs: RawPb[]; progression: RawProgression[]; unknown: number[] };
 
 /** Für importer/pbs.ts aufbereitet: Disziplin über die WA-Kennung (Halle hat eigene Kennungen „… Short Track“), unbekannte
@@ -260,7 +265,7 @@ export function athleteBests(html: string): AthleteBests {
   const data = pageData(html);
   const out: AthleteBests = { ...athleteHeader(data), pbs: [], progression: [], unknown: [] };
   for (const p of progressionData(data)) {
-    const discipline = WA_DISCIPLINES[p.discipline.id]?.[0];
+    const discipline = disciplineById(p.discipline.id);
     if (!discipline) { out.unknown.push(p.discipline.id); continue; }
     const rows = p.rows.filter((r) => r.result && r.dateIso);
     out.pbs.push(...rows.map((r) => ({ discipline, mark: r.result, notLegal: irregular(r), venue: r.venueDisplayName ?? null,
