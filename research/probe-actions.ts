@@ -21,3 +21,4 @@ for (const c of calls) {
   console.log(`\n### ${c.action} ${JSON.stringify(c.args)} → ${res.status} ${res.headers.get("content-type")} ${text.length} Zeichen\n${text.slice(0, Number(process.env.SHOW || 2500))}`);
   await new Promise((r) => setTimeout(r, 1500));
 }
+export {};
