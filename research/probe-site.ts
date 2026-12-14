@@ -47,7 +47,8 @@ page.on("request", (r) => {
   const t = r.resourceType();
   if (t !== "fetch" && t !== "xhr") return;
   const h = r.headers();
-  const keys = Object.keys(h).filter((k) => /key|auth|token/i.test(k)).map((k) => `${k}=${h[k].slice(0, 6)}…`);
+  const keys = Object.keys(h).filter((k) => r.method() === "POST" ? !/cookie/i.test(k) : /key|auth|token/i.test(k))
+    .map((k) => `${k}=${r.method() === "POST" ? h[k] : `${h[k].slice(0, 6)}…`}`);
   console.log(`REQ ${r.method()} ${r.url()} ${keys.join(" ")}\n    BODY ${short(r.postData() || "")}`);
 });
 page.on("response", async (r) => {
