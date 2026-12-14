@@ -123,7 +123,9 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
   Geschlecht in `importer/disciplines.ts`, Test gleicht sie mit `wa-disciplines.ts` ab), Bestleistungen (`sync-pbs.ts`: Profilseite
   `…/a-<WA-ID>/progression` mit Name, Land und Saisonbestleistungen je Disziplin-Kennung; Rückenwind über 2,0 ist dort nicht markiert →
   `athleteBests` filtert ihn; täglich nur Athleten ohne Bestleistungen, mit neuen Ergebnissen und reihum ein Siebtel, `PBS_ALL=1` alle).
-  Noch auf der alten Schnittstelle (fallen aus, bis umgestellt): Kalender, Detailergebnisse (geteilte Finals/Vorrunden, `placings.ts`), Athlet hinzufügen.
+  Kalender (`sync-calendar.ts`: JSON von `/en/api/competitions?toggle=upcoming&today=…&countryCode=GER|areaCode=EUR|rankingCategoryId=…`,
+  Programm als Disziplin-Kürzel → `codeEvent`/`programme` in `calendar-filter.ts`; unbekannte Kürzel stehen im Protokoll).
+  Noch auf der alten Schnittstelle (fallen aus, bis umgestellt): Detailergebnisse (geteilte Finals/Vorrunden, `placings.ts`), Athlet hinzufügen.
 - Ergebnisse: Profilseite `…/en/athletes/a-<WA-ID>/results` (nur die aktuelle Saison des Athleten, mit WA-Punkten). Stündlich
   alle Kader-Athleten und die 30 am längsten nicht geprüften übrigen, nachts neue Athleten, Kader und ein Siebtel; Toplisten-Signal
   wie bisher. Ohne Änderung keine Neuberechnung. Disziplinnamen über die WA-Kennung (`importer/wa-disciplines.ts`); schon
@@ -164,8 +166,8 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
   WA-ID/Profil-Link/Name via `searchCompetitors`, Stammdaten `getSingleCompetitor.basicData`; Geschlecht aus `sexCode` bzw. dem
   Suchtreffer mit gleicher ID, nicht von Hand; bei jedem Lauf werden alle `manual`-Athleten abgeglichen und ggf. korrigiert) → `athletes.manual = true` (immer im Pool,
   `ranking_points` aus bester WA-Leistung), dann Ergebnisse/Bestleistungen nur für diese Athleten (`ATHLETE_IDS`).
-- Kalender: `importer/sync-calendar.ts` → `calendar_events` (WA-Kalender: weltweit ab GL, Europa ab A, Deutschland ab E;
-  Programm aus `getCompetitionOrganiserInfo`, Bereiche je Wettkampf in `calendar_events.areas` aus `importer/calendar-filter.ts`;
+- Kalender: `importer/sync-calendar.ts` → `calendar_events` (WA-Kalender: weltweit ab GL, Europa ab A, Pool-Länder ab E;
+  Programm aus den Disziplin-Kürzeln der Kalender-Schnittstelle, Bereiche je Wettkampf in `calendar_events.areas` aus `importer/calendar-filter.ts`;
   Programm-Disziplin → Schwerpunkt-Gruppe in `web/sport/groups.js` (`eventGroup`, auch Disziplin-Filter im Kalender; von App und Importer genutzt)).
   Kalender-Seite und Spieltag-Vorschläge (`web/sport/matchday-plan.js`, Tests `tests/matchdays.test.ts`) richten sich nach den
   Bereichen der Liga: Fachmeisterschaften (Cross/Straße, Winterwurf, Mehrkampf) nur in Ligen, die nur diesen Bereich spielen;

@@ -1,6 +1,6 @@
 // Kalender: Bereiche im Wettkampfprogramm erkennen (Beispiele aus echten WA-Programmen)
 import { describe, expect, it } from "vitest";
-import { calendarAreas, eventArea, irrelevantChampionship, nameAreas, runningEvents, seniorEvents } from "../importer/calendar-filter";
+import { calendarAreas, codeEvent, eventArea, irrelevantChampionship, nameAreas, programme, runningEvents, seniorEvents } from "../importer/calendar-filter";
 import { AREAS, discArea, eventGroup } from "../web/sport/groups.js";
 
 describe("Kalender", () => {
@@ -54,5 +54,31 @@ describe("Kalender", () => {
     expect(irrelevantChampionship({ name: "NK Atletiek", area: "Europe", country: "NED", competitionGroup: "National Senior Championships" })).toBe(true);
     expect(irrelevantChampionship({ name: "World Athletics Championships", area: "Asia", country: "CHN", competitionGroup: "World Athletics Championships" })).toBe(false);
     expect(irrelevantChampionship({ name: "Wanda Diamond League", area: "Asia", country: "CHN", competitionGroup: "Wanda Diamond League" })).toBe(false);
+  });
+});
+
+describe("Programm aus der neuen WA-Website (Disziplin-Kürzel)", () => {
+  it("übersetzt Kürzel wie das bisherige Programm und erkennt Jugend und Staffeln", () => {
+    expect(["60", "200sh", "800sh", "3000SC", "400H", "60H", "PV", "LJ", "SP", "DT", "HT", "JT", "TJ", "HJ", "DEC", "HEP", "PENsh", "HMAR", "MAR", "XSE", "10K", "20KW"]
+      .map((c) => codeEvent(c))).toEqual(["60m", "200m", "800m", "3000mSC", "400mH", "60mH", "Pole Vault", "Long Jump", "Shot Put", "Discus Throw",
+      "Hammer Throw", "Javelin Throw", "Triple Jump", "High Jump", "Decathlon", "Heptathlon", "Pentathlon", "Half Marathon", "Marathon",
+      "Cross Country", "10 km Road", "20 km Race Walk"]);
+    expect(["SPYG", "SPY", "110HY", "DECY", "XJ", "XU23", "XU20", "4X1", "4X2sh"].map((c) => codeEvent(c))).toEqual(Array(9).fill(null));
+    expect(codeEvent("ZZZ")).toBeUndefined();
+  });
+
+  it("baut das Programm je Geschlecht und daraus die Bereiche (echte Daten: Xmas-Cup Dortmund 2026, Cross Venta de Baños)", () => {
+    const unknown = new Set<string>();
+    const xmas = programme({ Disciplines: [["60", "m"], ["200sh", "m"], ["800sh", "m"], ["3000sh", "m"], ["PV", "m"], ["LJ", "m"], ["SP", "m"],
+      ["60", "w"], ["200sh", "w"], ["800sh", "w"], ["2000sh", "w"], ["3000sh", "w"], ["PV", "w"], ["LJ", "w"], ["SP", "w"], ["SPYG", "w"]]
+      .map(([Code, GenderCode]) => ({ Code, GenderCode })) }, unknown);
+    expect(xmas).toEqual([{ gender: "M", events: ["60m", "200m", "800m", "3000m", "Pole Vault", "Long Jump", "Shot Put"] },
+      { gender: "W", events: ["60m", "200m", "800m", "2000m", "3000m", "Pole Vault", "Long Jump", "Shot Put"] }]);
+    expect(calendarAreas(xmas, ["track"], "Xmas-Cup")).toEqual(["Sprint", "Lauf", "Sprung", "Wurf"]);
+    const cross = programme({ Disciplines: [["XSE", "m"], ["XSE", "w"], ["XJ", "m"], ["XU23", "w"]].map(([Code, GenderCode]) => ({ Code, GenderCode })) }, unknown);
+    expect(cross).toEqual([{ gender: "M", events: ["Cross Country"] }, { gender: "W", events: ["Cross Country"] }]);
+    expect(calendarAreas(cross, ["cross"], "Cross Internacional")).toEqual(["Lauf"]);
+    expect(unknown.size).toBe(0);
+    expect(programme({ Disciplines: [] }, unknown)).toBeNull();
   });
 });

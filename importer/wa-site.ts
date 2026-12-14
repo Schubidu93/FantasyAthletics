@@ -313,3 +313,28 @@ export function countChanges(rows: Row[], existing: Row[]): number {
   const now = new Set(rows.map(print)), before = new Set(existing.map(print));
   return [...now].filter((x) => !before.has(x)).length + [...before].filter((x) => !now.has(x)).length;
 }
+
+// ---------------------------------------------------------------------------
+// Wettkampfkalender (Seite „Calendar & results“ lädt ihn als JSON von /en/api/competitions)
+// ---------------------------------------------------------------------------
+
+export type SiteCompetition = {
+  Id: string | number; Name: string; ISOStartDate: string; ISOEndDate: string | null; AreaCode: string | null;
+  CompetitionDisciplineCategories: { Id: number; Label: string }[] | null; RankingCategory: { Id: number; Label: string } | null;
+  Venue: { Name: string | null; DisplayName: string | null; CountryCode: string | null } | null;
+  CompetitionGroups: { Id: number; Name: string }[] | null; Disciplines: { Id: number; Code: string; GenderCode: string }[] | null;
+};
+
+/** Kommende Wettkämpfe ab `today` mit Filtern (z. B. countryCode=GER, areaCode=EUR, rankingCategoryId=6), alle Seiten */
+export async function fetchCompetitions(today: string, filter: Record<string, string>, pause = 800): Promise<SiteCompetition[]> {
+  const out: SiteCompetition[] = [];
+  for (let skip = 0; skip < 5000; skip += 100) {
+    const q = new URLSearchParams({ toggle: "upcoming", today, top: "100", skip: String(skip), ...filter });
+    const body = JSON.parse(await fetchPage(`${SITE}/en/api/competitions?${q}`)) as { count?: number; documents?: SiteCompetition[] };
+    if (!Array.isArray(body.documents)) throw new Error("Kalender: unerwartete Antwort (Aufbau der WA-Seite geändert?)");
+    out.push(...body.documents);
+    if (body.documents.length < 100 || out.length >= (body.count ?? 0)) break;
+    await sleep(pause);
+  }
+  return out;
+}

@@ -38,6 +38,44 @@ export function calendarAreas(units: { events: string[] }[] | null, kinds: strin
   return AREAS.filter((a) => set.has(a));
 }
 
+// Neue WA-Website (seit 14.12.2026): Programm als Disziplin-Kürzel („100“, „200sh“ Halle, „400H“, „3000SC“, „PV“, „HMAR“,
+// „XSE“ Cross Erwachsene, „DEC“ …) → Programm-Name wie bisher („100m“, „400mH“, „Pole Vault“ …).
+// null = nicht für Erwachsene (Jugendgeräte „SPY“/„SPYG“, Jugend-Cross „XJ“/„XU23“, Staffeln), undefined = unbekanntes Kürzel.
+const CODE_NAME: Record<string, string> = {
+  HJ: "High Jump", PV: "Pole Vault", LJ: "Long Jump", TJ: "Triple Jump", SP: "Shot Put", DT: "Discus Throw", HT: "Hammer Throw",
+  JT: "Javelin Throw", DEC: "Decathlon", HEP: "Heptathlon", PEN: "Pentathlon", MAR: "Marathon", HMAR: "Half Marathon",
+  XSE: "Cross Country", XC: "Cross Country", MILE: "Mile", ROADMILE: "Mile Road",
+};
+export function codeEvent(code: string): string | null | undefined {
+  const c = code.trim().toUpperCase().replace(/SH$/, "");   // Halle wie draußen
+  if (CODE_NAME[c]) return CODE_NAME[c];
+  if (/^\d+X/.test(c) || /^X(?!SE$|C$)/.test(c) || /^(HJ|PV|LJ|TJ|SP|DT|HT|JT|DEC|HEP|PEN|\d+H)Y/.test(c) || /U\d{2}$/.test(c)) return null;
+  let m: RegExpMatchArray | null;
+  if ((m = c.match(/^(\d+)H$/))) return `${m[1]}mH`;
+  if ((m = c.match(/^(\d+)SC$/))) return `${m[1]}mSC`;
+  if ((m = c.match(/^(\d+)$/))) return `${m[1]}m`;
+  if ((m = c.match(/^(\d+(?:\.\d+)?)KW$/))) return `${m[1]} km Race Walk`;
+  if ((m = c.match(/^(\d+(?:\.\d+)?)KR?$/))) return `${m[1]} km Road`;
+  return undefined;
+}
+
+/** Programm je Geschlecht aus den Disziplin-Kürzeln; unbekannte Kürzel werden gesammelt (Hinweis im Protokoll) */
+export function programme(c: { Disciplines?: { Code: string; GenderCode: string }[] | null }, unknown: Set<string>): { gender: string; events: string[] }[] | null {
+  if (!c.Disciplines?.length) return null;
+  const by = new Map<string, string[]>();
+  for (const d of c.Disciplines) {
+    const name = codeEvent(d.Code);
+    if (name === undefined) { unknown.add(d.Code); continue; }
+    if (name === null) continue;
+    const g = d.GenderCode?.toLowerCase() === "w" ? "W" : d.GenderCode?.toLowerCase() === "m" ? "M" : String(d.GenderCode ?? "");
+    const list = by.get(g) ?? [];
+    if (!list.includes(name)) list.push(name);
+    by.set(g, list);
+  }
+  return ["M", "W", ...[...by.keys()].filter((g) => g !== "M" && g !== "W")].filter((g) => by.has(g)).map((g) => ({ gender: g, events: by.get(g)! }));
+}
+
+// Eigener Ablauf ohne sync_status: ein Fehler im Kalender soll in der App nicht als Ergebnis-Fehler erscheinen
 // Meisterschaften und Spiele anderer Kontinente bzw. Länder – dort starten keine Athleten aus den Pool-Ländern (homes)
 export const OTHER_REGION = /\b(asian|african|africa|oceania|south american|pan[- ]?american|nacac|central american|caribbean|carifta|arab|gulf|commonwealth|bolivarian|francophonie|sea games|asean|mediterranean|island games|ibero-?american|balkan)\b/i;
 export function irrelevantChampionship(e: { name: string; area?: string | null; country?: string | null; competitionGroup?: string | null },
@@ -45,7 +83,7 @@ export function irrelevantChampionship(e: { name: string; area?: string | null; 
   const text = `${e.name} ${e.competitionGroup ?? ""}`;
   if (OTHER_REGION.test(text)) return true;
   // Kontinentalmeisterschaften außerhalb Europas
-  if (/\barea\b.*championships/i.test(e.competitionGroup ?? "") && e.area && e.area !== "Europe") return true;
+  if (/\barea\b.*championships/i.test(e.competitionGroup ?? "") && e.area && !/^(Europe|EUR)$/.test(e.area)) return true;
   // nationale Meisterschaften anderer Länder
   if (/national.*championships|national championships/i.test(text) && !homes.includes(e.country ?? "")) return true;
   return false;
