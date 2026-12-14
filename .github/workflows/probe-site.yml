@@ -38,6 +38,7 @@ jobs:
         env:
           FIND: ${{ inputs.find }}
           DUMP: ${{ inputs.find }}
+          RACES: ${{ contains(inputs.find, 'RACES') && '1' || '' }}
       - run: npx tsx research/probe-actions.ts
         if: inputs.click == 'actions'
         env:

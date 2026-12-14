@@ -78,3 +78,21 @@ for (const key of (process.env.DUMP || "").split("|").filter(Boolean)) {
     for (const r of rows as unknown[]) console.log(`ROW ${JSON.stringify(r)}`);
   }
 }
+
+// RACES=1: alle Läufe (Objekte mit roundLabel und rows) einer Ergebnisseite kompakt ausgeben – eine Zeile je Lauf (JSON)
+if (process.env.RACES) {
+  for (const f of readdirSync("probe-out").filter((f) => f.endsWith("-html.txt")).sort((a, b) => parseInt(a) - parseInt(b))) {
+    const raw = readFileSync(`probe-out/${f}`, "utf8");
+    let flight = "";
+    for (const m of raw.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)) flight += JSON.parse(m[1]);
+    console.log(`\nRACES ${raw.split("\n")[0]}`);
+    let i = -1;
+    while ((i = flight.indexOf('{"id":"group-', i + 1)) >= 0) {
+      if (!flight.startsWith('"roundLabel"', flight.indexOf(",", i) + 1)) continue;
+      const v = jsonAfter(`{"x":${flight.slice(i)}`, "x") as { disciplineName: string; roundLabel: string; heatNumber: string;
+        rows: { rank: string; athlete: { id: number; firstName: string; lastName: string } | null; result: string; qualified: string | null }[] };
+      console.log(`RACE ${JSON.stringify({ d: v.disciplineName, r: v.roundLabel, h: v.heatNumber,
+        e: v.rows.map((x) => [x.athlete?.id ?? null, `${x.athlete?.firstName ?? ""} ${x.athlete?.lastName ?? ""}`.trim(), x.rank, x.result, x.qualified]) })}`);
+    }
+  }
+}
