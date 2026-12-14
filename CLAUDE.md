@@ -128,12 +128,12 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
   Detailergebnisse (geteilte Finals, Vorrunden, Meisterschaft im offenen Rennen): Server-Aktion `getCompetitionResultsView(Wettkampf, Tag)`
   (`fetchCompetitionDays`, alle Tage eines Wettkampfs) → `blocksFromDays` in `placings.ts` (Blöcke mit Überschrift „Titel - Kategorie“,
   z. B. „Dutch 10km Ch. - B“, Hauptwertung ohne). Nur für neue oder höchstens 14 Tage alte Ergebnisse (`DETAIL_DAYS`).
-  Noch auf der alten Schnittstelle (fällt aus, bis umgestellt): Athlet hinzufügen.
 - Ergebnisse: Profilseite `…/en/athletes/a-<WA-ID>/results` (nur die aktuelle Saison des Athleten, mit WA-Punkten). Stündlich
   alle Kader-Athleten und die 30 am längsten nicht geprüften übrigen, nachts neue Athleten, Kader und ein Siebtel; Toplisten-Signal
   wie bisher. Ohne Änderung keine Neuberechnung. Disziplinnamen über die WA-Kennung (`importer/wa-disciplines.ts`); schon
   bekannte Ergebnisse behalten ihre bisherigen Namen (`adoptKnown`: Cross-Distanz, Wettkampfteile, Wind kamen nur von der alten
-  Schnittstelle). Neue Cross-Ergebnisse haben vorerst keine Distanz. Ende-zu-Ende-Test: `tests/importer.test.ts`
+  Schnittstelle). Bei neuen Cross-/Straßenlauf-Ergebnissen hängt `resolveEventPlacings` die Strecke aus der Überschrift des
+  Wettkampfteils an („- XC 7.5km“, `partTitle`). Ende-zu-Ende-Test: `tests/importer.test.ts`
   (Nachbau der Profilseite `tests/wa-page.ts` und der Supabase-Schnittstelle), echte Daten in `tests/fixtures/wa-site-results-*.json`.
 - Nachträge: `wa_results.source = 'manual'` (+ `source_url`), angelegt über `save_manual_result`; der Importer löscht/überschreibt
   nur `source = 'wa'`. Nachtrag, Rekord und Meisterschaftsplatz von Hand rechnen nur die betroffenen Athleten neu
@@ -168,8 +168,9 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
   aus dem Kalender (`fetchCompetitionCategory`, Kalender „Results“). Platzierung = höherer Wert.
   Zwischenzeiten (`_is_split`: „… - Split times“ / ST) geben nur Rekord- und PB-Bonus. „Datenbank einrichten“ rechnet danach alle Punkte neu.
 - Athlet hinzufügen (Admin → Athleten): `request_athlete` → `athlete_requests` → Ablauf `add-athlete.yml` (`importer/add-athlete.ts`:
-  WA-ID/Profil-Link/Name via `searchCompetitors`, Stammdaten `getSingleCompetitor.basicData`; Geschlecht aus `sexCode` bzw. dem
-  Suchtreffer mit gleicher ID, nicht von Hand; bei jedem Lauf werden alle `manual`-Athleten abgeglichen und ggf. korrigiert) → `athletes.manual = true` (immer im Pool,
+  WA-ID oder Profil-Link; Namen nur unter bekannten Athleten, die Suche der WA-Website ist nicht abrufbar; Stammdaten von der
+  Profilseite `fetchAthleteBests`: Name, Land, Geburtsdatum aus dem Kopf, Geschlecht aus den Disziplinen, nicht von Hand; bei jedem
+  Lauf werden alle `manual`-Athleten abgeglichen und ggf. korrigiert) → `athletes.manual = true` (immer im Pool,
   `ranking_points` aus bester WA-Leistung), dann Ergebnisse/Bestleistungen nur für diese Athleten (`ATHLETE_IDS`).
 - Kalender: `importer/sync-calendar.ts` → `calendar_events` (WA-Kalender: weltweit ab GL, Europa ab A, Pool-Länder ab E;
   Programm aus den Disziplin-Kürzeln der Kalender-Schnittstelle, Bereiche je Wettkampf in `calendar_events.areas` aus `importer/calendar-filter.ts`;
@@ -186,7 +187,7 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
   (z. B. Pforzheim 1,5 und 7,5 km) haben dieselbe Wettkampf-ID und werden über die Distanz im Label getrennt.
 - Straßenlauf mit krummer Distanz: WA-Disziplin „Road Race“, Distanz im Wettkampfnamen („… - Non-standard distance 4.737 Mile“) →
   `road_km()`; gewertet wie die nächstkürzere Standarddistanz (`_scoring_discipline()` in `rebuild_results`: Platzierungstabelle und Faktor).
-- Q/q: im GraphQL-Feld `qualified` steht für Q und q `false`, für Ausgeschiedene `null` (geprüft an WM 2025, Hallen-WM 2026, EM 2026).
+- Q/q: in den Ergebnissen der Website steht im Feld `qualified` „Q“ bzw. „q“, für Ausgeschiedene `null`.
 - worldathletics.org ist aus der Claude-Umgebung gesperrt; erkunden per Workflow „WA-Website erkunden“ (`probe-site.yml`:
   Seiten im Browser, Rohtext mit Auswertung des eingebetteten JSON, Aufruf von Server-Aktionen).
 - Namen: `athletes.id` = `wa-<WA-ID>` (Fremdschlüssel überall `athlete_id`), `competitions.id` = `wa-c<Wettkampf-ID>`

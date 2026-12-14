@@ -47,7 +47,7 @@ export function SettingsExtra({ c }) {
     <${Msg} msg=${a.msg} /></details>`;
 }
 
-// ---- Athlet hinzufügen: per WA-ID, Profil-Link oder Name; der Ablauf „Athlet hinzufügen“ lädt alles ------
+// ---- Athlet hinzufügen: per WA-ID oder Profil-Link (Name nur bei bekannten Athleten); der Ablauf „Athlet hinzufügen“ lädt alles ------
 const REQ_STATUS = { offen: 'wartet', 'läuft': 'wird geladen', fertig: 'fertig', mehrdeutig: 'mehrere Treffer', fehler: 'Fehler' };
 function AddAthlete({ c }) {
   const list = useLoad(() => q(sb.from('athlete_requests').select('*').order('id', { ascending: false }).limit(30)), []);
@@ -62,11 +62,11 @@ function AddAthlete({ c }) {
     <section class="card stack">
       <h3>Athlet hinzufügen</h3>
       <p class="muted small">Für Athleten, die nicht automatisch im Pool sind (z. B. unter der Punkte-Grenze oder aus dem Ausland).
-        Am sichersten mit der WA-ID oder dem Link zum Profil bei World Athletics; bei Namen sucht die App und zeigt bei mehreren Treffern Vorschläge. Geschlecht, Land und Geburtsdatum kommen von World Athletics.
-        Ergebnisse 2025/2026 und Bestleistungen werden geladen, der Athlet ist danach im Pool und draftbar.</p>
+        Mit der WA-ID oder dem Link zum Profil bei World Athletics (Athlet auf worldathletics.org suchen und die Adresse kopieren); einen Namen findet die App nur bei schon bekannten Athleten. Geschlecht, Land und Geburtsdatum kommen von World Athletics.
+        Ergebnisse der laufenden Saison und Bestleistungen werden geladen, der Athlet ist danach im Pool und draftbar.</p>
       <form class="stack" onSubmit=${add}>
         <label>WA-ID, Profil-Link oder Name<input value=${query} onInput=${(e) => setQuery(e.target.value)}
-          placeholder="z. B. 14682657 oder Tom Thurley" required /></label>
+          placeholder="z. B. 14682657 oder Link zum Profil" required /></label>
         <div class="row"><button class="primary" disabled=${a.busy || !query.trim()}>Hinzufügen</button></div>
       </form>
       <${Msg} msg=${a.msg} />

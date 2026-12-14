@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  blocksFromDays, championshipPlacing, combinedPlace, isFinalRaceName, isPrelimRace, isSplitFinal, mainRaces,
+  blocksFromDays, championshipPlacing, combinedPlace, partTitle, isFinalRaceName, isPrelimRace, isSplitFinal, mainRaces,
   parseMark, prelimPlacing, type Race, type RaceEntry, type SiteDayView,
 } from "../importer/placings";
 
@@ -132,6 +132,19 @@ describe("Tagesansichten der WA-Website", () => {
     expect(racesForCompetition(blocks, `${comp} - Combined Events`).map((r) => r.name)).toEqual(["Combined - Group"]);
     const sf = mainRaces(blocks).filter((r) => r.name.startsWith("Semifinal")).flatMap((r) => r.entries);
     expect(prelimPlacing(mainRaces(blocks), { id: sf.find((e) => e.qualified)!.athleteId! })?.place).toBe(0);
+  });
+});
+
+describe("Cross: Strecke aus der Überschrift des Wettkampfteils", () => {
+  it("Sparkassen Cross Pforzheim 2026 (echte Daten): 7,5 km und 1,5 km", () => {
+    const men = blocksFromDays(days(7235470), 10229623);
+    expect(men.map((b) => [b.title, b.category])).toEqual([["XC 7.5km", "GL"], ["XC 1.5km", "GL"]]);
+    expect(partTitle(men, { id: 14987250 })).toBe("XC 7.5km");
+    expect(partTitle(men, { id: 14931744 })).toBe("XC 1.5km");
+    expect(partTitle(blocksFromDays(days(7235470), 10229544), { id: 14803459 })).toBe("XC 1.5km");
+    expect(partTitle(men, { id: 1 })).toBeNull();
+    // Meisterschaft ist kein Wettkampfteil
+    expect(partTitle(blocksFromDays(days(7240531), 10229507), { id: 14548039 })).toBeNull();
   });
 });
 

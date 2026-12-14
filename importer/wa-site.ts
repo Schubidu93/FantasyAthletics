@@ -231,12 +231,13 @@ const jsonString = (s: string) => JSON.parse(`"${s}"`) as string;
 const STR = String.raw`"((?:[^"\\]|\\.)*)"`;
 
 /** Name („Vorname NACHNAME“ wie auf der Seite) und Land aus dem Kopf jeder Profilseite; null, wenn nicht gefunden. */
-export function athleteHeader(data: string): { name: string | null; nation: string | null } {
+export function athleteHeader(data: string): { name: string | null; nation: string | null; birth: string | null } {
   const given = data.match(new RegExp(String.raw`athlete-header-hero-label-primary","children":${STR}\}\],\["\$","h1"`));
   const family = data.match(new RegExp(String.raw`\["\$","h1",null,\{[^{}]*athlete-header-hero-label-primary","children":${STR}`));
   const nation = data.match(/"venueCountry":"([A-Z]{3})","aria-hidden":"true"/);
+  const birth = data.match(/"children":"Date of birth"[^]{0,400}?"dateTime":"(\d{4}-\d{2}-\d{2})"/);
   const name = family ? [given ? jsonString(given[1]) : "", jsonString(family[1])].join(" ").replace(/\s+/g, " ").trim() : "";
-  return { name: name || null, nation: nation?.[1] ?? null };
+  return { name: name || null, nation: nation?.[1] ?? null, birth: birth?.[1] ?? null };
 }
 
 export type SiteProgression = { discipline: { id: number; code: string; genderCode: string };
@@ -258,14 +259,20 @@ const TOPLIST_NAMES = new Map(TOPLIST_DISCIPLINES.flatMap((d) => Object.values(d
 /** Name einer WA-Disziplin-Kennung: aus den Ergebnissen bekannt oder eine Toplisten-Disziplin */
 export const disciplineById = (id: number): string | undefined => WA_DISCIPLINES[id]?.[0] ?? TOPLIST_NAMES.get(id);
 
-export type AthleteBests = { name: string | null; nation: string | null; pbs: RawPb[]; progression: RawProgression[]; unknown: number[] };
+export type AthleteBests = { name: string | null; nation: string | null; birth: string | null; gender: "men" | "women" | null;
+  pbs: RawPb[]; progression: RawProgression[]; unknown: number[] };
 
 /** Für importer/pbs.ts aufbereitet: Disziplin über die WA-Kennung (Halle hat eigene Kennungen „… Short Track“), unbekannte
  *  Disziplinen (Jugendgeräte u. ä.) fallen weg und werden gemeldet. */
 export function athleteBests(html: string): AthleteBests {
   const data = pageData(html);
-  const out: AthleteBests = { ...athleteHeader(data), pbs: [], progression: [], unknown: [] };
-  for (const p of progressionData(data)) {
+  const progression = progressionData(data);
+  // Geschlecht aus den Disziplinen (die Seite nennt es sonst nicht); gemischte Staffeln zählen nicht
+  const codes = progression.map((p) => p.discipline.genderCode?.toLowerCase());
+  const men = codes.filter((c) => c === "m").length, women = codes.filter((c) => c === "w" || c === "f").length;
+  const gender = men > women ? "men" : women > men ? "women" : null;
+  const out: AthleteBests = { ...athleteHeader(data), gender, pbs: [], progression: [], unknown: [] };
+  for (const p of progression) {
     const discipline = disciplineById(p.discipline.id);
     if (!discipline) { out.unknown.push(p.discipline.id); continue; }
     const rows = p.rows.filter((r) => r.result && r.dateIso);

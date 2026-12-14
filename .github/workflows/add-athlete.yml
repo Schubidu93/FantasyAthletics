@@ -1,6 +1,6 @@
 name: Athlet hinzufügen
 
-# Offene Aufträge aus Admin → Athleten („Athlet hinzufügen“): Athlet bei World Athletics suchen und anlegen,
+# Offene Aufträge aus Admin → Athleten („Athlet hinzufügen“): Athlet über die WA-Profilseite anlegen,
 # Ergebnisse (laufendes Jahr + Vorjahr) und Bestleistungen laden, Pool neu bilden.
 # Gestartet von der Datenbank (request_athlete), zusätzlich per Knopfdruck.
 
@@ -18,8 +18,6 @@ jobs:
     env:
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-      WA_API_URL: ${{ secrets.WA_API_URL }}
-      WA_API_KEY: ${{ secrets.WA_API_KEY }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
