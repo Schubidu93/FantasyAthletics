@@ -29,6 +29,8 @@ for (const c of calls) {
       else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) shape(x, `${path}.${k}`, out);
       else out.push(`${path} = ${JSON.stringify(v)?.slice(0, 60)}`);
     };
+    // vollständige Antwort in Stücken (zum Zusammensetzen als Testdaten)
+    for (let i = 0; i < line.length; i += 8000) console.log(`JSON ${String(i / 8000).padStart(4, "0")} ${line.slice(i, i + 8000)}`);
     const data = JSON.parse(line.slice(2)) as unknown;
     const out: string[] = [];
     shape(data, "", out);
