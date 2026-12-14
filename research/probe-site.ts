@@ -45,6 +45,14 @@ for (const url of PAGES) {
   console.log(`SCRIPTS ${[...html.matchAll(/<script[^>]+src="([^"]+)"/g)].map((m) => m[1]).slice(0, 40).join(" ")}`);
   for (const m of html.matchAll(/(graphql[^"'\s<]{0,80}|da2-[a-z0-9]{26}|https:\/\/[a-z0-9.-]*api[a-z0-9.-]*\.[a-z]+[^"'\s<]{0,60})/gi)) console.log(`HIT ${m[0]}`);
   console.log(`TEXT ${short((await page.innerText("body").catch(() => "")).replace(/\s+/g, " "), 1500)}`);
+  // Reiter/Knöpfe antippen (CLICK="Results|Bests|Progression"), um die nachgeladenen Daten zu sehen
+  for (const label of (process.env.CLICK || "").split("|").filter(Boolean)) {
+    console.log(`--- CLICK ${label}`);
+    await page.getByText(label, { exact: true }).first().click({ timeout: 10_000 }).catch((e) => console.log(`click: ${e.message.split("\n")[0]}`));
+    await page.waitForLoadState("networkidle").catch(() => {});
+    await page.waitForTimeout(3000);
+    console.log(`TEXT ${short((await page.innerText("main").catch(() => "")).replace(/\s+/g, " "), 1500)}`);
+  }
   await page.waitForTimeout(3000);
 }
 await browser.close();
