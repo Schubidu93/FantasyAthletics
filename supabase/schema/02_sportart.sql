@@ -38,7 +38,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   if m >= 15 then return; end if;
   if h = 6 then perform dispatch_workflow('import-athletes.yml'); end if;          -- Athletenpool aus den DE-Toplisten
-  -- Ergebnisse: stündlich neue Ergebnisse (Sammelabruf), nachts neue Athleten, Kader und ein Siebtel des Pools komplett
+  -- Ergebnisse: stündlich Kader-Athleten und die am längsten nicht geprüften, nachts neue Athleten, Kader und ein Siebtel des Pools
   if h between 8 and 23 then perform dispatch_workflow('import-results.yml', '{"modus": "neu"}'); end if;
   if h = 3 then perform dispatch_workflow('import-results.yml', '{"modus": "nacht"}'); end if;
 end $$;

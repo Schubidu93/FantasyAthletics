@@ -171,4 +171,12 @@ describe("Nachträge: Staffeln, Bearbeiten, Land", () => {
     await save({ athlete_ids: ["wa-2"], discipline: "10 Kilometres Road", mark: "29:00", competition: "", competition_id: comp.id, country: "" });
     expect((await db.one("select competition, country from wa_results where athlete_id = 'wa-2'"))).toEqual({ competition: "Staffel-DM", country: "GER" });
   });
+
+  it("erscheint sofort in der Wettkampfliste, auch mit dem Filter „nur mit Athleten aus Kadern“", async () => {
+    await save({ athlete_ids: ["wa-1"], discipline: "10 Kilometres Road", mark: "28:00", competition: "Stadtlauf" });
+    const { competition_id: id } = await db.one("select competition_id from results where athlete_id = 'wa-1'");
+    expect((await db.one("select name from competitions where id = $1", [id])).name).toBe("Stadtlauf");
+    expect((await db.all("select men from competition_disciplines('GER') where competition_id = $1", [id]))[0]?.men).toEqual(["10 Kilometres Road"]);
+    expect((await db.all("select competition_id from athlete_competitions(array['wa-1'])")).map((r) => r.competition_id)).toContain(id);
+  });
 });

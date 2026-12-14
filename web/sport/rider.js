@@ -53,7 +53,7 @@ async function loadRider(slug, league) {
   const rows = await all(() => sb.from('wa_results')
     .select('id,date,competition,discipline,category,race,place,wa_race,wa_place,placing_round,placing_place,mark,wind,not_legal,result_score,remark,wa_competition_id,wa_event_id,source,source_url,country,record,relay,champ_place,champ_category')
     .eq('athlete_id', slug).gte('date', `${FIRST_YEAR}-01-01`).order('date', { ascending: false }).order('id'));
-  const pts = Object.fromEntries((await all(() => sb.from('results').select('wa_result_id,points,perf_points,placing_points,record_points,pb_points')
+  const pts = Object.fromEntries((await all(() => sb.from('results').select('wa_result_id,competition_id,points,perf_points,placing_points,record_points,pb_points')
     .eq('athlete_id', slug).order('id'))).map((r) => [r.wa_result_id, r]));
   // Toplisten: neuestes Jahr zuerst, im Jahr nach Distanz aufsteigend (Freiluft vor Halle)
   const toplists = (await rpc('athlete_toplists', { p_athlete: slug }) || []).sort((a, b) =>
@@ -156,7 +156,9 @@ export function RiderModal() {
     catch (e) { setError(e.message); }
   };
   const toTop = (t) => { if (!L) return; rememberAthlete(slug, r?.name || ''); setSlug(null); location.hash = `#/league/${L}/toplists/${t.year}/${encodeURIComponent(t.discipline)}/${r?.gender || 'men'}`; };
-  const go = (x) => { if (!L || !x.wa_competition_id) return; rememberAthlete(slug, r?.name || ''); setSlug(null); location.hash = `#/league/${L}/races/wa-c${x.wa_competition_id}`; };
+  // Wettkampf des Ergebnisses: WA über die ID, Nachträge über die Wertung (gleiche Kennung wie in der Wettkampfliste)
+  const compOf = (x) => (x.wa_competition_id ? `wa-c${x.wa_competition_id}` : x.pts?.competition_id || null);
+  const go = (x) => { const id = compOf(x); if (!L || !id) return; rememberAthlete(slug, r?.name || ''); setSlug(null); location.hash = `#/league/${L}/races/${encodeURIComponent(id)}`; };
 
   return html`<div class="modal-back" onClick=${() => setSlug(null)}>
     <div class="modal card" role="dialog" aria-modal="true" aria-label="Athlet" onClick=${(e) => e.stopPropagation()}>
@@ -206,7 +208,7 @@ export function RiderModal() {
             <button type="button" class=${`sort-head ${!byPoints ? 'active' : ''}`} onClick=${() => setByPoints(false)}>Datum</button>
             <span>Wettkampf · Lauf · Zeit</span><span class="res-place">Platz</span>
             <button type="button" class=${`sort-head res-pts ${byPoints ? 'active' : ''}`} onClick=${() => setByPoints(true)}>Pkt.</button></div>
-          <div class="res-table">${shown.map((x) => html`<div key=${x.id} class=${`res-row ${L && x.wa_competition_id ? 'clickable' : ''}`} onClick=${() => go(x)}>
+          <div class="res-table">${shown.map((x) => html`<div key=${x.id} class=${`res-row ${L && compOf(x) ? 'clickable' : ''}`} onClick=${() => go(x)}>
             <span class="res-date">${shortDate(x.date)}</span>
             <span class="res-what"><b>${x.relay ? `Staffel ${RELAYS[x.relay]?.label || x.relay}` : discWithKm(x.discipline, x.competition)}${x.race && x.race !== 'F' ? ` · ${raceLabel(x.race)}` : ''} · <span class="nowrap">${x.mark ? markText(x) : '–'}</span></b>
               ${(x.record || isTitle(x) || Number(x.pts?.pb_points) > 0) && html`<span class="res-tags">

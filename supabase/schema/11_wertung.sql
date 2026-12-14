@@ -78,7 +78,9 @@ $$;
 create or replace function athlete_competitions(p_athletes text[]) returns table (competition_id text)
 language sql stable security definer set search_path = public as $$
   select distinct 'wa-c' || w.wa_competition_id from wa_results w
-   where w.athlete_id = any (p_athletes) and w.wa_competition_id is not null;
+   where w.athlete_id = any (p_athletes) and w.wa_competition_id is not null
+  union   -- Nachträge: Kennung wie in der Wertung
+  select distinct r.competition_id from results r where r.athlete_id = any (p_athletes) and r.competition_id !~ '^wa-c';
 $$;
 
 -- Rang einer WA-Kategorie (OW = 1 … F = 10, unbekannt zuletzt)
@@ -433,7 +435,8 @@ begin
    where p + plc2 + rec + pb > 0
   on conflict (athlete_id, competition_id, label) do nothing;
   get diagnostics n = row_count;
-  if p_athletes is null then perform refresh_pool(); end if;   -- Pool-Rang und Gruppe hängen an den Punkten im Bezugsjahr
+  -- Pool-Rang und Gruppe hängen an den Punkten im Bezugsjahr; für einzelne Athleten (Nachtrag) nur die Wettkampfliste auffrischen
+  if p_athletes is null then perform refresh_pool(); else perform refresh_competition_index(); end if;
   return n;
 end $$;
 
