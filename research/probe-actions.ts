@@ -21,6 +21,34 @@ for (const c of calls) {
     headers: { "User-Agent": UA, "Next-Action": id, Accept: "text/x-component", "Content-Type": "text/plain;charset=UTF-8" } });
   const text = await res.text();
   console.log(`\n### ${c.action} ${JSON.stringify(c.args)} → ${res.status} ${res.headers.get("content-type")} ${text.length} Zeichen\n${text.slice(0, Number(process.env.SHOW || 2500))}`);
+  // Aufbau der Antwort (Schlüssel, Listen nur mit erstem Eintrag) und alle Läufe kompakt
+  const line = text.split("\n").find((l) => l.startsWith("1:"));
+  if (line && line.length > 3000) {
+    const shape = (v: unknown, path: string, out: string[]) => {
+      if (Array.isArray(v)) { out.push(`${path}[${v.length}]`); if (v.length) shape(v[0], `${path}[0]`, out); }
+      else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) shape(x, `${path}.${k}`, out);
+      else out.push(`${path} = ${JSON.stringify(v)?.slice(0, 60)}`);
+    };
+    const data = JSON.parse(line.slice(2)) as unknown;
+    const out: string[] = [];
+    shape(data, "", out);
+    console.log(`SHAPE\n${out.filter((l) => !/\.rows\[0\]\.(?!athlete\.id|rank|result|qualified)/.test(l)).slice(0, 150).join("\n")}`);
+    const walk = (v: unknown, ctx: string) => {
+      if (Array.isArray(v)) v.forEach((x) => walk(x, ctx));
+      else if (v && typeof v === "object") {
+        const o = v as Record<string, unknown>;
+        if ("roundLabel" in o && Array.isArray(o.rows)) {
+          console.log(`RACE ${JSON.stringify({ ctx, d: o.disciplineName, r: o.roundLabel, h: o.heatNumber,
+            e: (o.rows as { athlete?: { id?: number; lastName?: string }; rank?: string; result?: string; qualified?: string }[])
+              .map((x) => [x.athlete?.id ?? null, x.athlete?.lastName ?? "", x.rank, x.result, x.qualified]) })}`);
+          return;
+        }
+        const label = typeof o.title === "string" ? o.title : typeof o.label === "string" ? o.label : typeof o.name === "string" ? o.name : "";
+        for (const x of Object.values(o)) walk(x, label ? `${ctx}/${label}` : ctx);
+      }
+    };
+    walk(data, "");
+  }
   await new Promise((r) => setTimeout(r, 1500));
 }
 export {};
