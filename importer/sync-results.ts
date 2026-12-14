@@ -12,7 +12,7 @@
 // Umgebung: SUPABASE_URL, SUPABASE_SERVICE_KEY, MODUS, optional RESULT_YEARS (nur MODUS=voll, z. B. "2026"),
 //           WA_CONCURRENCY, WA_SITE_URL (Tests)
 import { adminClient, chunked, currentYear, rpc, run, selectAll } from "./supabase";
-import { blocksFromDays, championshipPlacing, combinedPlace, isPrelimRace, isSplitFinal, prelimPlacing, racesForCompetition, PRELIM_CATEGORIES,
+import { blocksFromDays, championshipPlacing, combinedPlace, partTitle, isPrelimRace, isSplitFinal, prelimPlacing, racesForCompetition, PRELIM_CATEGORIES,
   type EventBlock, type SiteDayView } from "./placings";
 import { TOPLIST_DAYS, toplistMisses } from "./toplist-signal";
 import { RateLimitError, sleep } from "./wa";
@@ -274,7 +274,11 @@ async function resolveEventPlacings(rows: Row[], years: number[], names: Map<str
   // im Wettkampfnamen („… - German Marathon Ch.“), auf der neuen Website nennt das Ergebnis nur die Kategorie der Meisterschaft (B).
   const champRows = rows.filter((r) => r.wa_competition_id && r.wa_event_id &&
     (/ - .*(\bCh\.|Championships?)/i.test(String(r.competition)) || (r.category === "B" && !CHAMPIONSHIP.test(String(r.competition)))));
-  if (!split.length && !prelims.length && !champRows.length) return { summary: "keine Detailergebnisse nötig", champs };
+  // Cross und Straßenlauf mit krummer Distanz: die Strecke steht nur in der Überschrift des Wettkampfteils („XC 7.5km“,
+  // „Non-standard distance 4.737 Mile“) → wie früher an den Wettkampfnamen hängen (cross_km/road_km lesen sie dort)
+  const cross = rows.filter((r) => /^(Cross Country|Road Race)$/i.test(String(r.discipline)) &&
+    !/ - (XC |Non-standard distance)/i.test(String(r.competition)) && r.wa_competition_id && r.wa_event_id && fresh(r));
+  if (!split.length && !prelims.length && !champRows.length && !cross.length) return { summary: "keine Detailergebnisse nötig", champs };
 
   const key = resultKey;
   type Known = { athlete_id: string; date: string; discipline: string; wa_race: string; competition: string; not_legal: boolean;
@@ -315,6 +319,15 @@ async function resolveEventPlacings(rows: Row[], years: number[], names: Map<str
     return categories.get(c)!;
   };
   const racesFor = async (r: Row) => racesForCompetition(await blocksFor(r), String(r.competition));
+
+  let crossCount = 0;
+  for (const r of cross) {
+    const title = partTitle(await blocksFor(r), who(r));
+    if (title && /^XC\s*[\d.,]+\s*km$|^Non-standard distance/i.test(title)) {
+      r.competition = `${r.competition} - ${title}`;
+      crossCount++;
+    }
+  }
 
   let champCount = 0;
   for (const r of champRows) {
@@ -370,5 +383,6 @@ async function resolveEventPlacings(rows: Row[], years: number[], names: Map<str
     }
   }
   return { summary: `geteilte Finals: ${stats.finals} kombiniert, ${stats.finalsOpen} offen; ` +
-    `Vorrunden: ${stats.prelims} gewertet, ${stats.prelimsOpen} ohne Wertung; Meisterschaften im offenen Rennen: ${champCount}`, champs };
+    `Vorrunden: ${stats.prelims} gewertet, ${stats.prelimsOpen} ohne Wertung; Meisterschaften im offenen Rennen: ${champCount}; ` +
+    `Cross-Strecken: ${crossCount} von ${cross.length}`, champs };
 }

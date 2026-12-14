@@ -201,6 +201,14 @@ export function racesForCompetition(blocks: EventBlock[], competition: string): 
   return own ? own.races : mainRaces(blocks);
 }
 
+/** Titel des Wettkampfteils, in dem der Athlet läuft (z. B. „XC 7.5km“ bei Crossläufen mit mehreren Strecken); Meisterschaften
+ *  und die Hauptwertung zählen nicht */
+export function partTitle(blocks: EventBlock[], athlete: Athlete): string | null {
+  const own = blocks.filter((b) => b.title && !/\bCh\.|Championships?/i.test(b.title))
+    .find((b) => findEntry(b.races.flatMap((r) => r.entries), athlete));
+  return own?.title ?? null;
+}
+
 /**
  * Eingebettete Meisterschaft: Platz des Athleten im Finale eines Blocks mit eigenem Titel (über alle Finalläufe des Blocks),
  * wenn es daneben die Hauptwertung gibt. Die Kategorie der Hauptwertung muss der Aufrufer ergänzen (WA nennt beim

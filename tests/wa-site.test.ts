@@ -134,8 +134,8 @@ describe("Bestleistungen (Profil → Progression)", () => {
   const gina = fx(14450088);
 
   it("liest Name und Land aus dem Kopf der Profilseite", () => {
-    expect(athleteHeader(pageData(progressionPage(gina.header, gina.data)))).toEqual({ name: "Gina LÜCKENKEMPER", nation: "GER" });
-    expect(athleteHeader("")).toEqual({ name: null, nation: null });
+    expect(athleteHeader(pageData(progressionPage(gina.header, gina.data)))).toEqual({ name: "Gina LÜCKENKEMPER", nation: "GER", birth: "1996-11-21" });
+    expect(athleteHeader("")).toEqual({ name: null, nation: null, birth: null });
   });
 
   it("Bestleistungen und beste Leistung vor 2025 mit echten Daten (Sprinterin mit Halle, Zehnkämpfer mit Jugendgeräten)", () => {
@@ -153,6 +153,7 @@ describe("Bestleistungen (Profil → Progression)", () => {
 
     const d = fx(14854181);
     const dec = athleteBests(progressionPage(gina.header, d.data));
+    expect([g.gender, dec.gender]).toEqual(["women", "men"]);   // aus den Disziplinen
     const decPbs = Object.fromEntries(currentPbs("wa-14854181", dec.pbs, known).map((p) => [p.discipline, p.mark]));
     expect(decPbs["Decathlon"]).toBeTruthy();
     expect(decPbs["High Jump"]).toBe("2.00");       // mehr ist besser
