@@ -74,11 +74,19 @@ beforeAll(async () => {
   await new Promise<void>((r) => waServer.listen(0, r));
   waUrl = `http://localhost:${(waServer.address() as { port: number }).port}`;
   api = spawn(process.execPath, ["--import", "tsx", "tests/ui/mock-api.ts"], { env: { ...process.env, DATABASE_URL: urlFor((db as unknown as { database: string }).database), PORT: String(PORT) }, stdio: "pipe" });
-  await new Promise<void>((resolve) => api.stdout!.on("data", (d) => String(d).includes("Mock-API") && resolve()));
-});
+  // bereit, sobald die Mock-API meldet; bricht sie vorher ab, sofort mit ihrer Fehlermeldung scheitern (statt Zeitüberschreitung)
+  let err = "";
+  api.stderr!.on("data", (d) => { err += String(d); });
+  await new Promise<void>((resolve, reject) => {
+    api.stdout!.on("data", (d) => String(d).includes("Mock-API") && resolve());
+    api.once("exit", (code) => reject(new Error(`Mock-API beendet (${code}): ${err.slice(-2000)}`)));
+  });
+}, 180_000);
 afterAll(async () => {
-  api.kill();
-  await new Promise((r) => api.once("exit", r));
+  if (api.exitCode === null && api.signalCode === null) {
+    api.kill();
+    await new Promise((r) => api.once("exit", r));
+  }
   waServer.close();
   await db.end();
 });

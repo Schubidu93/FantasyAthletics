@@ -55,14 +55,14 @@ Der Zeitplaner läuft in der Datenbank (pg_cron, alle 15 Minuten, `scheduler_tic
 | Workflow | Wann | Was |
 |---|---|---|
 | Athletenpool laden (World Athletics) | täglich 6 Uhr | DE-Toplisten → Athleten, Disziplingruppe, Pool-Rang |
-| Ergebnisse laden (World Athletics) | stündlich 8–23 Uhr („neu“), 3 Uhr („nacht“) | „neu“: ein Sammelabruf (Ergebnisse der letzten ~30 Tage aller Athleten, Blöcke zu 100) zeigt, wer Neues hat – nur diese Athleten werden einzeln mit WA-Punkten geladen (Stand in `athlete_feed`). „nacht“: neue Pool-Athleten komplett (Jahr + Vorjahr), dazu alle Kader-Athleten und ein Siebtel der übrigen zur Kontrolle (`athlete_sync`). Von Hand „voll“: alle komplett. Danach Punkte, Saisonwertung, Stichtage |
+| Ergebnisse laden (World Athletics) | stündlich 8–23 Uhr („neu“), 3 Uhr („nacht“) | Ergebnisse von den WA-Profilseiten der Athleten (laufende Saison, mit WA-Punkten). „neu“: alle Kader-Athleten und die 30 am längsten nicht geprüften übrigen. „nacht“: neue Pool-Athleten, alle Kader-Athleten und ein Siebtel der übrigen (`athlete_sync`). Von Hand „voll“: alle. Dazu Detailergebnisse (geteilte Finals, Vorrunden, Meisterschaften) für neue Ergebnisse. Danach Punkte, Saisonwertung, Stichtage |
 | Benachrichtigungen senden | nach jedem Ergebnisabruf und bei neuen Nachrichten | Web-Push (Waiver, Draft, „Du bist dran“, neue Punkte …) |
 | Feedback senden | direkt nach dem Absenden in der App | E-Mail mit Text und Bildern an den Betreiber |
 | App veröffentlichen | bei Änderungen an `web/` auf `main` | App auf GitHub Pages |
 | Datenbank einrichten | bei Änderungen an `supabase/*.sql` auf `main` | Schema und Referenzdaten einspielen |
 | Tests | bei jedem Push | TypeScript, App-Syntax, Datenbank- und Parser-Tests |
 | Datenstand prüfen / Datenbank abfragen | per Knopfdruck | Diagnose (nur lesend) |
-| WA-Regeln und Beispieldaten laden | per Knopfdruck | z. B. wenn World Athletics neue Ranking-Regeln veröffentlicht |
+| WA erkunden (Erkundungs-Skripte) | per Knopfdruck | z. B. `research/probe-rules.ts`, wenn World Athletics neue Ranking-Regeln veröffentlicht |
 
 ## Secrets (GitHub → Settings → Secrets and variables → Actions)
 

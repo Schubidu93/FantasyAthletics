@@ -42,12 +42,6 @@ begin
     update point_pushes set highlight = _point_highlight(athlete_id, competition_id, label);
     insert into schema_changes (name) values ('highlight_seed');
   end if;
-  -- Ergebnisse, die WA im Sammelabruf früher meldete als im Einzelabruf, galten als erledigt (z. B. DM Cross 2026):
-  -- Athleten mit Neuem der letzten 7 Tage beim nächsten stündlichen Abruf einmal neu laden
-  if not exists (select 1 from schema_changes where name = 'feed_recheck_2026_11') then
-    delete from athlete_feed where changed_at > now() - interval '7 days';
-    insert into schema_changes (name) values ('feed_recheck_2026_11');
-  end if;
   -- Push bei jedem neuen Ergebnis (nicht nur zählenden Punkten): bisherige Ergebnisse der Kader als gemeldet eintragen
   if not exists (select 1 from schema_changes where name = 'result_pushes_seed') then
     insert into point_pushes (manager_id, athlete_id, competition_id, label, highlight)

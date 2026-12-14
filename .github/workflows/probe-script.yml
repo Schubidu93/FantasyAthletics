@@ -1,12 +1,12 @@
 name: WA erkunden (Erkundungs-Skripte)
 
-# Erkundungen bei World Athletics (z. B. Bestleistungen, Meisterschaften in offenen Rennen). Ergebnis in research/out/.
+# Erkundungs-Skripte research/probe-*.ts (z. B. probe-rules.ts: WA-Ranking-Regeln sichern). Ergebnis in research/out/.
 on:
   workflow_dispatch:
     inputs:
       script:
         description: "Erkundungs-Skript (research/…)"
-        default: research/probe-pb.ts
+        default: research/probe-rules.ts
 
 permissions:
   contents: write
@@ -24,7 +24,7 @@ jobs:
       - run: npm ci
       - name: Skript ausführen
         env:
-          SCRIPT: ${{ inputs.script || 'research/probe-pb.ts' }}
+          SCRIPT: ${{ inputs.script || 'research/probe-rules.ts' }}
         run: |
           case "$SCRIPT" in research/probe-*.ts) ;; *) echo "::error::Nur research/probe-*.ts erlaubt"; exit 1;; esac
           npx tsx "$SCRIPT"
@@ -34,6 +34,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f research/out
-          git commit -m "WA-Bestleistungen: Erkundung" || exit 0
+          git commit -m "WA-Erkundung: Ergebnisse" || exit 0
           git pull --rebase origin "$GITHUB_REF_NAME"
           git push origin HEAD:"$GITHUB_REF_NAME"

@@ -426,13 +426,8 @@ create table if not exists athlete_sync (
   primary key (athlete_id, year)
 );
 
--- Ergebnisabruf: Stand des WA-Sammelabrufs (neueste Ergebnisse der letzten ~30 Tage) je Athlet.
--- Taucht ein unbekanntes Ergebnis auf (neu, nachgereichte Disziplin, geänderte Zeit), wird der Athlet neu geladen.
-create table if not exists athlete_feed (
-  athlete_id text primary key references athletes (id) on delete cascade,
-  keys       text[] not null default '{}',
-  changed_at timestamptz not null default now()
-);
+-- Stand des Sammelabrufs der alten WA-Schnittstelle (seit dem neuen WA-Auftritt im Dezember 2026 entfallen)
+drop table if exists athlete_feed;
 drop table if exists wa_watch;
 
 -- ---------------------------------------------------------------------
