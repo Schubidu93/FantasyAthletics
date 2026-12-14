@@ -2,7 +2,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { adoptKnown, competitionLabel, countChanges, disciplineName, jsonAfter, pageData, seasonResults, type SiteResult } from "../importer/wa-site";
+import { actionIdsFromScript, actionResult, adoptKnown, competitionLabel, countChanges, disciplineName, jsonAfter, pageData, seasonResults, toplistRows, type SiteResult, type SiteToplist } from "../importer/wa-site";
+import { TOPLIST_DISCIPLINES } from "../importer/disciplines";
+import { WA_DISCIPLINES } from "../importer/wa-disciplines";
 import { athletePage } from "./wa-page";
 
 const fixture = (id: number) => JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", `wa-site-results-${id}.json`), "utf8")).rows as SiteResult[];
@@ -80,5 +82,47 @@ describe("Übergang alte → neue Daten", () => {
     const now = [row({ mark: "19:55" })];
     expect(adoptKnown(now, [row({ competition: "alt" })])).toBe(0);
     expect(countChanges(now, [row({ competition: "alt" })])).toBe(2);
+  });
+});
+
+describe("Toplisten (Server-Aktion getTopListsData)", () => {
+  // Aufbau wie die echte Antwort vom 14.12.2026 (100 m Frauen, GER, 2026)
+  const list = {
+    pagination: { page: 1, pageSize: 100, totalItems: 2, totalPages: 1 },
+    data: {
+      listLimitPerformance: null,
+      results: [
+        { position: 1, race: "F", placement: "1", result: "11.04", resultScore: 1191, ISODate: "2026-06-04T00:00:00", venue: "Rehlingen (GER)", wind: "+1.2", records: [],
+          athlete: { id: 14532021, name: "Rebekka  HAASE", nationalityCode: "GER", ISOBirthDate: "1993-01-02T00:00:00", genderCode: "W" } },
+        { position: 2, race: "F", placement: "2", result: "", resultScore: 0, ISODate: null, venue: "", wind: null, records: [],
+          athlete: { id: null, name: "", nationalityCode: "GER", ISOBirthDate: null, genderCode: "W" } },
+      ],
+    },
+  } as unknown as SiteToplist;
+
+  it("liest Athlet, Leistung, Datum und Punkte und überspringt leere Zeilen", () => {
+    expect(toplistRows(list)).toEqual([{ athleteId: 14532021, name: "Rebekka HAASE", birthDate: "1993-01-02", mark: "11.04", date: "2026-06-04", score: 1191 }]);
+    expect(toplistRows(null as unknown as SiteToplist)).toEqual([]);
+  });
+
+  it("liest die Antwort einer Server-Aktion und meldet Fehler", () => {
+    expect(actionResult<{ a: number }>('0:{"a":"$@1","b":"x"}\n1:{"a":5}\n')).toEqual({ a: 5 });
+    expect(() => actionResult('0:{}\n1:E{"digest":"123"}')).toThrow(/Fehler der WA-Website/);
+    expect(() => actionResult("<html>")).toThrow(/unerwartete Antwort/);
+  });
+
+  it("findet die Kennungen der Server-Aktionen im JavaScript der Seite", () => {
+    const js = 'x=(0,n.createServerReference)("7f0a1b2c3d4e5f60718293a4b5c6d7e8f9012345",n.callServer,void 0,n.findSourceMapURL,"getTopListsData");'
+      + 'y=(0,n.createServerReference)("40aa11bb22cc33dd44ee55ff6677889900aabbcc",n.callServer,void 0,n.findSourceMapURL,"fetchResultsData")';
+    expect(actionIdsFromScript(js)).toEqual([["getTopListsData", "7f0a1b2c3d4e5f60718293a4b5c6d7e8f9012345"], ["fetchResultsData", "40aa11bb22cc33dd44ee55ff6677889900aabbcc"]]);
+  });
+
+  it("Disziplin-Kennungen der Toplisten passen zu Name und Geschlecht der Ergebnis-Disziplinen", () => {
+    const wrong: string[] = [];
+    for (const d of TOPLIST_DISCIPLINES) for (const [g, id] of Object.entries(d.ids)) {
+      const known = WA_DISCIPLINES[id!];
+      if (known && (known[0] !== d.name || known[1] !== g)) wrong.push(`${d.name} ${g} ${id}: ${known.join(" ")}`);
+    }
+    expect(wrong).toEqual([]);
   });
 });

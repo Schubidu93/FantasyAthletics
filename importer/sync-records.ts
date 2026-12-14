@@ -4,18 +4,19 @@
 import { gendersOf, TOPLIST_DISCIPLINES } from "./disciplines";
 import { recordMarks } from "./records";
 import { adminClient, rpc } from "./supabase";
-import { fetchAllTime, sleep, type Region } from "./wa";
+import { sleep } from "./wa";
+import { fetchAllTime, type Region } from "./wa-site";
 
 const db = adminClient();
 const SINCE = "2025-01-01";
-const WIDE: [string, Region][] = [["ER", { regionType: "area", region: "europe" }], ["WR", { regionType: "world" }]];
+const WIDE: [string, Region][] = [["ER", { scope: "area", code: "EUR" }], ["WR", { scope: "world" }]];
 
 // eigener Ablauf ohne sync_status: ein Fehler hier soll in der App nicht als Ergebnis-Fehler erscheinen
 const main = async () => {
   const { data: nations, error } = await db.from("pool_nations").select("wa_code").order("sort");
   if (error) throw error;
   const REGIONS: [string, Region][] = [...(nations as { wa_code: string }[]).map((n): [string, Region] =>
-    ["DR", { regionType: "countries", region: n.wa_code }]), ...WIDE];
+    ["DR", { scope: "federation", code: n.wa_code.toUpperCase() }]), ...WIDE];
   const found: { athlete_id: string; discipline: string; date: string; mark: string; record: string }[] = [];
   const failures: string[] = [];
   let lists = 0;
@@ -23,7 +24,7 @@ const main = async () => {
     for (const gender of gendersOf(d)) {
       for (const [rec, region] of REGIONS) {
         try {
-          const rows = await fetchAllTime(d.path, gender, region, SINCE);
+          const rows = await fetchAllTime(d.ids[gender]!, region, SINCE);
           lists++;
           // leere Liste = vermutlich falscher Aufruf (z. B. Region) – sichtbar machen statt still nichts zu finden
           if (!rows.length) failures.push(`${rec} ${d.name} ${gender}: leere Liste`);

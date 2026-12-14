@@ -1,5 +1,4 @@
-import * as cheerio from "cheerio";
-
+// Alte GraphQL-Schnittstelle (bis 14.12.2026) – nur noch für Teile, die nicht auf die neue Website (wa-site.ts) umgestellt sind
 const WA_BASE = "https://worldathletics.org";
 const USER_AGENT = "Mozilla/5.0 (compatible; FantasyAthletics/2.0)";
 
@@ -34,30 +33,6 @@ export type WaResult = {
 
 export const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function toplistUrl(path: string, gender: Gender, year: number, country: string, page: number) {
-  const g = gender === "M" ? "men" : "women";
-  const params = new URLSearchParams({
-    regionType: "countries",
-    region: country,
-    page: String(page),
-    bestResultsOnly: "true",
-    maxResultsByCountry: "all",
-    ageCategory: "senior",
-  });
-  return `${WA_BASE}/records/toplists/${path}/all/${g}/senior/${year}?${params}`;
-}
-
-/** All-time-Topliste mit allen Leistungen (nicht nur der besten je Athlet) – für die Rekord-Erkennung. */
-export type Region = { regionType: "countries" | "area" | "world"; region?: string };
-export function allTimeUrl(path: string, gender: Gender, region: Region, page: number) {
-  const g = gender === "M" ? "men" : "women";
-  const params = new URLSearchParams({
-    regionType: region.regionType, ...(region.region ? { region: region.region } : {}),
-    page: String(page), bestResultsOnly: "false", maxResultsByCountry: "all", ageCategory: "senior",
-  });
-  return `${WA_BASE}/records/all-time-toplists/${path}/all/${g}/senior?${params}`;
-}
-
 const MONTHS: Record<string, string> = {
   JAN: "01", FEB: "02", MAR: "03", APR: "04", MAY: "05", JUN: "06",
   JUL: "07", AUG: "08", SEP: "09", OCT: "10", NOV: "11", DEC: "12",
@@ -82,35 +57,6 @@ export function parseWaDate(s: string): string | null {
 export function parsePlace(s: string | null | undefined): number | null {
   const m = String(s ?? "").match(/^\s*(\d+)\.?\s*$/);
   return m ? Number(m[1]) : null;
-}
-
-export function athleteIdFromHref(href: string): number | null {
-  const m = href.match(/(\d{5,})\/?(?:[?#].*)?$/) ?? href.match(/athlete=(\d+)/);
-  return m ? Number(m[1]) : null;
-}
-
-export function parseToplist(html: string): ToplistRow[] {
-  const $ = cheerio.load(html);
-  const rows: ToplistRow[] = [];
-  $("tr").each((_, tr) => {
-    const row = $(tr);
-    const link = row.find('td[data-th="Competitor"] a').first();
-    if (!link.length) return;
-    const athleteId = athleteIdFromHref(link.attr("href") ?? "");
-    const score = Number(row.find('td[data-th="ResultScore"]').text().trim());
-    if (!athleteId || !Number.isFinite(score)) return;
-    const dob = parseWaDate(row.find('td[data-th="DOB"]').text());
-    const date = parseWaDate(row.find('td[data-th="Date"]').text());
-    rows.push({
-      ...(date ? { date } : {}),
-      athleteId,
-      name: link.text().replace(/\s+/g, " ").trim(),
-      birthDate: dob,
-      mark: row.find('td[data-th="Mark"]').text().trim(),
-      score,
-    });
-  });
-  return rows;
 }
 
 /** Fehlermeldung mit Grund: „fetch failed“ allein sagt nicht, ob Zeitüberschreitung, Verbindungsabbruch oder Sperre */
@@ -147,32 +93,6 @@ async function fetchText(url: string, tries = 3): Promise<string> {
       await sleep(1000 * 2 ** attempt);
     }
   }
-}
-
-/** Lädt alle Seiten einer Topliste, bis die Punktzahl unter `minScore` fällt. */
-export async function fetchToplist(
-  path: string, gender: Gender, year: number, country: string, minScore: number, maxPages = 20,
-): Promise<ToplistRow[]> {
-  const all: ToplistRow[] = [];
-  for (let page = 1; page <= maxPages; page++) {
-    const rows = parseToplist(await fetchText(toplistUrl(path, gender, year, country, page)));
-    all.push(...rows.filter((r) => r.score >= minScore));
-    if (rows.length === 0 || rows.some((r) => r.score < minScore)) break;
-    await sleep(500);
-  }
-  return all;
-}
-
-/** Alle Leistungen der All-time-Liste bis zur ersten Leistung vor `since` (danach kann nichts mehr Rekord sein). */
-export async function fetchAllTime(path: string, gender: Gender, region: Region, since: string, maxPages = 6): Promise<ToplistRow[]> {
-  const all: ToplistRow[] = [];
-  for (let page = 1; page <= maxPages; page++) {
-    const rows = parseToplist(await fetchText(allTimeUrl(path, gender, region, page)));
-    all.push(...rows);
-    if (rows.length === 0 || rows.some((r) => r.date && r.date < since)) break;
-    await sleep(800);
-  }
-  return all;
 }
 
 // ---------------------------------------------------------------------------

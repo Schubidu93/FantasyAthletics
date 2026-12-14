@@ -2,7 +2,8 @@
 // Pool-Schwelle des Landes in athletes/toplist_entries und berechnet danach Pool-Rang und Disziplingruppe (refresh_pool).
 import { gendersOf, TOPLIST_DISCIPLINES } from "./disciplines";
 import { adminClient, chunked, currentYear, rpc, run, selectAll } from "./supabase";
-import { fetchToplist, sleep } from "./wa";
+import { sleep } from "./wa";
+import { fetchToplist } from "./wa-site";
 
 const db = adminClient();
 
@@ -25,7 +26,7 @@ await run(db, async () => {
     for (const d of TOPLIST_DISCIPLINES) {
       for (const gender of gendersOf(d)) {
         try {
-          const rows = await fetchToplist(d.path, gender, y, n.wa_code, minScore);
+          const rows = await fetchToplist(d.ids[gender]!, y, n.wa_code, minScore);
           for (const r of rows) {
             const slug = `wa-${r.athleteId}`;
             athletes.set(slug, {
