@@ -73,7 +73,7 @@ Der Zeitplaner läuft in der Datenbank (pg_cron, alle 15 Minuten, `scheduler_tic
 | `SUPABASE_DB_URL` | Schema einspielen, Diagnose |
 | `GH_DISPATCH_TOKEN` | Zeitplaner darf Workflows starten (wird in den Supabase-Vault übernommen) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `FEEDBACK_TO` | Feedback per E-Mail (optional) |
-| `WA_API_URL`, `WA_API_KEY` | optional – sonst liest der Importer die Werte selbst von worldathletics.org |
+| `WA_API_URL`, `WA_API_KEY` | optional, nur noch für Teile auf der alten WA-Schnittstelle (wird abgelöst) |
 
 ## Einrichtung (einmalig)
 

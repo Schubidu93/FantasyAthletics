@@ -224,7 +224,7 @@ export function Rules({ c }) {
       <summary><h3>Daten</h3></summary>
       <p class="muted small">Alles von World Athletics (${nt.adj} Toplisten und Ergebnislisten), Ergebnisse ab 2025.</p>
       <table class="tbl rule-tbl"><tbody>
-        ${row('Ergebnisse', 'stündlich 8–23 Uhr, sobald World Athletics sie veröffentlicht (kleine Wettkämpfe manchmal Tage später).')}
+        ${row('Ergebnisse', 'für Athleten in einem Kader stündlich 8–23 Uhr, für alle übrigen spätestens nach wenigen Tagen (kleine Wettkämpfe veröffentlicht World Athletics manchmal erst Tage später).')}
         ${row('Kontrolle', 'nachts alle Kader-Athleten komplett, die übrigen wöchentlich – Korrekturen werden übernommen.')}
         ${row('Athletenpool', 'täglich 6 Uhr, danach Bestleistungen und Rekorde.')}
         ${row('Kalender', `täglich 6 Uhr: weltweit ab Gold Label, Europa ab A, ${nt.inName} ab E.`)}

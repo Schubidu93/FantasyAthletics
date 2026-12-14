@@ -1,41 +1,30 @@
-// Ergebnisse von World Athletics – so wenige Abfragen wie möglich:
+// Ergebnisse von World Athletics (Profilseiten der neuen WA-Website, siehe wa-site.ts) – so wenige Abrufe wie möglich:
 //
-// MODUS=neu   (stündlich 8–23 Uhr): ein Sammelabruf liefert die Ergebnisse der letzten ~30 Tage für alle
-//             Athleten (Blöcke zu 100, ohne WA-Punkte). Nur Athleten mit einem bisher unbekannten Ergebnis
-//             (neu, nachgereichte Disziplin, geänderte Zeit) werden einzeln mit WA-Punkten neu geladen.
-// MODUS=nacht (3 Uhr): Athleten ohne vollständigen Abruf (neu im Pool) für aktuelles Jahr und Vorjahr,
-//             außerdem alle Kader-Athleten und ein Siebtel der übrigen komplett (fängt Korrekturen ab).
+// MODUS=neu   (stündlich 8–23 Uhr): alle Kader-Athleten (ihre Punkte zählen), dazu die HOURLY am längsten nicht
+//             geprüften übrigen Athleten und Athleten mit neuer Leistung in der Topliste, aber fehlendem Ergebnis.
+// MODUS=nacht (3 Uhr): neue Athleten, alle Kader-Athleten und ein Siebtel der übrigen (fängt Korrekturen ab).
 // MODUS=voll  (von Hand): alle Athleten für RESULT_YEARS komplett.
+// Die Profilseite zeigt nur die aktuelle Saison des Athleten; ältere Jahre bleiben, wie sie sind.
 //
 // Danach: geteilte Finals und Vorrunden auflösen, Wettkämpfe speichern, Punkte (rebuild_results),
 // Saisonwertungen und fällige Stichtage (run_maintenance).
 //
-// Umgebung: SUPABASE_URL, SUPABASE_SERVICE_KEY, MODUS, optional WA_API_URL/WA_API_KEY,
-//           RESULT_YEARS (nur MODUS=voll, z. B. "2026,2025"), WA_CONCURRENCY
+// Umgebung: SUPABASE_URL, SUPABASE_SERVICE_KEY, MODUS, optional RESULT_YEARS (nur MODUS=voll, z. B. "2026"),
+//           WA_CONCURRENCY, WA_SITE_URL (Tests)
 import { adminClient, chunked, currentYear, rpc, run, selectAll } from "./supabase";
-import { championshipPlacing, combinedPlace, fetchEventBlocks, isPrelimRace, isSplitFinal, prelimPlacing, racesForCompetition, PRELIM_CATEGORIES, type EventBlock } from "./placings";
+import { championshipPlacing, combinedPlace, isPrelimRace, isSplitFinal, prelimPlacing, racesForCompetition, PRELIM_CATEGORIES, type EventBlock } from "./placings";
 import { TOPLIST_DAYS, toplistMisses } from "./toplist-signal";
-import { ApiAuthError, RateLimitError, discoverApiConfig, fetchAthleteResults, fetchRecentResults, FEED_LIMIT, sleep, type ApiConfig, type FeedResult } from "./wa";
+import { RateLimitError, sleep } from "./wa";
+import { adoptKnown, countChanges, fetchAthleteResults } from "./wa-site";
 
 const CONCURRENCY = Number(process.env.WA_CONCURRENCY ?? 2);
 const MODE = (process.env.MODUS || "neu") as "neu" | "nacht" | "voll";
-const FEED_BLOCK = 100;
+/** stündlich zusätzlich geprüfte Athleten (16 Läufe am Tag: jeder Athlet etwa alle drei bis vier Tage, zusammen mit der Nacht) */
+const HOURLY = Number(process.env.WA_HOURLY ?? 30);
 const db = adminClient();
 type Row = Record<string, unknown>;
 type Athlete = { slug: string; id: number; name: string };
 type Job = { slug: string; id: number; year: number };
-
-/** Schlüssel eines Ergebnisses im Sammelabruf – ändert sich etwas daran, wird der Athlet neu geladen. */
-export const feedKey = (r: FeedResult) => [r.date, r.competition, r.discipline, r.race, r.mark, r.place].join("|");
-/** WA meldet neue Ergebnisse im Sammelabruf oft früher als im Einzelabruf. Ein Ergebnis des Sammelabrufs gilt erst als
- *  erledigt, wenn der Einzelabruf es liefert (gleiches Datum und gleiche Leistung) – sonst wird der Athlet in der nächsten
- *  Stunde erneut geladen. Nach FEED_PATIENCE Tagen wird nicht mehr gewartet (die nächtliche Kontrolle holt es nach). */
-const FEED_PATIENCE = 3;
-const markDigits = (m: unknown) => String(m ?? "").replace(/[^0-9:.,]/g, "").replace(",", ".");
-export function feedCovered(f: FeedResult, loaded: Row[], today: string): boolean {
-  if (!f.date || f.date < new Date(Date.parse(today) - FEED_PATIENCE * 864e5).toISOString().slice(0, 10)) return true;
-  return loaded.some((r) => r.date === f.date && markDigits(r.mark) === markDigits(f.mark));
-}
 
 await run(db, async () => {
   const started = new Date().toISOString();
@@ -56,82 +45,37 @@ await run(db, async () => {
   if (!athletes.length) return "Keine Athleten im Pool – zuerst den Athletenpool laden";
   const names = new Map(athletes.map((a) => [a.slug, a.name]));
 
-  let api: ApiConfig = process.env.WA_API_URL && process.env.WA_API_KEY
-    ? { url: process.env.WA_API_URL, key: process.env.WA_API_KEY }
-    : await discoverApiConfig();
-  let rediscovered = false;
-  /** Bei abgelehntem API-Key einmal neu von der Website lesen und wiederholen. */
-  async function withApi<T>(fn: (api: ApiConfig) => Promise<T>): Promise<T> {
-    try {
-      return await fn(api);
-    } catch (e) {
-      if (!(e instanceof ApiAuthError) || rediscovered) throw e;
-      rediscovered = true;
-      console.warn("API-Key abgelehnt, lese neue Konfiguration von worldathletics.org");
-      api = await discoverApiConfig();
-      return fn(api);
-    }
-  }
-
   // ---- Was muss geladen werden? -------------------------------------------------------------
   const jobs: Job[] = [];
   const add = (a: Athlete, year: number) => {
     if (!jobs.some((j) => j.slug === a.slug && j.year === year)) jobs.push({ slug: a.slug, id: a.id, year });
   };
-  const feedUpdates: { athlete_id: string; keys: string[]; changed_at: string; rows: FeedResult[] }[] = [];
   let summary = "";
+  const synced = MODE === "voll" ? [] : await selectAll<{ athlete_id: string; year: number; checked_at: string }>((a, b) =>
+    db.from("athlete_sync").select("athlete_id, year, checked_at").in("year", [Y, Y - 1]).order("athlete_id").range(a, b));
+  const at = new Map(synced.map((s) => [`${s.athlete_id}|${s.year}`, s.checked_at]));
+  const inRoster = new Set(rostered.map((r) => r.athlete_id));
+  const squad = athletes.filter((a) => inRoster.has(a.slug));
+  /** übrige Athleten, am längsten nicht geprüfte zuerst */
+  const oldest = (n: number) => athletes.filter((a) => !inRoster.has(a.slug) && at.has(`${a.slug}|${Y}`))
+    .sort((a, b) => String(at.get(`${a.slug}|${Y}`)).localeCompare(String(at.get(`${b.slug}|${Y}`)))).slice(0, n);
 
   if (MODE === "voll") {
     const years = (process.env.RESULT_YEARS || String(Y)).split(",").map((y) => Number(y.trim())).filter(Boolean);
     for (const a of athletes) for (const y of years) add(a, y);
     summary = `voll (${years.join(", ")})`;
   } else if (MODE === "nacht") {
-    const synced = await selectAll<{ athlete_id: string; year: number; checked_at: string }>((a, b) =>
-      db.from("athlete_sync").select("athlete_id, year, checked_at").in("year", [Y, Y - 1]).order("athlete_id").range(a, b));
-    const at = new Map(synced.map((s) => [`${s.athlete_id}|${s.year}`, s.checked_at]));
-    // neu im Pool: aktuelles Jahr und Vorjahr einmal komplett
-    const fresh = athletes.filter((a) => !at.has(`${a.slug}|${Y}`) || !at.has(`${a.slug}|${Y - 1}`));
-    for (const a of fresh) {
-      if (!at.has(`${a.slug}|${Y}`)) add(a, Y);
-      if (!at.has(`${a.slug}|${Y - 1}`)) add(a, Y - 1);
-    }
-    // Kader-Athleten jede Nacht (ihre Punkte zählen), dazu ein Siebtel der übrigen, am längsten nicht
-    // geprüften Athleten (= jeder einmal pro Woche); im Januar auch das Vorjahr
+    // neu im Pool: einmal komplett; Kader-Athleten jede Nacht, dazu ein Siebtel der übrigen (im Januar auch das Vorjahr,
+    // solange die Profilseite es noch zeigt)
+    const fresh = athletes.filter((a) => !at.has(`${a.slug}|${Y}`));
     const january = new Date().getMonth() === 0;
-    const inRoster = new Set(rostered.map((r) => r.athlete_id));
-    const squad = athletes.filter((a) => inRoster.has(a.slug) && at.has(`${a.slug}|${Y}`));
-    const rest = athletes.filter((a) => !inRoster.has(a.slug) && at.has(`${a.slug}|${Y}`));
-    const oldest = rest.sort((a, b) => String(at.get(`${a.slug}|${Y}`)).localeCompare(String(at.get(`${b.slug}|${Y}`))))
-      .slice(0, Math.ceil(rest.length / 7));
-    for (const a of [...squad, ...oldest]) { add(a, Y); if (january) add(a, Y - 1); }
-    summary = `nacht: ${fresh.length} neue Athleten, ${squad.length} aus Kadern, ${oldest.length} weitere zur Kontrolle`;
+    const rest = oldest(Math.ceil(athletes.filter((a) => !inRoster.has(a.slug) && at.has(`${a.slug}|${Y}`)).length / 7));
+    for (const a of [...fresh, ...squad, ...rest]) { add(a, Y); if (january) add(a, Y - 1); }
+    summary = `nacht: ${fresh.length} neue Athleten, ${squad.length} aus Kadern, ${rest.length} weitere zur Kontrolle`;
   } else {
-    // Sammelabruf
-    const feed: FeedResult[] = [];
-    for (let i = 0; i < athletes.length; i += FEED_BLOCK) {
-      const block = athletes.slice(i, i + FEED_BLOCK).map((a) => a.id);
-      const rows = await withApi((api) => fetchRecentResults(api, block));
-      if (rows.length >= FEED_LIMIT) console.warn(`Sammelabruf: Grenze von ${FEED_LIMIT} erreicht – Blöcke verkleinern`);
-      feed.push(...rows);
-      await sleep(500 + Math.random() * 500);
-    }
-    const known = new Map((await selectAll<{ athlete_id: string; keys: string[] }>((a, b) =>
-      db.from("athlete_feed").select("athlete_id, keys").order("athlete_id").range(a, b))).map((r) => [r.athlete_id, new Set(r.keys)]));
-    const byId = new Map(athletes.map((a) => [a.id, a]));
-    const grouped = new Map<string, FeedResult[]>();
-    for (const r of feed) {
-      const a = byId.get(r.athleteId);
-      if (a) grouped.set(a.slug, [...(grouped.get(a.slug) ?? []), r]);
-    }
-    for (const [slug, rows] of grouped) {
-      const keys = [...new Set(rows.map(feedKey))].sort();
-      const seen = known.get(slug);
-      if (seen && keys.every((k) => seen.has(k))) continue;          // nichts Neues
-      const a = athletes.find((x) => x.slug === slug)!;
-      for (const y of new Set(rows.map((r) => Number(r.date?.slice(0, 4) || Y)))) add(a, y);
-      feedUpdates.push({ athlete_id: slug, keys, changed_at: started, rows });
-    }
-    summary = `Sammelabruf: ${feed.length} Ergebnisse der letzten Wochen, ${feedUpdates.length} Athleten mit Neuem`;
+    const rest = oldest(HOURLY);
+    for (const a of [...squad, ...rest]) add(a, Y);
+    summary = `stündlich: ${squad.length} aus Kadern, ${rest.length} weitere`;
   }
 
   // Toplisten-Signal (stündlich und nachts): neue Leistung in der Topliste, Ergebnis fehlt → Athlet nachladen
@@ -169,13 +113,15 @@ await run(db, async () => {
   const queue = [...jobs];
   const rows: Row[] = [];
   const loaded: Job[] = [];
+  const unavailable: Job[] = [];
   const failures: string[] = [];
   let throttled = false;
   async function worker() {
     for (let job = queue.shift(); job; job = queue.shift()) {
       try {
-        const results = await withApi((api) => fetchAthleteResults(api, job!.id, job!.year));
-        for (const r of results) {
+        const results = await fetchAthleteResults(job.id, job.year);
+        if (!results) unavailable.push(job);   // Jahr steht nicht (mehr) auf der Profilseite: nichts ändern
+        for (const r of results ?? []) {
           rows.push({
             athlete_id: job.slug, date: r.date, competition: r.competition, venue: r.venue,
             discipline: r.discipline, country: r.country, category: r.category,
@@ -185,9 +131,8 @@ await run(db, async () => {
             wa_competition_id: r.competitionId, wa_event_id: r.eventId, imported_at: new Date().toISOString(), source: "wa",
           });
         }
-        loaded.push(job);
+        if (results) loaded.push(job);
       } catch (e) {
-        if (e instanceof ApiAuthError) throw e;
         if (e instanceof RateLimitError) {
           // WA bremst: sofort aufhören, Geladenes speichern, Rest beim nächsten Lauf
           throttled = true;
@@ -203,10 +148,43 @@ await run(db, async () => {
   if (failures.length > Math.max(5, jobs.length / 4)) throw new Error(`Zu viele Fehler:\n${failures.slice(0, 50).join("\n")}`);
   const years = [...new Set(loaded.map((j) => j.year))];
 
+  // schon bekannte Ergebnisse behalten ihre bisherigen Namen (siehe adoptKnown)
+  const existing: Row[] = [];
+  for (const year of years) {
+    await chunked(loaded.filter((l) => l.year === year).map((l) => l.slug), 100, async (chunk) => {
+      existing.push(...await selectAll<Row>((a, b) => db.from("wa_results")
+        .select("athlete_id, date, wa_event_id, wa_race, mark, not_legal, competition, discipline, venue, wind, result_score, wa_place, category, remark")
+        .in("athlete_id", chunk).eq("source", "wa").gte("date", `${year}-01-01`).lte("date", `${year}-12-31`).order("id").range(a, b)));
+    });
+  }
+  const adopted = adoptKnown(rows, existing);
+
   // Doppelte Schlüssel innerhalb eines Batches würden den Upsert abbrechen.
   const unique = [...new Map(rows.map((r) => [resultKey(r), r])).values()];
+  const saveSync = () => chunked([...loaded, ...unavailable].map((l) => ({ athlete_id: l.slug, year: l.year, checked_at: started })), 500,
+    async (chunk) => {
+      // Stand merken (auch für Jahre, die die Profilseite nicht zeigt: sonst würden sie jede Nacht erneut versucht)
+      const { error } = await db.from("athlete_sync").upsert(chunk, { onConflict: "athlete_id,year" });
+      if (error) throw new Error(`athlete_sync: ${error.message}`);
+    });
+  const status = async () => {
+    if (failures.length || throttled) {
+      await db.from("sync_status").update({ ok: false,
+        message: throttled ? "World Athletics bremst – Rest folgt beim nächsten Abruf" : `${failures.length} Athleten nicht geladen` }).eq("id", 1);
+    }
+  };
+  const problems = (throttled ? `\nWA bremst (429) – Lauf vorzeitig beendet, ${jobs.length - loaded.length} offen` : "") +
+    (failures.length ? `\n${failures.length} Fehler:\n${failures.slice(0, 20).join("\n")}` : "");
+  // nichts Neues (der Normalfall bei den stündlichen Kontrollen): keine Neuberechnung
+  const changes = countChanges(unique, existing);
+  if (!changes) {
+    await saveSync();
+    await rpc(db, "run_maintenance");
+    await status();
+    return `${summary}; ${loaded.length} Athleten/Jahre geprüft (${unavailable.length} ohne Daten für das Jahr) – keine Änderungen${problems}`;
+  }
 
-  const { summary: placings, champs } = years.length ? await resolveEventPlacings(unique, api, years, names) : { summary: "", champs: [] };
+  const { summary: placings, champs } = years.length ? await resolveEventPlacings(unique, years, names) : { summary: "", champs: [] };
 
   await chunked(unique, 500, async (chunk) => {
     const { error } = await db.from("wa_results").upsert(chunk, { onConflict: "athlete_id,date,discipline,wa_race,competition,not_legal" });
@@ -228,28 +206,7 @@ await run(db, async () => {
       if (error) throw new Error(`wa_results löschen: ${error.message}`);
     });
   }
-  // Stand merken: vollständig geladene Athleten/Jahre und (bei Erfolg) den Sammelabruf
-  await chunked(loaded.map((l) => ({ athlete_id: l.slug, year: l.year, checked_at: started })), 500, async (chunk) => {
-    const { error } = await db.from("athlete_sync").upsert(chunk, { onConflict: "athlete_id,year" });
-    if (error) throw new Error(`athlete_sync: ${error.message}`);
-  });
-  const ok = new Set(loaded.map((l) => l.slug));
-  const failed = new Set(jobs.filter((j) => !loaded.includes(j)).map((j) => j.slug));
-  // nur Ergebnisse als bekannt merken, die der Einzelabruf schon liefert (siehe feedCovered)
-  const today = started.slice(0, 10);
-  const byAthlete = new Map<string, Row[]>();
-  for (const r of rows) byAthlete.set(String(r.athlete_id), [...(byAthlete.get(String(r.athlete_id)) ?? []), r]);
-  let pending = 0;
-  const feedDone = feedUpdates.filter((f) => ok.has(f.athlete_id) && !failed.has(f.athlete_id)).map(({ rows: fr, ...f }) => {
-    const covered = fr.filter((x) => feedCovered(x, byAthlete.get(f.athlete_id) ?? [], today));
-    if (covered.length < fr.length) pending++;
-    return { ...f, keys: [...new Set(covered.map(feedKey))].sort() };
-  });
-  if (pending) console.log(`${pending} Athleten: Ergebnis im Sammelabruf, im Einzelabruf noch nicht – nächste Stunde erneut`);
-  await chunked(feedDone, 500, async (chunk) => {
-    const { error } = await db.from("athlete_feed").upsert(chunk, { onConflict: "athlete_id" });
-    if (error) throw new Error(`athlete_feed: ${error.message}`);
-  });
+  await saveSync();
 
   // Wettkämpfe (Name und Kategorie bei mehreren Teilen setzt danach refresh_competition_index: der höchste Teil)
   const competitions = new Map<string, Row>();
@@ -280,14 +237,10 @@ await run(db, async () => {
   // damit die Reihenfolge im Pool zu den angezeigten Punkten passt
   await rpc(db, "refresh_pool", {});
   await rpc(db, "run_maintenance");
-  if (failures.length || throttled) {
-    await db.from("sync_status").update({ ok: false,
-      message: throttled ? "World Athletics bremst – Rest folgt beim nächsten Abruf" : `${failures.length} Athleten nicht geladen` }).eq("id", 1);
-  }
+  await status();
 
-  return `${summary}; geladen: ${loaded.length} Athleten/Jahre, ${unique.length} Ergebnisse, ${scored} mit Punkten; ${placings}` +
-    (throttled ? `\nWA bremst (429) – Lauf vorzeitig beendet, ${jobs.length - loaded.length} offen` : "") +
-    (failures.length ? `\n${failures.length} Fehler:\n${failures.slice(0, 20).join("\n")}` : "");
+  return `${summary}; geladen: ${loaded.length} Athleten/Jahre (${unavailable.length} ohne Daten für das Jahr), ` +
+    `${unique.length} Ergebnisse (${adopted} schon bekannt, ${changes} Änderungen), ${scored} mit Punkten; ${placings}${problems}`;
 });
 
 /** Schlüssel eines WA-Ergebnisses (wie der eindeutige Schlüssel von wa_results): Rückenwind-Leistung und gültige Leistung
@@ -296,13 +249,19 @@ function resultKey(r: { athlete_id?: unknown; date?: unknown; discipline?: unkno
   return [r.athlete_id, r.date, r.discipline, r.wa_race, r.competition, r.not_legal ? "w" : ""].join("|");
 }
 
+/** Detailergebnisse eines Events (alle Läufe) – auf der neuen WA-Website noch nicht angebunden: bis dahin bleiben
+ *  geteilte Finals und Vorrunden offen (Platzierungen aus früheren Abrufen bleiben erhalten) und werden später nachgeholt. */
+async function fetchEventBlocks(_competitionId: number, _eventId: number): Promise<EventBlock[]> {
+  return [];
+}
+
 /**
  * Platzierungen aus den Detailergebnissen des Events:
  * - Finals mit mehreren Läufen (F1, F2, ...) -> kombinierte Platzierung, gewertet als Lauf "F"
  * - letzte Runde vor dem Finale bei OW/DF/GW/GL -> placing_round P9/P10, placing_place (0 = Q/q)
  * Bereits aufgelöste Ergebnisse werden aus der DB übernommen, jedes Event nur einmal geladen.
  */
-async function resolveEventPlacings(rows: Row[], api: ApiConfig, years: number[], names: Map<string, string>) {
+async function resolveEventPlacings(rows: Row[], years: number[], names: Map<string, string>) {
   type Champ = { athlete_id: string; date: string; discipline: string; wa_race: string; competition: string; not_legal: boolean;
                  place: number; category: string | null };
   const champs: Champ[] = [];
@@ -329,7 +288,7 @@ async function resolveEventPlacings(rows: Row[], api: ApiConfig, years: number[]
   const blocksFor = (r: Row) => {
     const ek = `${r.wa_competition_id}:${r.wa_event_id}`;
     if (!events.has(ek)) {
-      events.set(ek, sleep(300).then(() => fetchEventBlocks(api, Number(r.wa_competition_id), Number(r.wa_event_id))).catch((e) => {
+      events.set(ek, sleep(300).then(() => fetchEventBlocks(Number(r.wa_competition_id), Number(r.wa_event_id))).catch((e) => {
         console.warn(`Detailergebnisse ${ek}: ${(e as Error).message}`);
         return [];
       }));
