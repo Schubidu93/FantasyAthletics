@@ -32,7 +32,7 @@ const main = async () => {
   ];
   const byId = new Map<number, Record<string, unknown> & { kinds: string[]; events: unknown; areas?: string[] | null }>();
   const skipped = new Set<string>();
-  const unknown = new Set<string>();
+  const unknown = new Map<string, Set<string>>();   // unbekanntes Kürzel → Wettkämpfe (fürs Protokoll)
   let failures = 0, dropped = 0;
   for (const [label, filter] of queries) {
     try {
@@ -44,7 +44,9 @@ const main = async () => {
         if (!kinds.length) continue;   // z. B. nur Berg-/Traillauf
         const group = c.CompetitionGroups?.[0]?.Name ?? null;
         if (irrelevantChampionship({ name: c.Name, area: c.AreaCode, country, competitionGroup: group }, homes)) { skipped.add(c.Name); continue; }
-        const units = programme(c, unknown);
+        const codes = new Set<string>();
+        const units = programme(c, codes);
+        for (const code of codes) (unknown.get(code) ?? unknown.set(code, new Set()).get(code)!).add(`${c.Name} (${c.ISOStartDate.slice(0, 10)})`);
         const senior = units?.map((u) => ({ gender: u.gender, events: seniorEvents(u.events) })).filter((u) => u.events.length) ?? null;
         if (units && units.length && senior && !senior.length) { dropped++; skipped.add(c.Name); continue; }
         const events = senior?.length ? senior : null;
@@ -72,7 +74,7 @@ const main = async () => {
     if (error) throw new Error(`calendar_events löschen: ${error.message}`);
   }
   return `Kalender: ${rows.length} kommende Wettkämpfe (${from} bis ${to}), ${skipped.size} übersprungen ` +
-    `(${dropped} laut Programm ohne Erwachsene)` + (unknown.size ? `; unbekannte Disziplin-Kürzel: ${[...unknown].join(", ")}` : "") +
+    `(${dropped} laut Programm ohne Erwachsene)` + (unknown.size ? `; unbekannte Disziplin-Kürzel: ${[...unknown].map(([code, comps]) => `${code} (${[...comps].slice(0, 3).join("; ")})`).join(", ")}` : "") +
     (failures ? `, ${failures} Abfragen fehlgeschlagen` : "");
 };
 
