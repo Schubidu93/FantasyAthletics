@@ -69,6 +69,8 @@ describe("Programm aus der neuen WA-Website (Disziplin-Kürzel)", () => {
     expect(["3KSC", "2KSC", "10RR", "5RR", "HMW", "MARW"].map((c) => codeEvent(c)))
       .toEqual(["3000mSC", "2000mSC", "10 km Road", "5 km Road", "Half Marathon Race Walk", "Marathon Race Walk"]);
     expect(["3000mSC", "10 km Road", "Half Marathon Race Walk"].map((e) => eventGroup(e))).toEqual(["Hindernis", "10000", "Gehen"]);
+    // gemischtes Rennen der Straßenlauf-WM (Geschlecht „x“): kein Einzelrennen, nicht unbekannt
+    expect(codeEvent("HMARBC")).toBeNull();
   });
 
   it("baut das Programm je Geschlecht und daraus die Bereiche (echte Daten: Xmas-Cup Dortmund 2026, Cross Venta de Baños)", () => {
