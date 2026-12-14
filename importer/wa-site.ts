@@ -1,7 +1,7 @@
 // Zugriff auf die WA-Website. Seit dem 14.12.2026 ist worldathletics.org eine Next.js-App; die alte GraphQL-Schnittstelle
 // liefert nichts mehr. Die Seiten enthalten ihre Daten als eingebettetes JSON (React-Daten „self.__next_f“) – wir laden
 // sie wie ein Browser: ehrliche Kennung, Pausen zwischen den Abrufen (Aufrufer), keine Umgehung von Bot-Schutz.
-import { errorText, parsePlace, RateLimitError, sleep, type WaResult } from "./wa";
+import { errorText, parsePlace, RateLimitError, sleep, type ToplistRow, type WaResult } from "./wa";
 import { WA_DISCIPLINES } from "./wa-disciplines";
 
 export const SITE = (process.env.WA_SITE_URL || "https://www.worldathletics.org").replace(/\/$/, "");
@@ -47,6 +47,106 @@ export function jsonAfter<T = unknown>(text: string, key: string): T | undefined
     else if ((ch === "}" || ch === "]") && --depth === 0) break;
   }
   return JSON.parse(text.slice(start, j + 1)) as T;
+}
+
+// ---------------------------------------------------------------------------
+// Server-Aktionen: Daten, die die Seite beim Filtern nachlädt (z. B. Toplisten). Die Kennung einer Aktion steht im
+// JavaScript der Seite und ändert sich mit jeder neuen Version der Website – daher bei Bedarf neu lesen.
+// ---------------------------------------------------------------------------
+
+const actionIds = new Map<string, string>();
+
+/** Kennungen aller Server-Aktionen aus den Skripten einer Seite lesen */
+export function actionIdsFromScript(js: string): [string, string][] {
+  return [...js.matchAll(/createServerReference\)\("([0-9a-f]{20,})",[^)]*?"(\w+)"\)/g)].map((m) => [m[2], m[1]]);
+}
+
+async function discoverActions(page: string) {
+  const html = await fetchPage(page);
+  const scripts = [...new Set([...html.matchAll(/<script[^>]+src="([^"]+\.js[^"]*)"/g)].map((m) => new URL(m[1], page).href))];
+  for (const src of scripts) {
+    for (const [name, id] of actionIdsFromScript(await fetchPage(src).catch(() => ""))) actionIds.set(name, id);
+    await sleep(200);
+  }
+}
+
+/** Antwort einer Server-Aktion (React-Format „0:{…}\n1:{…}“): der Wert der Aktion steht in Zeile 1 */
+export function actionResult<T>(text: string): T {
+  const line = text.split("\n").find((l) => l.startsWith("1:"));
+  if (!line) throw new Error(`unerwartete Antwort: ${text.slice(0, 200)}`);
+  if (line.startsWith("1:E")) throw new Error(`Fehler der WA-Website: ${line.slice(3, 200)}`);
+  return JSON.parse(line.slice(2)) as T;
+}
+
+export async function serverAction<T>(name: string, args: unknown[], page: string): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    if (!actionIds.has(name)) await discoverActions(page);
+    const id = actionIds.get(name);
+    if (!id) throw new Error(`Server-Aktion ${name} nicht auf ${page} gefunden (Aufbau der WA-Seite geändert?)`);
+    const res = await fetch(page, { method: "POST", body: JSON.stringify(args), signal: AbortSignal.timeout(60_000),
+      headers: { "User-Agent": SITE_UA, "Next-Action": id, Accept: "text/x-component", "Content-Type": "text/plain;charset=UTF-8" } })
+      .catch((e: Error) => ({ ok: false, status: 0, statusText: errorText(e), text: async () => "" }) as unknown as Response);
+    if (res.status === 429 || (res.status === 503 && attempt >= 2)) throw new RateLimitError(`WA ${res.status}: zu viele Anfragen`);
+    const text = await res.text();
+    if (res.ok && text.includes("\n1:") && !text.includes("\n1:E")) return actionResult<T>(text);
+    // neue Version der Website (Kennung veraltet) oder kurzer Fehler: Kennung neu lesen und wiederholen
+    if (attempt >= 3) throw new Error(`${name}: ${res.status} ${res.statusText} ${text.slice(0, 200)}`);
+    actionIds.delete(name);
+    await sleep(1000 * 2 ** attempt);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Toplisten (Stats → Top lists): Saison je Land und All-time-Listen (für Rekorde)
+// ---------------------------------------------------------------------------
+
+const TOPLIST_PAGE = () => `${SITE}/en/stats/top-lists`;
+const TOPLIST_SIZE = 100;
+/** Gebiet einer Liste: Land (WA-Kürzel wie GER), Kontinent (EUR) oder Welt */
+export type Region = { scope: "federation" | "area" | "world"; code?: string };
+
+export type SiteToplistRow = { result: string; resultScore: number; ISODate: string | null; records?: string[] | null;
+  athlete: { id: number; name: string; ISOBirthDate?: string | null; nationalityCode?: string | null; genderCode?: string | null } };
+export type SiteToplist = { pagination: { page: number; totalPages: number }; data: { results: SiteToplistRow[] } } | null;
+
+export function toplistRows(list: SiteToplist): ToplistRow[] {
+  return (list?.data?.results ?? []).filter((r) => r.athlete?.id && r.result).map((r) => ({
+    athleteId: Number(r.athlete.id), name: r.athlete.name.replace(/\s+/g, " ").trim(), birthDate: r.athlete.ISOBirthDate?.slice(0, 10) || null,
+    mark: r.result, date: r.ISODate?.slice(0, 10) ?? null, score: Number(r.resultScore),
+  }));
+}
+
+function toplistArgs(disciplineId: number, mode: "season" | "allTime", season: string, region: Region, page: number) {
+  return [{ mode, season, disciplineId: String(disciplineId), areaScope: region.scope, regionCode: region.code ?? "", ageCategory: "senior",
+    timing: "automatic", windReading: "regular", bestResultsOnly: mode === "season", limitByCountry: "all", page, pageSize: TOPLIST_SIZE,
+    startDate: "", endDate: "" }];
+}
+
+/** Saison-Topliste eines Landes (beste Leistung je Athlet), alle Seiten bis die Punktzahl unter `minScore` fällt */
+export async function fetchToplist(disciplineId: number, year: number, country: string, minScore: number, maxPages = 20): Promise<ToplistRow[]> {
+  const all: ToplistRow[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const list = await serverAction<SiteToplist>("getTopListsData",
+      toplistArgs(disciplineId, "season", String(year), { scope: "federation", code: country.toUpperCase() }, page), TOPLIST_PAGE());
+    const rows = toplistRows(list);
+    all.push(...rows.filter((r) => r.score >= minScore));
+    if (!rows.length || rows.some((r) => r.score < minScore) || page >= (list?.pagination.totalPages ?? 0)) break;
+    await sleep(500);
+  }
+  return all;
+}
+
+/** All-time-Liste mit allen Leistungen bis zur ersten Leistung vor `since` (danach kann nichts mehr Rekord sein) */
+export async function fetchAllTime(disciplineId: number, region: Region, since: string, maxPages = 6): Promise<ToplistRow[]> {
+  const all: ToplistRow[] = [];
+  for (let page = 1; page <= maxPages; page++) {
+    const list = await serverAction<SiteToplist>("getTopListsData", toplistArgs(disciplineId, "allTime", "", region, page), TOPLIST_PAGE());
+    const rows = toplistRows(list);
+    all.push(...rows);
+    if (!rows.length || rows.some((r) => r.date && r.date < since) || page >= (list?.pagination.totalPages ?? 0)) break;
+    await sleep(800);
+  }
+  return all;
 }
 
 // ---------------------------------------------------------------------------

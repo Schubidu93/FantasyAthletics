@@ -118,9 +118,10 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
 - Quelle nur **World Athletics**. Seit 14.12.2026 ist worldathletics.org eine neue Website (Next.js); die alte GraphQL-Schnittstelle
   liefert nichts mehr. Zugriff über `importer/wa-site.ts`: Seiten wie ein Browser laden und das eingebettete JSON lesen
   (`pageData`/`jsonAfter`). Ehrliche Kennung, Pausen zwischen Abfragen, keine Umgehung von Bot-Schutz.
-  Umgestellt: Ergebnisse (`importer/sync-results.ts`). Noch auf der alten Schnittstelle (fallen aus, bis umgestellt): Toplisten/Pool
-  (`sync-pool.ts`), Bestleistungen (`sync-pbs.ts`), Kalender, Rekorde, Detailergebnisse (geteilte Finals/Vorrunden, `placings.ts`),
-  Athlet hinzufügen. Die Website nutzt dafür Server-Aktionen (z. B. `getTopListsData`, Kennung im JavaScript der Seite).
+  Umgestellt: Ergebnisse (`importer/sync-results.ts`), Toplisten/Pool (`sync-pool.ts`) und Rekorde (`sync-records.ts`) über die
+  Server-Aktion `getTopListsData` (`serverAction` in `wa-site.ts`: Kennung aus dem JavaScript der Seite; Disziplin-Kennungen `ids` je
+  Geschlecht in `importer/disciplines.ts`, Test gleicht sie mit `wa-disciplines.ts` ab). Noch auf der alten Schnittstelle (fallen aus,
+  bis umgestellt): Bestleistungen (`sync-pbs.ts`), Kalender, Detailergebnisse (geteilte Finals/Vorrunden, `placings.ts`), Athlet hinzufügen.
 - Ergebnisse: Profilseite `…/en/athletes/a-<WA-ID>/results` (nur die aktuelle Saison des Athleten, mit WA-Punkten). Stündlich
   alle Kader-Athleten und die 30 am längsten nicht geprüften übrigen, nachts neue Athleten, Kader und ein Siebtel; Toplisten-Signal
   wie bisher. Ohne Änderung keine Neuberechnung. Disziplinnamen über die WA-Kennung (`importer/wa-disciplines.ts`); schon
