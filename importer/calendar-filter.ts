@@ -45,6 +45,7 @@ const CODE_NAME: Record<string, string> = {
   HJ: "High Jump", PV: "Pole Vault", LJ: "Long Jump", TJ: "Triple Jump", SP: "Shot Put", DT: "Discus Throw", HT: "Hammer Throw",
   JT: "Javelin Throw", DEC: "Decathlon", HEP: "Heptathlon", PEN: "Pentathlon", MAR: "Marathon", HMAR: "Half Marathon",
   XSE: "Cross Country", XC: "Cross Country", MILE: "Mile", ROADMILE: "Mile Road",
+  HMW: "Half Marathon Race Walk", MARW: "Marathon Race Walk",
 };
 export function codeEvent(code: string): string | null | undefined {
   const c = code.trim().toUpperCase().replace(/SH$/, "");   // Halle wie draußen
@@ -53,9 +54,10 @@ export function codeEvent(code: string): string | null | undefined {
   let m: RegExpMatchArray | null;
   if ((m = c.match(/^(\d+)H$/))) return `${m[1]}mH`;
   if ((m = c.match(/^(\d+)SC$/))) return `${m[1]}mSC`;
+  if ((m = c.match(/^(\d+)KSC$/))) return `${m[1]}000mSC`;                     // 3KSC = 3000 m Hindernis
   if ((m = c.match(/^(\d+)$/))) return `${m[1]}m`;
   if ((m = c.match(/^(\d+(?:\.\d+)?)KW$/))) return `${m[1]} km Race Walk`;
-  if ((m = c.match(/^(\d+(?:\.\d+)?)KR?$/))) return `${m[1]} km Road`;
+  if ((m = c.match(/^(\d+(?:\.\d+)?)(?:KR?|RR)$/))) return `${m[1]} km Road`;   // 10K, 10RR
   return undefined;
 }
 
