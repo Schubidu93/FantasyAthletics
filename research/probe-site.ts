@@ -72,9 +72,15 @@ for (const url of PAGES) {
   }
   console.log(`TEXT ${short((await page.innerText("body").catch(() => "")).replace(/\s+/g, " "), 1500)}`);
   // Reiter/Knöpfe antippen (CLICK="Results|Bests|Progression"), um die nachgeladenen Daten zu sehen
+  // Cookie-Hinweis schließen (sonst verdeckt er die Knöpfe); nur notwendige Cookies
+  for (const sel of ["#onetrust-reject-all-handler", "#onetrust-accept-btn-handler"]) {
+    if (await page.locator(sel).isVisible().catch(() => false)) { await page.locator(sel).click().catch(() => {}); console.log(`COOKIE ${sel}`); break; }
+  }
   for (const label of (process.env.CLICK || "").split("|").filter(Boolean)) {
     console.log(`--- CLICK ${label}`);
-    await page.getByText(label, { exact: true }).first().click({ timeout: 10_000 }).catch((e) => console.log(`click: ${e.message.split("\n")[0]}`));
+    // „sel:…“ = CSS-Auswahl, sonst sichtbarer Text
+    const target = label.startsWith("sel:") ? page.locator(label.slice(4)) : page.getByText(label, { exact: true });
+    await target.first().click({ timeout: 10_000, force: true }).catch((e) => console.log(`click: ${e.message.split("\n")[0]}`));
     await page.waitForLoadState("networkidle").catch(() => {});
     await page.waitForTimeout(3000);
     console.log(`TEXT ${short((await page.innerText("main").catch(() => "")).replace(/\s+/g, " "), 1500)}`);
