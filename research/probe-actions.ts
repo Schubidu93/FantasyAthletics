@@ -3,16 +3,32 @@
 const UA = "AthleticsFantasy/1.0 (+https://github.com/Schubidu93/FantasyAthletics)";
 const calls = JSON.parse(process.env.CALLS || "[]") as { page: string; action: string; args: unknown[] }[];
 const ids = new Map<string, string>();
+const sources: string[] = [];   // JavaScript der Seite (für „?Name“: Aufrufstellen einer Aktion zeigen)
 async function discover(page: string) {
   const html = await (await fetch(page, { headers: { "User-Agent": UA } })).text();
   for (const m of html.matchAll(/<script[^>]+src="([^"]+\.js[^"]*)"/g)) {
     const js = await (await fetch(new URL(m[1], page), { headers: { "User-Agent": UA } })).text();
+    sources.push(js);
     for (const a of js.matchAll(/createServerReference\)\("([0-9a-f]+)",[^)]*?"(\w+)"\)/g)) ids.set(a[2], a[1]);
     await new Promise((r) => setTimeout(r, 200));
   }
 }
 for (const c of calls) {
   // action "*": alle Server-Aktionen der Seite auflisten
+  // action "?Name": wo und mit welchen Argumenten das JavaScript der Seite die Aktion aufruft
+  if (c.action.startsWith("?")) {
+    await discover(c.page);
+    const name = c.action.slice(1);
+    for (const js of sources) {
+      const def = js.match(new RegExp(`([\\w$]+)=\\(0,[\\w$.]+createServerReference\\)\\("[0-9a-f]+",[^)]*"${name}"\\)`));
+      if (!def) continue;
+      console.log(`\n### ${name} = ${def[1]}`);
+      const re = new RegExp(`[^\\w$.]${def[1].replace(/\$/g, "\\$")}[(,)]`, "g");
+      let k = 0;
+      for (const m of js.matchAll(re)) { if (k++ > 5) break; const i = m.index ?? 0; console.log(`CALL ${js.slice(Math.max(0, i - 1200), i + 600)}`); }
+    }
+    continue;
+  }
   if (c.action === "*") { await discover(c.page); console.log(`\n### Aktionen auf ${c.page}:\n${[...ids.keys()].sort().join(" ")}`); continue; }
   if (!ids.has(c.action)) await discover(c.page);
   const id = ids.get(c.action);
