@@ -3,6 +3,7 @@
 // sie wie ein Browser: ehrliche Kennung, Pausen zwischen den Abrufen (Aufrufer), keine Umgehung von Bot-Schutz.
 import { errorText, parsePlace, RateLimitError, sleep, type ToplistRow, type WaResult } from "./wa";
 import type { RawPb, RawProgression } from "./pbs";
+import type { SiteDayView } from "./placings";
 import { TOPLIST_DISCIPLINES } from "./disciplines";
 import { WA_DISCIPLINES } from "./wa-disciplines";
 
@@ -325,16 +326,52 @@ export type SiteCompetition = {
   CompetitionGroups: { Id: number; Name: string }[] | null; Disciplines: { Id: number; Code: string; GenderCode: string }[] | null;
 };
 
+async function competitionPage(toggle: "upcoming" | "results", today: string, filter: Record<string, string>, skip: number) {
+  const q = new URLSearchParams({ toggle, today, top: "100", skip: String(skip), ...filter });
+  const body = JSON.parse(await fetchPage(`${SITE}/en/api/competitions?${q}`)) as { count?: number; documents?: SiteCompetition[] };
+  if (!Array.isArray(body.documents)) throw new Error("Kalender: unerwartete Antwort (Aufbau der WA-Seite geändert?)");
+  return { count: body.count ?? 0, documents: body.documents };
+}
+
 /** Kommende Wettkämpfe ab `today` mit Filtern (z. B. countryCode=GER, areaCode=EUR, rankingCategoryId=6), alle Seiten */
 export async function fetchCompetitions(today: string, filter: Record<string, string>, pause = 800): Promise<SiteCompetition[]> {
   const out: SiteCompetition[] = [];
   for (let skip = 0; skip < 5000; skip += 100) {
-    const q = new URLSearchParams({ toggle: "upcoming", today, top: "100", skip: String(skip), ...filter });
-    const body = JSON.parse(await fetchPage(`${SITE}/en/api/competitions?${q}`)) as { count?: number; documents?: SiteCompetition[] };
-    if (!Array.isArray(body.documents)) throw new Error("Kalender: unerwartete Antwort (Aufbau der WA-Seite geändert?)");
-    out.push(...body.documents);
-    if (body.documents.length < 100 || out.length >= (body.count ?? 0)) break;
+    const page = await competitionPage("upcoming", today, filter, skip);
+    out.push(...page.documents);
+    if (page.documents.length < 100 || out.length >= page.count) break;
     await sleep(pause);
   }
   return out;
+}
+
+/** Kategorie eines vergangenen Wettkampfs (Kalender „Results“, neueste zuerst bis zum Tag des Wettkampfs) – die Ergebnisse
+ *  nennen bei einer eingebetteten Meisterschaft nur deren Kategorie */
+export async function fetchCompetitionCategory(competitionId: number, date: string, country: string | null, pause = 800): Promise<string | null> {
+  const next = new Date(Date.parse(date) + 864e5).toISOString().slice(0, 10);
+  for (let skip = 0; skip < 1000; skip += 100) {
+    const page = await competitionPage("results", next, country ? { countryCode: country } : {}, skip);
+    const hit = page.documents.find((c) => Number(c.Id) === competitionId);
+    if (hit) return hit.RankingCategory?.Label ?? null;
+    if (page.documents.length < 100 || page.documents.some((c) => (c.ISOEndDate ?? c.ISOStartDate) < date)) return null;
+    await sleep(pause);
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Ergebnisse eines Wettkampfs (Seite „Results“): je Tag alle Läufe, für geteilte Finals, Vorrunden und Meisterschaften
+// ---------------------------------------------------------------------------
+
+/** Alle Wettkampftage (Server-Aktion getCompetitionResultsView mit Wettkampf und Tag) */
+export async function fetchCompetitionDays(competitionId: number, pause = 800): Promise<SiteDayView[]> {
+  const page = `${SITE}/en/competitions/calendar-results/results/${competitionId}`;
+  const first = await serverAction<SiteDayView>("getCompetitionResultsView", [competitionId, 1], page);
+  const days = [first];
+  for (const o of first?.dayOptions ?? []) {
+    if (o.value === (first?.selectedDay ?? "1")) continue;
+    await sleep(pause);
+    days.push(await serverAction<SiteDayView>("getCompetitionResultsView", [competitionId, Number(o.value)], page));
+  }
+  return days;
 }

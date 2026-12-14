@@ -125,7 +125,10 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
   `athleteBests` filtert ihn; täglich nur Athleten ohne Bestleistungen, mit neuen Ergebnissen und reihum ein Siebtel, `PBS_ALL=1` alle).
   Kalender (`sync-calendar.ts`: JSON von `/en/api/competitions?toggle=upcoming&today=…&countryCode=GER|areaCode=EUR|rankingCategoryId=…`,
   Programm als Disziplin-Kürzel → `codeEvent`/`programme` in `calendar-filter.ts`; unbekannte Kürzel stehen im Protokoll).
-  Noch auf der alten Schnittstelle (fallen aus, bis umgestellt): Detailergebnisse (geteilte Finals/Vorrunden, `placings.ts`), Athlet hinzufügen.
+  Detailergebnisse (geteilte Finals, Vorrunden, Meisterschaft im offenen Rennen): Server-Aktion `getCompetitionResultsView(Wettkampf, Tag)`
+  (`fetchCompetitionDays`, alle Tage eines Wettkampfs) → `blocksFromDays` in `placings.ts` (Blöcke mit Überschrift „Titel - Kategorie“,
+  z. B. „Dutch 10km Ch. - B“, Hauptwertung ohne). Nur für neue oder höchstens 14 Tage alte Ergebnisse (`DETAIL_DAYS`).
+  Noch auf der alten Schnittstelle (fällt aus, bis umgestellt): Athlet hinzufügen.
 - Ergebnisse: Profilseite `…/en/athletes/a-<WA-ID>/results` (nur die aktuelle Saison des Athleten, mit WA-Punkten). Stündlich
   alle Kader-Athleten und die 30 am längsten nicht geprüften übrigen, nachts neue Athleten, Kader und ein Siebtel; Toplisten-Signal
   wie bisher. Ohne Änderung keine Neuberechnung. Disziplinnamen über die WA-Kennung (`importer/wa-disciplines.ts`); schon
@@ -158,9 +161,11 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
   (schneller als alles davor = 1, gleich = 0,5 „=PB“; eingestellte Rekorde `=DR/=ER/=WR` halb; ab Schwelle, auch Zwischenzeiten, keine Staffeln; Halle = „… Short Track“).
 - Rekorde: `importer/sync-records.ts` liest die All-time-Listen (alle Leistungen) DE/Europa/Welt, `recordMarks()` erkennt Rekorde ab 2025
   (auch inzwischen verbesserte) → `apply_records` setzt `wa_results.record` (DR/ER/WR, nur hochstufen) → Bonus aus `scoring_config.record_*`.
-  Meisterschaft im offenen Rennen: Event-Ergebnisse haben mehrere `eventTitles` (offenes Rennen ohne Titel, z. B. Kategorie E, und
-  „German Marathon Ch.“, Kategorie B); `championshipPlacing()` → `wa_results.champ_place/champ_category` (separates Update, Admin per
-  `set_result_champ`), `category` = Hauptwertung. Platzierung = höherer Wert. GraphQL-Feld heißt `races` (früher `competitions`).
+  Meisterschaft im offenen Rennen: Die Ergebnisse eines Wettkampfs haben mehrere Blöcke (offenes Rennen ohne Überschrift und
+  „Dutch 10km Ch. - B“); das Athletenergebnis nennt nur die Kategorie der Meisterschaft (B) – Kandidaten sind daher Ergebnisse mit
+  Kategorie B in Wettkämpfen, die selbst keine Meisterschaft sind. `championshipPlacing()` (Platz über alle Finalläufe des Blocks) →
+  `wa_results.champ_place/champ_category` (separates Update, Admin per `set_result_champ`); `category` = Kategorie des offenen Rennens
+  aus dem Kalender (`fetchCompetitionCategory`, Kalender „Results“). Platzierung = höherer Wert.
   Zwischenzeiten (`_is_split`: „… - Split times“ / ST) geben nur Rekord- und PB-Bonus. „Datenbank einrichten“ rechnet danach alle Punkte neu.
 - Athlet hinzufügen (Admin → Athleten): `request_athlete` → `athlete_requests` → Ablauf `add-athlete.yml` (`importer/add-athlete.ts`:
   WA-ID/Profil-Link/Name via `searchCompetitors`, Stammdaten `getSingleCompetitor.basicData`; Geschlecht aus `sexCode` bzw. dem

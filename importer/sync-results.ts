@@ -12,16 +12,22 @@
 // Umgebung: SUPABASE_URL, SUPABASE_SERVICE_KEY, MODUS, optional RESULT_YEARS (nur MODUS=voll, z. B. "2026"),
 //           WA_CONCURRENCY, WA_SITE_URL (Tests)
 import { adminClient, chunked, currentYear, rpc, run, selectAll } from "./supabase";
-import { championshipPlacing, combinedPlace, isPrelimRace, isSplitFinal, prelimPlacing, racesForCompetition, PRELIM_CATEGORIES, type EventBlock } from "./placings";
+import { blocksFromDays, championshipPlacing, combinedPlace, isPrelimRace, isSplitFinal, prelimPlacing, racesForCompetition, PRELIM_CATEGORIES,
+  type EventBlock, type SiteDayView } from "./placings";
 import { TOPLIST_DAYS, toplistMisses } from "./toplist-signal";
 import { RateLimitError, sleep } from "./wa";
-import { adoptKnown, countChanges, fetchAthleteResults } from "./wa-site";
+import { adoptKnown, countChanges, fetchAthleteResults, fetchCompetitionCategory, fetchCompetitionDays } from "./wa-site";
 
 const CONCURRENCY = Number(process.env.WA_CONCURRENCY ?? 2);
 const MODE = (process.env.MODUS || "neu") as "neu" | "nacht" | "voll";
 /** stündlich zusätzlich geprüfte Athleten (16 Läufe am Tag: jeder Athlet etwa alle drei bis vier Tage, zusammen mit der Nacht) */
 const HOURLY = Number(process.env.WA_HOURLY ?? 30);
 const db = adminClient();
+/** Detailergebnisse nur für neue oder kürzliche Ergebnisse laden (ältere sind gelöst oder bleiben offen): jeder Wettkampf
+ *  kostet eine Abfrage je Tag */
+const DETAIL_DAYS = 14;
+/** Wettkampf ist selbst eine Meisterschaft (dann gibt es kein offenes Rennen daneben) */
+const CHAMPIONSHIP = /\bCh\.|Championships?|Meisterschaft|Kampioenschap/i;
 type Row = Record<string, unknown>;
 type Athlete = { slug: string; id: number; name: string };
 type Job = { slug: string; id: number; year: number };
@@ -184,7 +190,10 @@ await run(db, async () => {
     return `${summary}; ${loaded.length} Athleten/Jahre geprüft (${unavailable.length} ohne Daten für das Jahr) – keine Änderungen${problems}`;
   }
 
-  const { summary: placings, champs } = years.length ? await resolveEventPlacings(unique, years, names) : { summary: "", champs: [] };
+  const before = new Set(existing.map(resultKey));
+  const since = new Date(Date.parse(started) - DETAIL_DAYS * 864e5).toISOString().slice(0, 10);
+  const fresh = (r: Row) => MODE === "voll" || !before.has(resultKey(r)) || String(r.date) >= since;
+  const { summary: placings, champs } = years.length ? await resolveEventPlacings(unique, years, names, fresh) : { summary: "", champs: [] };
 
   await chunked(unique, 500, async (chunk) => {
     const { error } = await db.from("wa_results").upsert(chunk, { onConflict: "athlete_id,date,discipline,wa_race,competition,not_legal" });
@@ -249,26 +258,22 @@ function resultKey(r: { athlete_id?: unknown; date?: unknown; discipline?: unkno
   return [r.athlete_id, r.date, r.discipline, r.wa_race, r.competition, r.not_legal ? "w" : ""].join("|");
 }
 
-/** Detailergebnisse eines Events (alle Läufe) – auf der neuen WA-Website noch nicht angebunden: bis dahin bleiben
- *  geteilte Finals und Vorrunden offen (Platzierungen aus früheren Abrufen bleiben erhalten) und werden später nachgeholt. */
-async function fetchEventBlocks(_competitionId: number, _eventId: number): Promise<EventBlock[]> {
-  return [];
-}
-
 /**
  * Platzierungen aus den Detailergebnissen des Events:
  * - Finals mit mehreren Läufen (F1, F2, ...) -> kombinierte Platzierung, gewertet als Lauf "F"
  * - letzte Runde vor dem Finale bei OW/DF/GW/GL -> placing_round P9/P10, placing_place (0 = Q/q)
  * Bereits aufgelöste Ergebnisse werden aus der DB übernommen, jedes Event nur einmal geladen.
  */
-async function resolveEventPlacings(rows: Row[], years: number[], names: Map<string, string>) {
+async function resolveEventPlacings(rows: Row[], years: number[], names: Map<string, string>, fresh: (r: Row) => boolean) {
   type Champ = { athlete_id: string; date: string; discipline: string; wa_race: string; competition: string; not_legal: boolean;
                  place: number; category: string | null };
   const champs: Champ[] = [];
   const split = rows.filter((r) => isSplitFinal(String(r.wa_race)));
   const prelims = rows.filter((r) => isPrelimRace(String(r.wa_race)) && PRELIM_CATEGORIES.includes(String(r.category)));
-  // Meisterschaft im offenen Rennen (z. B. „Hannover Marathon - German Marathon Ch.“): eigener Block mit eigener Wertung
-  const champRows = rows.filter((r) => /\bCh\.|Championships?/i.test(String(r.competition)) && r.wa_competition_id && r.wa_event_id);
+  // Meisterschaft im offenen Rennen (z. B. DM im Hannover-Marathon): eigener Block mit eigener Wertung. Früher stand der Titel
+  // im Wettkampfnamen („… - German Marathon Ch.“), auf der neuen Website nennt das Ergebnis nur die Kategorie der Meisterschaft (B).
+  const champRows = rows.filter((r) => r.wa_competition_id && r.wa_event_id &&
+    (/ - .*(\bCh\.|Championships?)/i.test(String(r.competition)) || (r.category === "B" && !CHAMPIONSHIP.test(String(r.competition)))));
   if (!split.length && !prelims.length && !champRows.length) return { summary: "keine Detailergebnisse nötig", champs };
 
   const key = resultKey;
@@ -284,16 +289,30 @@ async function resolveEventPlacings(rows: Row[], years: number[], names: Map<str
   for (const r of prev) known.set(key(r), r);
   const who = (r: Row) => ({ id: Number(String(r.athlete_id).slice(3)), name: names.get(String(r.athlete_id)) });
 
-  const events = new Map<string, Promise<EventBlock[]>>();
-  const blocksFor = (r: Row) => {
-    const ek = `${r.wa_competition_id}:${r.wa_event_id}`;
-    if (!events.has(ek)) {
-      events.set(ek, sleep(300).then(() => fetchEventBlocks(Number(r.wa_competition_id), Number(r.wa_event_id))).catch((e) => {
-        console.warn(`Detailergebnisse ${ek}: ${(e as Error).message}`);
+  // je Wettkampf einmal alle Tage laden, nacheinander (Pausen zwischen den Abfragen)
+  const days = new Map<number, Promise<SiteDayView[]>>();
+  let queue: Promise<unknown> = Promise.resolve();
+  const serial = <T>(f: () => Promise<T>) => { const p = queue.then(f); queue = p.catch(() => undefined); return p; };
+  const blocksFor = async (r: Row): Promise<EventBlock[]> => {
+    const c = Number(r.wa_competition_id);
+    if (!days.has(c)) {
+      days.set(c, serial(() => sleep(500).then(() => fetchCompetitionDays(c))).catch((e) => {
+        console.warn(`Detailergebnisse Wettkampf ${c}: ${(e as Error).message}`);
         return [];
       }));
     }
-    return events.get(ek)!;
+    return blocksFromDays(await days.get(c)!, Number(r.wa_event_id));
+  };
+  const categories = new Map<number, Promise<string | null>>();
+  const mainCategory = (r: Row) => {
+    const c = Number(r.wa_competition_id);
+    if (!categories.has(c)) {
+      categories.set(c, serial(() => fetchCompetitionCategory(c, String(r.date), r.country ? String(r.country) : null)).catch((e) => {
+        console.warn(`Kategorie Wettkampf ${c}: ${(e as Error).message}`);
+        return null;
+      }));
+    }
+    return categories.get(c)!;
   };
   const racesFor = async (r: Row) => racesForCompetition(await blocksFor(r), String(r.competition));
 
@@ -305,20 +324,24 @@ async function resolveEventPlacings(rows: Row[], years: number[], names: Map<str
       if (prev.category) r.category = prev.category;
       continue;
     }
-    const c = championshipPlacing(await blocksFor(r), who(r));
+    if (!fresh(r)) continue;
+    const c = championshipPlacing(await blocksFor(r), who(r), String(r.discipline));
     if (!c) continue;
-    if (c.mainCategory) r.category = c.mainCategory;
+    // Platzierung im offenen Rennen nach dessen Kategorie (unbekannt: lieber keine als die der Meisterschaft)
+    const main = await mainCategory(r);
+    r.category = main;
+    if (!main) console.warn(`Kategorie des offenen Rennens unbekannt: ${key(r)}`);
     champs.push({ athlete_id: String(r.athlete_id), date: String(r.date), discipline: String(r.discipline), wa_race: String(r.wa_race),
-                  competition: String(r.competition), not_legal: !!r.not_legal, place: c.place, category: c.category });
+                  competition: String(r.competition), not_legal: !!r.not_legal, place: c.place, category: c.category ?? "B" });
     champCount++;
-    console.log(`Meisterschaft: ${key(r)} → ${c.title} Platz ${c.place} (${c.category}), Rennen ${c.mainCategory}`);
+    console.log(`Meisterschaft: ${key(r)} → ${c.title} Platz ${c.place} (${c.category}), Rennen ${main}`);
   }
 
   const stats = { finals: 0, finalsOpen: 0, prelims: 0, prelimsOpen: 0 };
   for (const r of split) {
     const prev = known.get(key(r));
     let place = prev?.race === "F" ? prev.place : null;
-    if (place === null && r.wa_competition_id && r.wa_event_id) {
+    if (place === null && r.wa_competition_id && r.wa_event_id && fresh(r)) {
       place = combinedPlace(await racesFor(r), r.mark as string | null, who(r), String(r.discipline));
     }
     if (place !== null) {
@@ -334,7 +357,7 @@ async function resolveEventPlacings(rows: Row[], years: number[], names: Map<str
   for (const r of prelims) {
     const prev = known.get(key(r));
     let placing = prev?.placing_round ? { round: prev.placing_round, place: prev.placing_place } : null;
-    if (!placing && r.wa_competition_id && r.wa_event_id) {
+    if (!placing && r.wa_competition_id && r.wa_event_id && fresh(r)) {
       placing = prelimPlacing(await racesFor(r), who(r), String(r.discipline));
     }
     if (placing) {

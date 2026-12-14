@@ -10,12 +10,10 @@
 //      nach Zeit (bei 8 Finalisten ist der schnellste Ausgeschiedene also 9.)
 //    - Tabelle hängt von der Finalgröße ab: P9 (max. 9 Finalisten) oder P10 (10 und mehr)
 //
-// Q/q steht in der GraphQL-Antwort im Feld `qualified`: false = qualifiziert (Q und q!),
-// null = ausgeschieden. Zusätzlich gilt als qualifiziert, wer in der Finalliste steht.
-import * as cheerio from "cheerio";
+// Q/q steht in den Ergebnissen im Feld `qualified` ("Q"/"q", ausgeschieden null).
+// Zusätzlich gilt als qualifiziert, wer in der Finalliste steht.
 import { markCost } from "./marks";
 export { parseMark } from "./marks";
-import type { ApiConfig } from "./wa";
 
 export type RaceEntry = {
   athleteId: number | null;
@@ -48,6 +46,14 @@ export function isFinalRaceName(name: string) {
 /** Runde, aus der man in das Finale kommt, z. B. "Semifinal - Heat", "Round 1 - Heat". */
 function isPrelimRoundName(name: string) {
   return !isFinalRaceName(name) && !/combined|group|qualification/i.test(name) && name.trim() !== "";
+}
+
+/** Rang einer Vorrunde am selben Tag: Halbfinale > Viertelfinale > Runde n */
+function stage(name: string) {
+  if (/semi/i.test(name)) return 30;
+  if (/quarter/i.test(name)) return 20;
+  const n = name.match(/round\s*(\d+)/i);
+  return n ? 10 + Number(n[1]) : 0;
 }
 
 /** "Hannes  BURGER" -> "hannes burger" */
@@ -91,13 +97,14 @@ export function prelimPlacing(competitions: Race[], athlete: Athlete, discipline
   const finalists = finals.flatMap((r) => r.entries);
   if (!finalists.length) return null;
 
-  // Runden in Reihenfolge des letzten Datums; die späteste vor dem Finale zählt.
+  // Runden in Reihenfolge des letzten Datums (am selben Tag Halbfinale nach Viertelfinale nach Vorlauf);
+  // die späteste vor dem Finale zählt.
   const rounds = new Map<string, Race[]>();
   for (const r of competitions.filter((r) => isPrelimRoundName(r.name))) {
     rounds.set(r.name, [...(rounds.get(r.name) ?? []), r]);
   }
   const lastDate = (rs: Race[]) => rs.map((r) => r.date ?? "").sort().at(-1) ?? "";
-  const last = [...rounds.values()].sort((a, b) => lastDate(b).localeCompare(lastDate(a)))[0];
+  const last = [...rounds.values()].sort((a, b) => lastDate(b).localeCompare(lastDate(a)) || stage(b[0].name) - stage(a[0].name))[0];
   if (!last) return null;
 
   const entries = last.flatMap((r) => r.entries);
@@ -117,150 +124,67 @@ export function prelimPlacing(competitions: Race[], athlete: Athlete, discipline
 }
 
 // ---------------------------------------------------------------------------
-// Extraktion
+// Ergebnisse eines Wettkampftags (Server-Aktion getCompetitionResultsView der WA-Website)
 // ---------------------------------------------------------------------------
 
-type Json = unknown;
+export type SiteRow = { rank?: string | null; result?: string | null; qualified?: string | null;
+  athlete?: { id?: number | null; firstName?: string | null; lastName?: string | null } | null };
+export type SiteRace = { roundLabel?: string | null; heatNumber?: string | null; rows?: SiteRow[] | null };
+/** Ein Tag: Blöcke (`groups`) mit Überschrift wie „Dutch 10km Ch. - B“ (Hauptwertung ohne), darin Disziplinen und Läufe */
+export type SiteDayView = {
+  dayOptions?: { value: string; label: string }[]; selectedDay?: string | null;
+  groups?: { heading?: string | null; disciplines?: { id: string | number; races?: SiteRace[] | null }[] | null }[] | null;
+} | null;
 
-/** WA-ID aus urlSlug ("canada/marco-arop-14755875") oder einer numerischen ID. */
-function idFrom(...candidates: unknown[]): number | null {
-  for (const v of candidates) {
-    if (typeof v === "number" && v > 1_000_000) return v;
-    if (typeof v === "string") {
-      const m = v.match(/^\d{6,}$/) ?? v.match(/[-=/](\d{6,})\/?$/);
-      if (m) return Number(m[1] ?? m[0]);
-    }
-  }
-  return null;
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+/** "13 SEP 2025" -> "2025-09-13" */
+function isoDay(label: string | undefined): string | null {
+  const m = label?.trim().match(/^(\d{1,2}) ([A-Z]{3}) (\d{4})$/i);
+  const mon = m ? MONTHS.indexOf(m[2].toUpperCase()) + 1 : 0;
+  return m && mon ? `${m[3]}-${String(mon).padStart(2, "0")}-${m[1].padStart(2, "0")}` : null;
 }
 
-/** Sucht in beliebigem JSON nach Rennen: Objekte mit einer `results`-Liste von Einträgen mit `mark`. */
-export function extractRacesFromJson(json: Json): Race[] {
-  const competitions: Race[] = [];
-  const walk = (node: Json) => {
-    if (Array.isArray(node)) return node.forEach(walk);
-    if (!node || typeof node !== "object") return;
-    const obj = node as Record<string, Json>;
-    const results = obj.results;
-    if (Array.isArray(results) && results.some((r) => r && typeof r === "object" && "mark" in (r as object))) {
-      competitions.push({
-        name: String(obj.race ?? obj.raceName ?? obj.name ?? ""),
-        number: obj.raceNumber == null ? null : Number(obj.raceNumber),
-        date: obj.date ? String(obj.date) : null,
-        entries: results.map((r) => {
-          const e = r as Record<string, Json>;
-          const c = (e.competitor ?? {}) as Record<string, Json>;
-          return {
-            athleteId: idFrom(c.urlSlug, c.aaAthleteId, c.id, e.competitorId),
-            name: String(c.name ?? e.name ?? ""),
-            mark: String(e.mark ?? ""),
-            place: Number.parseInt(String(e.place ?? ""), 10) || null,
-            qualified: e.qualified === false || e.qualified === true || /^q$/i.test(String(e.qualified ?? "")),
-          };
-        }),
-      });
-    }
-    Object.values(obj).forEach(walk);
-  };
-  walk(json);
-  return competitions;
+/** "FINAL" -> "Final", "SEMIFINAL - HEAT" -> "Semifinal - Heat" */
+const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s-])([a-z])/g, (_, a: string, b: string) => a + b.toUpperCase());
+
+/** Überschrift eines Blocks: "Dutch 10km Ch. - B" -> Titel und Kategorie; ohne Überschrift = Hauptwertung */
+function headingParts(heading: string | null | undefined): { title: string | null; category: string | null } {
+  const h = heading?.trim();
+  if (!h) return { title: null, category: null };
+  const m = h.match(/^(.*\S)\s+-\s+([A-Z]{1,2})$/);
+  return m ? { title: m[1], category: m[2] } : { title: h, category: null };
 }
 
-/** Teilbaum mit `eventId === id` (falls die Daten mehrere Events enthalten). */
-export function findEventNode(node: Json, id: number): Json | null {
-  if (Array.isArray(node)) {
-    for (const n of node) {
-      const hit = findEventNode(n, id);
-      if (hit) return hit;
+/** Alle Läufe einer Disziplin aus den Tagesansichten eines Wettkampfs, nach Blöcken (Wertungen) getrennt. */
+export function blocksFromDays(days: SiteDayView[], disciplineId: number): EventBlock[] {
+  const blocks = new Map<string, EventBlock>();
+  for (const day of days) {
+    const date = isoDay(day?.dayOptions?.find((o) => o.value === day.selectedDay)?.label);
+    for (const g of day?.groups ?? []) {
+      const { title, category } = headingParts(g.heading);
+      const races = (g.disciplines ?? []).filter((d) => Number(d.id) === disciplineId).flatMap((d) => d.races ?? []);
+      if (!races.length) continue;
+      const key = `${title ?? ""}|${category ?? ""}`;
+      if (!blocks.has(key)) blocks.set(key, { category, title, races: [] });
+      blocks.get(key)!.races.push(...races.map((r) => ({
+        name: titleCase(r.roundLabel ?? ""), number: r.heatNumber ? Number(r.heatNumber) : null, date,
+        entries: (r.rows ?? []).map((e) => ({
+          athleteId: e.athlete?.id ? Number(e.athlete.id) : null,
+          name: [e.athlete?.firstName, e.athlete?.lastName].filter(Boolean).join(" "),
+          mark: String(e.result ?? ""),
+          place: Number.parseInt(String(e.rank ?? ""), 10) || null,
+          qualified: /^q$/i.test(String(e.qualified ?? "")),
+        })),
+      })));
     }
-    return null;
   }
-  if (!node || typeof node !== "object") return null;
-  const obj = node as Record<string, Json>;
-  if (Number(obj.eventId) === id && Object.values(obj).some((v) => Array.isArray(v))) return obj;
-  for (const v of Object.values(obj)) {
-    const hit = findEventNode(v, id);
-    if (hit) return hit;
-  }
-  return null;
+  // Hauptwertung zuerst
+  return [...blocks.values()].sort((a, b) => Number(!!a.title) - Number(!!b.title));
 }
 
-/** Ergebnisseite: eingebettete Daten (__NEXT_DATA__), sonst Überschriften + Tabellen. */
-export function extractRacesFromHtml(html: string, eventId?: number): Race[] {
-  const $ = cheerio.load(html);
-  const next = $("script#__NEXT_DATA__").text();
-  if (next) {
-    try {
-      const data = JSON.parse(next);
-      const competitions = extractRacesFromJson((eventId && findEventNode(data, eventId)) || data);
-      if (competitions.length) return competitions;
-    } catch {
-      // weiter mit dem HTML
-    }
-  }
-
-  const competitions: Race[] = [];
-  let current: Race | null = null;
-  // Zeit mit Doppelpunkt oder Nachkommastellen, damit Bahn-/Startnummern nicht als Zeit gelten.
-  const timeRe = /^\d{1,2}(:\d{2}){1,2}(\.\d+)?$|^\d{1,2}\.\d+$/;
-  $("h1, h2, h3, h4, strong, table").each((_, el) => {
-    const node = $(el);
-    if (el.tagName !== "table") {
-      const text = node.text().replace(/\s+/g, " ").trim();
-      if (/^(final|semi-?final|heat|race|quarter|round)/i.test(text) && text.length < 30) {
-        current = { name: text, number: null, date: null, entries: [] };
-        competitions.push(current);
-      }
-      return;
-    }
-    if (!current) return;
-    node.find("tr").each((__, tr) => {
-      const row = $(tr);
-      const link = row.find('[class*="EventResults_name"] a, a[href*="/athletes/"]').first();
-      if (!link.length) return;
-      // Wie im alten Apps Script: die erste Zeit nach der Namensspalte.
-      const cells = row.find("td").toArray();
-      const nameIdx = cells.findIndex((td) => $(td).find(link).length > 0);
-      const after = cells.slice(nameIdx + 1).map((td) => $(td).text().trim());
-      const mark = after.find((t) => timeRe.test(t));
-      if (!mark) return;
-      current!.entries.push({
-        athleteId: idFrom(link.attr("href")),
-        name: link.text().trim(),
-        mark,
-        place: Number.parseInt($(cells[0]).text(), 10) || null,
-        qualified: after.some((t) => /^q$/i.test(t)),
-      });
-    });
-  });
-  return competitions.filter((r) => r.entries.length > 0);
-}
-
-// ---------------------------------------------------------------------------
-// Abruf
-// ---------------------------------------------------------------------------
-
-// Ein Event kann in mehreren Wertungen stehen: offenes Rennen (eventTitle leer, z. B. Kategorie E) und eine eingebettete
-// Meisterschaft (eventTitle „German Marathon Ch.“, Kategorie B) mit eigener Platzierung.
+// Ein Event kann in mehreren Wertungen stehen: offenes Rennen (ohne Titel) und eine eingebettete Meisterschaft
+// (Titel „German Marathon Ch.“, Kategorie B) mit eigener Platzierung. Die Kategorie der Hauptwertung nennt die Seite nicht.
 export type EventBlock = { category: string | null; title: string | null; races: Race[] };
-
-const COMPETITION_QUERY = `
-  query getCalendarCompetitionResults($competitionId: Int, $day: Int, $eventId: Int) {
-    getCalendarCompetitionResults(competitionId: $competitionId, day: $day, eventId: $eventId) {
-      eventTitles { rankingCategory eventTitle events { eventId races { date race raceNumber
-        results { competitor { id name urlSlug } mark place qualified } } } }
-    }
-  }`;
-
-/** Blöcke aus `eventTitles` (GraphQL-Antwort oder __NEXT_DATA__ der Ergebnisseite). */
-export function blocksFromEventTitles(eventTitles: unknown, eventId: number): EventBlock[] {
-  if (!Array.isArray(eventTitles)) return [];
-  return eventTitles.map((t) => {
-    const title = t as { rankingCategory?: string | null; eventTitle?: string | null; events?: { eventId?: number }[] };
-    const events = (title.events ?? []).filter((e) => Number(e.eventId) === eventId);
-    return { category: title.rankingCategory ?? null, title: title.eventTitle || null, races: extractRacesFromJson(events) };
-  }).filter((b) => b.races.length);
-}
 
 /** Läufe der Hauptwertung (offenes Rennen; ohne eingebettete Meisterschaft). */
 export function mainRaces(blocks: EventBlock[]): Race[] {
@@ -278,59 +202,17 @@ export function racesForCompetition(blocks: EventBlock[], competition: string): 
 }
 
 /**
- * Eingebettete Meisterschaft: Platz des Athleten im Finale eines Blocks mit eigenem Titel, wenn es daneben die
- * Hauptwertung gibt. Liefert auch die Kategorie der Hauptwertung (WA schreibt beim Athleten sonst die der Meisterschaft).
+ * Eingebettete Meisterschaft: Platz des Athleten im Finale eines Blocks mit eigenem Titel (über alle Finalläufe des Blocks),
+ * wenn es daneben die Hauptwertung gibt. Die Kategorie der Hauptwertung muss der Aufrufer ergänzen (WA nennt beim
+ * Athleten die der Meisterschaft).
  */
-export function championshipPlacing(blocks: EventBlock[], athlete: Athlete):
-  { place: number; category: string | null; title: string; mainCategory: string | null } | null {
-  const main = blocks.find((b) => !b.title);
-  if (!main) return null;
-  for (const b of blocks.filter((x) => x.title)) {
-    const own = findEntry(finalsOf(b.races).flatMap((r) => r.entries), athlete);
-    if (own?.place) return { place: own.place, category: b.category, title: b.title!, mainCategory: main.category };
+export function championshipPlacing(blocks: EventBlock[], athlete: Athlete, discipline = ""):
+  { place: number; category: string | null; title: string } | null {
+  if (!blocks.some((b) => !b.title)) return null;
+  for (const b of blocks.filter((x) => x.title && /\bCh\.|Championships?/i.test(x.title))) {
+    if (!findEntry(finalsOf(b.races).flatMap((r) => r.entries), athlete)) continue;
+    const place = combinedPlace(b.races, null, athlete, discipline);
+    if (place) return { place, category: b.category, title: b.title! };
   }
   return null;
-}
-
-export async function fetchEventBlocks(api: ApiConfig, competitionId: number, eventId: number): Promise<EventBlock[]> {
-  // 1. GraphQL-API (liefert auch Q/q)
-  let apiError: string | null = null;
-  try {
-    const res = await fetch(api.url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": api.key },
-      body: JSON.stringify({
-        operationName: "getCalendarCompetitionResults",
-        query: COMPETITION_QUERY,
-        variables: { competitionId, eventId, day: null },
-      }),
-    });
-    if (!res.ok) throw new Error(String(res.status));
-    const body = (await res.json()) as { data?: { getCalendarCompetitionResults?: { eventTitles?: unknown } }; errors?: { message: string }[] };
-    if (body.errors?.length) throw new Error(body.errors[0].message);
-    const blocks = blocksFromEventTitles(body.data?.getCalendarCompetitionResults?.eventTitles, eventId);
-    if (blocks.length) return blocks;
-    apiError = "keine Läufe";
-  } catch (e) {
-    apiError = (e as Error).message;
-  }
-
-  // 2. Ergebnisseite (so hat es das alte Apps Script gemacht)
-  const url = `https://worldathletics.org/competition/calendar-results/results/${competitionId}?eventId=${eventId}`;
-  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (compatible; FantasyAthletics/2.0)" } });
-  if (!res.ok) throw new Error(`API: ${apiError}; Ergebnisseite: ${res.status}`);
-  const html = await res.text();
-  try {
-    const next = JSON.parse(cheerio.load(html)("script#__NEXT_DATA__").text() || "null");
-    const blocks = blocksFromEventTitles(next?.props?.pageProps?.calendarEventsResults?.eventTitles, eventId);
-    if (blocks.length) return blocks;
-  } catch {
-    // weiter mit dem HTML
-  }
-  return [{ category: null, title: null, races: extractRacesFromHtml(html, eventId) }];
-}
-
-/** Läufe der Hauptwertung eines Events. */
-export async function fetchEventRaces(api: ApiConfig, competitionId: number, eventId: number): Promise<Race[]> {
-  return mainRaces(await fetchEventBlocks(api, competitionId, eventId));
 }

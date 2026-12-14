@@ -2,20 +2,18 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  combinedPlace, extractRacesFromHtml, extractRacesFromJson, isFinalRaceName, isPrelimRace, isSplitFinal,
-  parseMark, prelimPlacing, type Race, type RaceEntry,
+  blocksFromDays, championshipPlacing, combinedPlace, isFinalRaceName, isPrelimRace, isSplitFinal, mainRaces,
+  parseMark, prelimPlacing, type Race, type RaceEntry, type SiteDayView,
 } from "../importer/placings";
 
 const entry = (mark: string, name = "x", extra: Partial<RaceEntry> = {}): RaceEntry =>
   ({ athleteId: null, name, mark, place: null, qualified: false, ...extra });
 const race = (name: string, entries: RaceEntry[], date: string | null = null): Race => ({ name, number: null, date, entries });
 
-/** Echte GraphQL-Antworten der WM Tokio 2025 (gekürzt), wie sie fetchEventRaces verarbeitet. */
-function waEvent(key: string) {
-  const body = JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", `wa-event-${key}.json`), "utf8"));
-  const events = body.data.getCalendarCompetitionResults.eventTitles.flatMap((t: { events: unknown[] }) => t.events);
-  return extractRacesFromJson(events);
-}
+/** Echte Tagesansichten der WA-Website (getCompetitionResultsView, gekürzt), wie sie fetchCompetitionDays lädt */
+const days = (id: number): SiteDayView[] => JSON.parse(readFileSync(join(import.meta.dirname, "fixtures", `wa-site-days-${id}.json`), "utf8"));
+/** Läufe der Hauptwertung einer Disziplin */
+const waEvent = (competition: number, discipline: number) => mainRaces(blocksFromDays(days(competition), discipline));
 
 describe("Hilfsfunktionen", () => {
   it("parst Zeiten", () => {
@@ -64,9 +62,9 @@ describe("geteilte Finals", () => {
 });
 
 describe("letzte Runde vor dem Finale (echte Daten WM Tokio 2025)", () => {
-  const m800 = waEvent("7190593-10229501");   // Vorlauf, Halbfinale, Finale mit 8
-  const m1500 = waEvent("7190593-10229502");  // Vorlauf, Halbfinale, Finale mit 14
-  const w5000 = waEvent("7190593-10229514");  // Vorlauf, Finale mit 16
+  const m800 = waEvent(7190593, 10229501);   // Vorlauf, Halbfinale, Finale mit 8
+  const m1500 = waEvent(7190593, 10229502);  // Halbfinale, Finale mit 14 (und 1500 m des Zehnkampfs)
+  const w5000 = waEvent(7190593, 10229514);  // Vorlauf, Finale mit 16
 
   it("liest Q/q aus dem qualified-Feld", () => {
     const sf = m800.filter((r) => r.name.startsWith("Semifinal")).flatMap((r) => r.entries);
@@ -104,62 +102,55 @@ describe("letzte Runde vor dem Finale (echte Daten WM Tokio 2025)", () => {
   });
 });
 
-describe("Extraktion", () => {
-  it("liest Rennen aus API-JSON inkl. WA-ID aus urlSlug", () => {
-    const competitions = extractRacesFromJson({
-      eventId: 10229609,
-      competitions: [
-        { race: "Final", raceNumber: 1, date: "2026-07-01", results: [{ competitor: { id: "abc123", name: "A", urlSlug: "germany/a-14650473" }, mark: "13:40.00", place: "1.", qualified: null }] },
-        { race: "Final", raceNumber: 2, date: "2026-07-01", results: [{ competitor: { id: "xyz", name: "B" }, mark: "13:30.00", place: "1.", qualified: null }] },
-      ],
-    });
-    expect(competitions[0].entries[0]).toEqual({ athleteId: 14650473, name: "A", mark: "13:40.00", place: 1, qualified: false });
-    expect(competitions[1].entries[0].athleteId).toBeNull(); // opake IDs werden ignoriert
-    expect(combinedPlace(competitions, "13:40.00", { id: 14650473 })).toBe(2);
-  });
-
-  it("liest Rennen aus der HTML-Seite (eingebettete Daten, nur das gesuchte Event)", () => {
-    const data = {
-      props: { pageProps: { events: [
-        { eventId: 1, competitions: [{ race: "Final", results: [{ mark: "1:00.00", competitor: { name: "anderes Event" } }] }] },
-        { eventId: 2, competitions: [
-          { race: "Final 1", results: [{ mark: "8:00.00", competitor: { name: "X" } }] },
-          { race: "Final 2", results: [{ mark: "7:59.00", competitor: { name: "Y" } }] },
-        ] },
-      ] } },
-    };
-    const html = `<html><script id="__NEXT_DATA__" type="application/json">${JSON.stringify(data)}</script></html>`;
-    expect(combinedPlace(extractRacesFromHtml(html, 2), "8:00.00")).toBe(2);
-  });
-
-  it("liest Rennen aus HTML-Tabellen (Format der alten WA-Seite)", () => {
-    const html = `
-      <strong>Final<!-- --> 1</strong>
-      <table>
-        <tr><td>1.</td><td>7</td><td class="EventResults_name__x"><a href="/athletes/germany/a-14650473">A</a></td><td>GER</td><td>13:40.10</td></tr>
-        <tr><td>2.</td><td>3</td><td class="EventResults_name__x"><a href="/athletes/germany/b-14984080">B</a></td><td>GER</td><td>13:41.00</td></tr>
-      </table>
-      <strong>Final<!-- --> 2</strong>
-      <table><tr><td>1.</td><td>5</td><td class="EventResults_name__x"><a href="/athletes/kenya/c-14000001">C</a></td><td>KEN</td><td>13:39.00</td></tr></table>`;
-    const competitions = extractRacesFromHtml(html);
-    expect(competitions.map((r) => [r.name, r.entries.map((e) => e.mark)])).toEqual([
-      ["Final 1", ["13:40.10", "13:41.00"]], ["Final 2", ["13:39.00"]],
+describe("Tagesansichten der WA-Website", () => {
+  it("liest Läufe mit Runde, Lauf, Datum und Q/q", () => {
+    const races = waEvent(7190593, 10229501);
+    expect(races.map((r) => `${r.date} ${r.name} ${r.number ?? ""}`.trim())).toEqual([
+      ...[1, 2, 3, 4, 5, 6, 7].map((n) => `2025-09-16 Round 1 - Heat ${n}`),
+      ...[1, 2, 3].map((n) => `2025-09-18 Semifinal - Heat ${n}`),
+      "2025-09-20 Final",
     ]);
-    expect(combinedPlace(competitions, "13:41.00", { name: "B" })).toBe(3);
+    expect(races.at(-1)!.entries[0]).toMatchObject({ athleteId: expect.any(Number), place: 1, qualified: false });
+    expect(races.at(-1)!.entries[0].name).toMatch(/^\S+ [A-Z]/);
+  });
+
+  it("geteiltes Finale beim Adventscup Dortmund 2026: Platz über alle Finalläufe", () => {
+    const races = waEvent(7246754, 10229683);
+    const finals = races.filter((r) => isFinalRaceName(r.name));
+    expect(finals).toHaveLength(3);
+    const second = finals[1].entries[0];   // Sieger des zweiten Finallaufs
+    const faster = finals.flatMap((r) => r.entries).filter((e) => parseMark(e.mark)! < parseMark(second.mark)!).length;
+    expect(combinedPlace(races, second.mark, { id: second.athleteId! }, "60 Metres")).toBe(faster + 1);
+  });
+
+  it("Zehnkampf-1500 m (gleiche Disziplin-Kennung) steht in einem eigenen Block", async () => {
+    const { racesForCompetition } = await import("../importer/placings");
+    const blocks = blocksFromDays(days(7190593), 10229502);
+    expect(blocks.map((b) => [b.title, b.category])).toEqual([[null, null], ["Combined Events", "OW"]]);
+    expect(mainRaces(blocks).some((r) => /combined/i.test(r.name))).toBe(false);
+    const comp = "World Athletics Championships Tokyo 2025, National Stadium, Tokyo";
+    expect(racesForCompetition(blocks, `${comp} - Combined Events`).map((r) => r.name)).toEqual(["Combined - Group"]);
+    const sf = mainRaces(blocks).filter((r) => r.name.startsWith("Semifinal")).flatMap((r) => r.entries);
+    expect(prelimPlacing(mainRaces(blocks), { id: sf.find((e) => e.qualified)!.athleteId! })?.place).toBe(0);
   });
 });
 
 describe("Meisterschaft im offenen Rennen", () => {
-  it("findet den Meisterschaftsplatz (DM im Hannover-Marathon 2026, echte Daten)", async () => {
-    const { blocksFromEventTitles, championshipPlacing, mainRaces } = await import("../importer/placings");
-    const { readFileSync } = await import("node:fs");
-    const data = JSON.parse(readFileSync("tests/fixtures/wa-event-7236399-10229634.json", "utf8"));
-    const blocks = blocksFromEventTitles(data.eventTitles, 10229634);
-    expect(blocks.map((b) => [b.category, b.title])).toEqual([["E", null], ["B", "German Marathon Ch."]]);
-    expect(championshipPlacing(blocks, { id: 14682657, name: "Tom THURLEY" }))
-      .toEqual({ place: 1, category: "B", title: "German Marathon Ch.", mainCategory: "E" });
-    expect(championshipPlacing(blocks, { name: "Archie CASTEEL" })).toBeNull();   // nicht in der DM-Wertung
-    expect(mainRaces(blocks).flatMap((r) => r.entries).find((e) => e.name === "Tom THURLEY")?.place).toBe(6);
+  it("NK 10 km im BIG10 Rotterdam 2026 (echte Daten): eigener Block mit Titel und Kategorie", () => {
+    const men = blocksFromDays(days(7240531), 10229507);
+    expect(men.map((b) => [b.title, b.category])).toEqual([[null, null], ["Dutch 10km Ch.", "B"]]);
+    expect(championshipPlacing(men, { id: 14548039 }, "10 Kilometres Road")).toEqual({ place: 1, category: "B", title: "Dutch 10km Ch." });
+    // über beide Läufe der Meisterschaft; im offenen Rennen Platz 6
+    expect(championshipPlacing(men, { id: 14759519 }, "10 Kilometres Road")?.place).toBe(3);
+    expect(combinedPlace(mainRaces(men), null, { id: 14759519 }, "10 Kilometres Road")).toBe(6);
+    const women = blocksFromDays(days(7240531), 10229537);
+    expect(championshipPlacing(women, { id: 14911316 }, "10 Kilometres Road")?.place).toBe(1);
+    expect(combinedPlace(mainRaces(women), null, { id: 14911316 }, "10 Kilometres Road")).toBe(3);
+  });
+
+  it("keine Meisterschaft: Block wie „U20 Events“ (Adventscup) oder nur eine Wertung", () => {
+    expect(championshipPlacing(blocksFromDays(days(7246754), 10229529), { id: 1 })).toBeNull();
+    expect(championshipPlacing(blocksFromDays(days(7190593), 10229501), { id: 1 })).toBeNull();
   });
 });
 
