@@ -345,7 +345,7 @@ const VIEWS = {
   'Benachrichtigungen sind in den Browser- bzw. Handy-Einstellungen blockiert.': 'Meldingen zijn geblokkeerd in de instellingen van de browser of telefoon.',
   'Ausschalten': 'Uitzetten', 'Einschalten': 'Aanzetten',
   // Spieltage, Tabelle, Punkte
-  'Noch kein Spieltag begonnen – der erste startet am {}.': 'Nog geen speelronde begonnen – de eerste start op {0}.', 'Noch keine Spieltage angelegt.': 'Nog geen speelrondes aangemaakt.',
+  'Noch keine Spieltage angelegt.': 'Nog geen speelrondes aangemaakt.',
   'Spielplan': 'Speelschema', 'Lege die Spieltage unter Mehr → Admin an (z. B. {}).': 'Maak de speelrondes aan onder Meer → Beheer (bijv. {0}).',
   'Der Admin hat noch keine Spieltage festgelegt.': 'De beheerder heeft nog geen speelrondes vastgelegd.', 'eingefroren': 'bevroren', 'abgeschlossen': 'afgesloten',
   'als Nächstes': 'hierna', 'geplant': 'gepland', '{} bis {} · frei bis {}': '{0} tot {1} · vrij tot {2}', '{}{} bis {}': '{0}{1} tot {2}',
