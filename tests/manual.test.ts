@@ -116,6 +116,23 @@ describe("Ergebnisse nachtragen", () => {
   });
 });
 
+describe("Neuberechnung nur für einzelne Athleten (Nachtrag muss in der App schnell gehen)", () => {
+  it("rechnet nur die genannten Athleten neu – mit demselben Ergebnis wie die volle Neuberechnung", async () => {
+    await db.query("select rebuild_results(null)");
+    const all = async () => (await db.all("select athlete_id, label, points::text p, pb_points::text pb from results order by 1, 2")).map((r) => Object.values(r).join("|"));
+    const before = await all();
+    await db.query("insert into athlete_pb_before (athlete_id, discipline, mark) values ('wa-1001', '10 Kilometres Road', '30:00')");
+    await db.query("update wa_results set result_score = result_score + 10 where athlete_id in ('wa-1001', 'wa-1002')");
+    await db.query("select rebuild_results(null, array['wa-1001'])");
+    const scoped = await all();
+    // wa-1002 bleibt unverändert (nicht genannt), wa-1001 ist neu berechnet
+    expect(scoped.filter((r) => r.startsWith("wa-1002|"))).toEqual(before.filter((r) => r.startsWith("wa-1002|")));
+    expect(scoped.filter((r) => r.startsWith("wa-1001|"))).not.toEqual(before.filter((r) => r.startsWith("wa-1001|")));
+    await db.query("select rebuild_results(null)");
+    expect((await all()).filter((r) => r.startsWith("wa-1001|"))).toEqual(scoped.filter((r) => r.startsWith("wa-1001|")));
+  });
+});
+
 describe("Nachträge: Staffeln, Bearbeiten, Land", () => {
   beforeEach(async () => {
     await db.query("select fit_scoring_coefficients()");

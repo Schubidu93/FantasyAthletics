@@ -130,8 +130,9 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
   bekannte Ergebnisse behalten ihre bisherigen Namen (`adoptKnown`: Cross-Distanz, Wettkampfteile, Wind kamen nur von der alten
   Schnittstelle). Neue Cross-Ergebnisse haben vorerst keine Distanz. Ende-zu-Ende-Test: `tests/importer.test.ts`
   (Nachbau der Profilseite `tests/wa-page.ts` und der Supabase-Schnittstelle), echte Daten in `tests/fixtures/wa-site-results-*.json`.
-- Nachträge: `wa_results.source = 'manual'` (+ `source_url`), angelegt über `add_manual_result`; der Importer löscht/überschreibt
-  nur `source = 'wa'`. WA-Punkte (`wa_points`) aus den offiziellen WA-Tabellen `wa_scoring_tables` (`research/build_wa_scoring.py` → `research/wa_scoring.txt`,
+- Nachträge: `wa_results.source = 'manual'` (+ `source_url`), angelegt über `save_manual_result`; der Importer löscht/überschreibt
+  nur `source = 'wa'`. Nachtrag, Rekord und Meisterschaftsplatz von Hand rechnen nur die betroffenen Athleten neu
+  (`rebuild_results(datum, array[athlet])`, ohne `refresh_pool`) – sonst bricht die App-Anfrage nach wenigen Sekunden ab. WA-Punkte (`wa_points`) aus den offiziellen WA-Tabellen `wa_scoring_tables` (`research/build_wa_scoring.py` → `research/wa_scoring.txt`,
   PDF über Ablauf „WA-Punktetabellen laden“), sonst aus `scoring_coefficients` (Parabel je Disziplin/Geschlecht aus WA-Ergebnissen, nachts neu berechnet).
   RaceResult/LADV nicht automatisch abrufen (siehe `research/fremdquellen-notizen.md`).
 - Rohdaten in `wa_results`; `rebuild_results()` berechnet daraus die Punkte in `results` (die Spiellogik von UCI Fantasy liest nur `results`).
