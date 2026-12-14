@@ -50,6 +50,7 @@ const CODE_NAME: Record<string, string> = {
 export function codeEvent(code: string): string | null | undefined {
   const c = code.trim().toUpperCase().replace(/SH$/, "");   // Halle wie draußen
   if (CODE_NAME[c]) return CODE_NAME[c];
+  if (c === "HMARBC") return null;   // gemischtes Halbmarathon-Rennen der Straßenlauf-WM (Yangzhou 2027), kein Einzelrennen
   if (/^\d+X/.test(c) || /^X(?!SE$|C$)/.test(c) || /^(HJ|PV|LJ|TJ|SP|DT|HT|JT|DEC|HEP|PEN|\d+H)Y/.test(c) || /U\d{2}$/.test(c)) return null;
   let m: RegExpMatchArray | null;
   if ((m = c.match(/^(\d+)H$/))) return `${m[1]}mH`;
