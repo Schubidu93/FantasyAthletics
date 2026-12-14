@@ -20,3 +20,17 @@ for (const f of readdirSync("probe-out").filter((f) => f.endsWith("-html.txt")).
     }
   }
 }
+
+// Server-Aktionen (Next.js): Kennungen im JavaScript der Seiten suchen
+if (process.env.ACTIONS) {
+  const raw = readFileSync("probe-out/1-html.txt", "utf8");
+  const base = raw.split("\n")[0];
+  const scripts = [...new Set([...raw.matchAll(/<script[^>]+src="([^"]+\.js[^"]*)"/g)].map((m) => new URL(m[1], base).href))];
+  console.log(`\nSCRIPTS ${scripts.length}`);
+  for (const src of scripts) {
+    const js = await (await fetch(src, { headers: { "User-Agent": "AthleticsFantasy/1.0 (+https://github.com/Schubidu93/FantasyAthletics)" } })).text();
+    for (const m of js.matchAll(/createServerReference\)?\(\s*"([0-9a-f]{40,})"[^)]{0,200}\)/g)) console.log(`ACTION ${src.split("/").pop()} ${m[0].slice(0, 300)}`);
+    for (const m of js.matchAll(/"([0-9a-f]{40,44})"/g)) { const i = m.index ?? 0; console.log(`HEX ${src.split("/").pop()} ${js.slice(Math.max(0, i - 150), i + 200)}`); }
+    await new Promise((r) => setTimeout(r, 300));
+  }
+}

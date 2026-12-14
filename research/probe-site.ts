@@ -43,10 +43,10 @@ const short = (s: string, n = 600) => (s.length > n ? `${s.slice(0, n)}…` : s)
 const browser = await chromium.launch();
 const ua = await (await browser.newPage()).evaluate(() => navigator.userAgent);   // ehrlich: HeadlessChrome + App-Name
 const page = await browser.newPage({ userAgent: `${ua} AthleticsFantasy-Probe` });
-page.on("request", (r) => {
+page.on("request", async (r) => {
   const t = r.resourceType();
   if (t !== "fetch" && t !== "xhr") return;
-  const h = r.headers();
+  const h = await r.allHeaders().catch(() => r.headers());
   const keys = Object.keys(h).filter((k) => r.method() === "POST" ? !/cookie/i.test(k) : /key|auth|token/i.test(k))
     .map((k) => `${k}=${r.method() === "POST" ? h[k] : `${h[k].slice(0, 6)}…`}`);
   console.log(`REQ ${r.method()} ${r.url()} ${keys.join(" ")}\n    BODY ${short(r.postData() || "")}`);
