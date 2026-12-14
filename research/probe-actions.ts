@@ -12,6 +12,8 @@ async function discover(page: string) {
   }
 }
 for (const c of calls) {
+  // action "*": alle Server-Aktionen der Seite auflisten
+  if (c.action === "*") { await discover(c.page); console.log(`\n### Aktionen auf ${c.page}:\n${[...ids.keys()].sort().join(" ")}`); continue; }
   if (!ids.has(c.action)) await discover(c.page);
   const id = ids.get(c.action);
   if (!id) { console.log(`\n### ${c.action}: keine Kennung`); continue; }

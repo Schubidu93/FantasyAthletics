@@ -11,7 +11,7 @@ on:
         description: Suchwörter im Seitenquelltext (mit | getrennt)
         required: false
       click:
-        description: Reiter zum Antippen (mit | getrennt, z. B. Results|Bests)
+        description: Reiter zum Antippen (mit | getrennt, z. B. Results|Bests; sel:CSS-Auswahl), raw = nur Rohtext, actions = Server-Aktionen
         required: false
 
 permissions:
