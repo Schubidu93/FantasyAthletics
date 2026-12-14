@@ -9,6 +9,16 @@ const PAGES = (process.env.PAGES || [
   "https://worldathletics.org/competition/calendar-results/results/7181228",
 ].join(" ")).split(/\s+/).filter(Boolean);
 
+// Alte GraphQL-Schnittstelle (bis 14.12.2026 im JavaScript der Website): antwortet sie noch?
+const OLD_HOSTS = ["4897", "4875", "4861"].map((n) => `https://graphql-prod-${n}.edge.aws.worldathletics.org/graphql`);
+const OLD_KEYS = ["da2-wwstcy3ygvbrvmxohiq72k4szq", "da2-jkcja3ykujbf3cz64fs7w5gl6m"];
+for (const url of OLD_HOSTS) for (const key of OLD_KEYS) {
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json", "x-api-key": key },
+    body: JSON.stringify({ query: "query { getSingleCompetitorResultsDate(id: 14399838, resultsByYear: 2026) { resultsByDate { date competition mark } } }" }),
+    signal: AbortSignal.timeout(20_000) }).catch((e) => ({ status: 0, text: async () => String(e.cause?.code || e.message) }) as unknown as Response);
+  console.log(`GRAPHQL ${url} ${key.slice(0, 8)}… → ${res.status} ${(await res.text()).slice(0, 300)}`);
+}
+
 const short = (s: string, n = 600) => (s.length > n ? `${s.slice(0, n)}…` : s);
 
 const browser = await chromium.launch();
