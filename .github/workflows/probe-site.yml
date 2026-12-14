@@ -37,7 +37,7 @@ jobs:
         if: inputs.click == 'raw'
         env:
           FIND: ${{ inputs.find }}
-          ACTIONS: '1'
+          ACTIONS: fetchResultsData|getAthleteResultsByLimitsData|getCompetitionResultsView|getTopListsData|azureSearchForgeEntities|getRecordsByDisciplineData
       - if: inputs.click != 'raw'
         run: npx playwright install --with-deps chromium || npx playwright install chromium
       - run: npx tsx research/probe-site.ts

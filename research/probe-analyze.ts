@@ -30,7 +30,15 @@ if (process.env.ACTIONS) {
   for (const src of scripts) {
     const js = await (await fetch(src, { headers: { "User-Agent": "AthleticsFantasy/1.0 (+https://github.com/Schubidu93/FantasyAthletics)" } })).text();
     for (const m of js.matchAll(/createServerReference\)?\(\s*"([0-9a-f]{40,})"[^)]{0,200}\)/g)) console.log(`ACTION ${src.split("/").pop()} ${m[0].slice(0, 300)}`);
-    for (const m of js.matchAll(/"([0-9a-f]{40,44})"/g)) { const i = m.index ?? 0; console.log(`HEX ${src.split("/").pop()} ${js.slice(Math.max(0, i - 150), i + 200)}`); }
+    for (const name of (process.env.ACTIONS || "").split("|")) {
+      const def = js.match(new RegExp(`([\\w$]+)=\\(0,[\\w$.]+createServerReference\\)\\("[0-9a-f]+",[^)]*"${name}"\\)`));
+      if (!def) continue;
+      console.log(`DEF ${name} var=${def[1]}`);
+      // Aufrufstellen der Variablen im selben Skript
+      const re = new RegExp(`[^\\w$.]${def[1].replace(/\$/g, "\\$")}\\(`, "g");
+      let k = 0;
+      for (const m of js.matchAll(re)) { if (k++ > 3) break; const i = m.index ?? 0; console.log(`CALL ${name}: ${js.slice(Math.max(0, i - 700), i + 500)}`); }
+    }
     await new Promise((r) => setTimeout(r, 300));
   }
 }
