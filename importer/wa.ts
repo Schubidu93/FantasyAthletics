@@ -120,6 +120,22 @@ export function errorText(e: unknown): string {
   return cause ? `${err.message} (${cause})` : err.message;
 }
 
+/** Bei Weiterleitungsschleifen: die ersten Weiterleitungen (Status und Ziel, ohne Cookies) für die Fehlermeldung */
+async function redirectTrail(url: string): Promise<string> {
+  const hops: string[] = [];
+  try {
+    let next = url;
+    for (let i = 0; i < 4; i++) {
+      const res = await fetch(next, { headers: { "User-Agent": USER_AGENT }, redirect: "manual", signal: AbortSignal.timeout(30_000) });
+      const loc = res.headers.get("location");
+      hops.push(`${res.status}${loc ? ` → ${loc}` : ""}${res.headers.get("set-cookie") ? " (setzt Cookie)" : ""}`);
+      if (!loc || res.status < 300 || res.status >= 400) break;
+      next = new URL(loc, next).href;
+    }
+  } catch (e) { hops.push(errorText(e)); }
+  return hops.length ? ` [${hops.join("; ")}]` : "";
+}
+
 async function fetchText(url: string, tries = 3): Promise<string> {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -127,7 +143,7 @@ async function fetchText(url: string, tries = 3): Promise<string> {
       if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
       return await res.text();
     } catch (e) {
-      if (attempt >= tries) throw new Error(`GET ${url}: ${errorText(e)}`);
+      if (attempt >= tries) throw new Error(`GET ${url}: ${errorText(e)}${await redirectTrail(url)}`);
       await sleep(1000 * 2 ** attempt);
     }
   }
