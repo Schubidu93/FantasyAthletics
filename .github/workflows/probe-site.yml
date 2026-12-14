@@ -1,0 +1,28 @@
+name: WA-Website erkunden
+
+# Öffnet einige Seiten der (neuen) WA-Website im Browser und schreibt die genutzten Schnittstellen ins Log.
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: Adressen (mit Leerzeichen getrennt, leer = Standardauswahl)
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium || npx playwright install chromium
+      - run: npx tsx research/probe-site.ts
+        env:
+          PAGES: ${{ inputs.pages }}
