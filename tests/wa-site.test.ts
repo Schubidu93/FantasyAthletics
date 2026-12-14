@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { actionIdsFromScript, actionResult, adoptKnown, athleteBests, athleteHeader, competitionLabel, countChanges, disciplineName, jsonAfter, pageData, seasonResults, toplistRows, type SiteResult, type SiteToplist } from "../importer/wa-site";
+import { actionIdsFromScript, actionResult, adoptKnown, athleteBests, athleteHeader, disciplineById, competitionLabel, countChanges, disciplineName, jsonAfter, pageData, seasonResults, toplistRows, type SiteResult, type SiteToplist } from "../importer/wa-site";
 import { TOPLIST_DISCIPLINES } from "../importer/disciplines";
 import { WA_DISCIPLINES } from "../importer/wa-disciplines";
 import { athletePage, progressionPage } from "./wa-page";
@@ -156,7 +156,8 @@ describe("Bestleistungen (Profil → Progression)", () => {
     const decPbs = Object.fromEntries(currentPbs("wa-14854181", dec.pbs, known).map((p) => [p.discipline, p.mark]));
     expect(decPbs["Decathlon"]).toBeTruthy();
     expect(decPbs["High Jump"]).toBe("2.00");       // mehr ist besser
-    expect(dec.unknown.every((id) => !WA_DISCIPLINES[id])).toBe(true);
+    expect(dec.unknown.every((id) => !disciplineById(id))).toBe(true);
+    expect(disciplineById(10229540)).toBe("20 Kilometres Road");   // nur als Toplisten-Disziplin bekannt
   });
 
   it("Athlet ohne Bestleistungen: leer; fehlender Abschnitt: Fehler statt alles zu löschen", () => {
