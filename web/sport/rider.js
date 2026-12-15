@@ -59,7 +59,8 @@ async function loadRider(slug, league) {
   const toplists = (await rpc('athlete_toplists', { p_athlete: slug }) || []).sort((a, b) =>
     b.year - a.year || discOrder(a.discipline, b.discipline)
     || discLabel(a.discipline).localeCompare(discLabel(b.discipline)));
-  const pbs = (await q(sb.from('athlete_pbs').select('discipline,mark,date,result_score').eq('athlete_id', slug)))
+  // Bestleistungen laut WA, dazu bessere Nachträge (athlete_bests)
+  const pbs = (await rpc('athlete_bests', { p_athlete: slug }) || [])
     .sort((a, b) => discOrder(a.discipline, b.discipline));
   // Platz je Jahr nur unter den in der Liga wählbaren Athleten (Land, Geschlecht, Bereiche)
   const season = league ? Object.fromEntries((await rpc('athlete_league_ranks', { p_league: league, p_athlete: slug }) || []).map((x) => [x.year, x])) : {};
