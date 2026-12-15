@@ -180,3 +180,19 @@ describe("Nachträge: Staffeln, Bearbeiten, Land", () => {
     expect((await db.all("select competition_id from athlete_competitions(array['wa-1'])")).map((r) => r.competition_id)).toContain(id);
   });
 });
+
+describe("Bestleistungen im Profil", () => {
+  it("Nachträge zählen, wenn sie besser sind oder WA keine Bestleistung kennt (keine Staffeln, kein Rückenwind)", async () => {
+    await db.query(`insert into athlete_pbs (athlete_id, discipline, mark, date, result_score) values
+                      ('wa-1000', '10 Kilometres Road', '30:00', '2024-05-01', 1100), ('wa-1001', '10 Kilometres Road', '31:00', '2024-05-01', 1050)`);
+    await db.query(`insert into wa_results (athlete_id, date, competition, discipline, race, wa_race, mark, result_score, source, not_legal) values
+                      ('wa-1000', $1, 'Stadtlauf', '10 Kilometres Road', 'F', 'F', '29:40', 1120, 'manual', false),
+                      ('wa-1001', $1, 'Stadtlauf', '10 Kilometres Road', 'F', 'F', '31:30', 1030, 'manual', false),
+                      ('wa-1001', $1, 'Halbmarathon', 'Half Marathon', 'F', 'F', '1:08:00', 1080, 'manual', false),
+                      ('wa-1001', $1, 'Sprint', '100 Metres', 'F', 'F', '10.20', 1150, 'manual', true)`, [D]);
+    const bests = async (a: string) => (await db.all("select discipline, mark, source from athlete_bests($1) order by discipline", [a]))
+      .map((r) => `${r.discipline} ${r.mark} ${r.source}`);
+    expect(await bests("wa-1000")).toEqual(["10 Kilometres Road 29:40 manual"]);
+    expect(await bests("wa-1001")).toEqual(["10 Kilometres Road 31:00 wa", "Half Marathon 1:08:00 manual"]);
+  });
+});

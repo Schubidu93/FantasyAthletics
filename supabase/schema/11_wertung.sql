@@ -668,3 +668,21 @@ begin
    where p_matchday is null or s.matchday_id = p_matchday
    order by s.result_date desc, s.points desc;
 end $$;
+
+-- Bestleistungen fürs Profil: laut World Athletics (athlete_pbs), dazu Nachträge (wa_results.source = 'manual'), die besser
+-- sind oder in Disziplinen ohne WA-Bestleistung liegen. Wie beim PB-Bonus nur gültige Einzelleistungen (keine Staffeln,
+-- Zwischenzeiten, Mehrkampf-Teile, kein Rückenwind).
+create or replace function athlete_bests(p_athlete text)
+returns table (discipline text, mark text, date date, result_score int, source text)
+language sql stable security definer set search_path = public as $$
+  select distinct on (c.discipline) c.discipline, c.mark, c.date, c.result_score, c.source
+    from (select b.discipline, b.mark, b.date, b.result_score, 'wa' source, _mark_cost(b.discipline, b.mark) cost, 0 prio
+            from athlete_pbs b where b.athlete_id = p_athlete
+          union all
+          select w.discipline, w.mark, w.date, w.result_score, 'manual', _mark_cost(w.discipline, w.mark), 1
+            from wa_results w
+           where w.athlete_id = p_athlete and w.source = 'manual' and w.relay is null and not _is_relay(w.discipline)
+             and not w.not_legal and not _is_split(w.competition, w.remark) and coalesce(w.wa_race, '') !~ '^CE'
+             and _mark_cost(w.discipline, w.mark) is not null) c
+   order by c.discipline, c.cost nulls last, c.prio, c.date;
+$$;
