@@ -129,7 +129,7 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
   (`fetchCompetitionDays`, alle Tage eines Wettkampfs) → `blocksFromDays` in `placings.ts` (Blöcke mit Überschrift „Titel - Kategorie“,
   z. B. „Dutch 10km Ch. - B“, Hauptwertung ohne). Nur für neue oder höchstens 14 Tage alte Ergebnisse (`DETAIL_DAYS`).
 - Ergebnisse: Profilseite `…/en/athletes/a-<WA-ID>/results` (neueste Saison des Athleten, mit WA-Punkten); ältere Jahre wie die Jahresauswahl der Seite über die Server-Aktion `fetchResultsData` (`[[<DE_API_BASE_URL>/athlete-profile/<ID>/results-by-year/<Jahr>, "<Jahr>"], {}]`, nur Jahre aus `activeSeasons`; Vorjahr nachts im Januar, bei „Athlet hinzufügen“ und per Ablauf mit „Vorjahr“). Stündlich
-  alle Kader-Athleten und die 30 am längsten nicht geprüften übrigen, nachts neue Athleten, Kader und ein Siebtel; Toplisten-Signal
+  alle Kader-Athleten und die 30 am längsten nicht geprüften übrigen, nachts neue Athleten, Kader und ein Siebtel; Toplisten-Signal (Leistung in der Topliste, Ergebnis fehlt: 3 Tage stündlich, dann täglich bis 14 Tage, `toplist-signal.ts`)
   wie bisher. Ohne Änderung keine Neuberechnung. Disziplinnamen über die WA-Kennung (`importer/wa-disciplines.ts`); schon
   bekannte Ergebnisse behalten ihre bisherigen Namen (`adoptKnown`: Cross-Distanz, Wettkampfteile, Wind kamen nur von der alten
   Schnittstelle). Bei neuen Cross-/Straßenlauf-Ergebnissen hängt `resolveEventPlacings` die Strecke aus der Überschrift des

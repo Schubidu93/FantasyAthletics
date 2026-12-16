@@ -18,11 +18,15 @@ describe("toplistMisses", () => {
     expect(toplistMisses(entries, have, new Map(), today)).toEqual([{ athlete_id: "wa-1", year: 2026 }]);
   });
 
-  it("gibt nach 3 Tagen auf, wenn der Athlet danach geladen wurde", () => {
+  it("nach 3 Tagen nur noch einmal am Tag (WA trägt manche Ergebnisse erst Tage später im Profil ein)", () => {
     const entries = [{ athlete_id: "wa-1", date: "2026-12-01" }];
-    // zuletzt geladen 2 Tage nach der Leistung → weiter versuchen
-    expect(toplistMisses(entries, new Set(), new Map([["wa-1|2026", "2026-12-03T10:00:00Z"]]), today)).toHaveLength(1);
-    // zuletzt geladen 4 Tage danach → aufgeben
-    expect(toplistMisses(entries, new Set(), new Map([["wa-1|2026", "2026-12-05T10:00:00Z"]]), today)).toEqual([]);
+    const miss = (last: string) => toplistMisses(entries, new Set(), new Map([["wa-1|2026", last]]), today);
+    // zuletzt geladen 2 Tage nach der Leistung → weiter stündlich
+    expect(miss("2026-12-03T10:00:00Z")).toHaveLength(1);
+    // später geladen, aber vor gestern → noch einmal versuchen
+    expect(miss("2026-12-05T10:00:00Z")).toHaveLength(1);
+    // gestern oder heute schon geladen → heute nicht mehr
+    expect(miss("2026-12-07T10:00:00Z")).toEqual([]);
+    expect(miss("2026-12-08T02:00:00Z")).toEqual([]);
   });
 });
