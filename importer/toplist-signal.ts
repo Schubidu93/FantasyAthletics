@@ -1,6 +1,6 @@
 /** Toplisten-Signal: Leistungen der letzten TOPLIST_DAYS Tage laut Topliste, die in wa_results fehlen → Athlet nachladen.
- *  WA führt manche Ergebnisse nicht im Sammelabruf (z. B. US-College-Meetings). Nach TOPLIST_PATIENCE Tagen ab der Leistung
- *  wird nicht mehr nachgeladen, wenn der Athlet seitdem schon einmal geladen wurde (sonst stündlich bis dahin). */
+ *  WA führt manche Ergebnisse nicht im Sammelabruf (z. B. US-College-Meetings) oder trägt sie erst Tage später im Profil ein.
+ *  Bis TOPLIST_PATIENCE Tage nach der Leistung stündlich, danach nur noch einmal am Tag (bis TOPLIST_DAYS). */
 export const TOPLIST_DAYS = 14;
 const TOPLIST_PATIENCE = 3;
 export function toplistMisses(entries: { athlete_id: string; date: string }[], have: Set<string>, checked: Map<string, string>,
@@ -12,7 +12,8 @@ export function toplistMisses(entries: { athlete_id: string; date: string }[], h
     const year = Number(e.date.slice(0, 4));
     const last = checked.get(`${e.athlete_id}|${year}`);
     const giveUp = new Date(Date.parse(e.date) + TOPLIST_PATIENCE * 864e5).toISOString();
-    if (last && last >= giveUp) continue;
+    const dayAgo = new Date(Date.parse(today) - 864e5).toISOString();
+    if (last && last >= giveUp && last >= dayAgo) continue;   // nach der Geduld: höchstens einmal am Tag
     out.set(`${e.athlete_id}|${year}`, { athlete_id: e.athlete_id, year });
   }
   return [...out.values()];
