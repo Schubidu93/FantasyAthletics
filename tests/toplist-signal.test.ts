@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { toplistMisses } from "../importer/toplist-signal";
 
-const today = "2026-12-08";
+const today = "2026-12-08T07:00:00Z";
 
 describe("toplistMisses", () => {
   it("lädt Athleten mit fehlender Toplisten-Leistung der letzten 14 Tage nach", () => {
@@ -23,9 +23,10 @@ describe("toplistMisses", () => {
     const miss = (last: string) => toplistMisses(entries, new Set(), new Map([["wa-1|2026", last]]), today);
     // zuletzt geladen 2 Tage nach der Leistung → weiter stündlich
     expect(miss("2026-12-03T10:00:00Z")).toHaveLength(1);
-    // später geladen, aber vor gestern → noch einmal versuchen
+    // später geladen, aber vor mehr als 24 Stunden → noch einmal versuchen
     expect(miss("2026-12-05T10:00:00Z")).toHaveLength(1);
-    // gestern oder heute schon geladen → heute nicht mehr
+    expect(miss("2026-12-07T06:00:00Z")).toHaveLength(1);
+    // in den letzten 24 Stunden schon geladen → noch nicht
     expect(miss("2026-12-07T10:00:00Z")).toEqual([]);
     expect(miss("2026-12-08T02:00:00Z")).toEqual([]);
   });

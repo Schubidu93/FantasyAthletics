@@ -103,7 +103,7 @@ await run(db, async () => {
         if (e2) throw new Error(`athlete_sync: ${e2.message}`);
         for (const r of sy ?? []) checked.set(`${r.athlete_id}|${r.year}`, r.checked_at);
       });
-      const misses = toplistMisses(tl, have, checked, today);
+      const misses = toplistMisses(tl, have, checked, started);
       for (const m of misses) add(bySlug.get(m.athlete_id)!, m.year);
       if (misses.length) summary += `; Topliste: ${misses.length} Athleten mit fehlendem Ergebnis nachgeladen`;
     }
