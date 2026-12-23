@@ -55,7 +55,7 @@ Der Zeitplaner läuft in der Datenbank (pg_cron, alle 15 Minuten, `scheduler_tic
 | Workflow | Wann | Was |
 |---|---|---|
 | Athletenpool laden (World Athletics) | täglich 6 Uhr | DE-Toplisten → Athleten, Disziplingruppe, Pool-Rang |
-| Ergebnisse laden (World Athletics) | stündlich 8–23 Uhr („neu“), 3 Uhr („nacht“) | Ergebnisse von den WA-Profilseiten der Athleten (laufende Saison, mit WA-Punkten). „neu“: alle Kader-Athleten und die 30 am längsten nicht geprüften übrigen. „nacht“: neue Pool-Athleten, alle Kader-Athleten und ein Siebtel der übrigen (`athlete_sync`). Von Hand „voll“: alle. Dazu Detailergebnisse (geteilte Finals, Vorrunden, Meisterschaften) für neue Ergebnisse. Danach Punkte, Saisonwertung, Stichtage |
+| Ergebnisse laden (World Athletics) | stündlich 8–23 Uhr („neu“), 3 Uhr („nacht“) | Ergebnisse von den WA-Profilseiten der Athleten (laufende Saison, mit WA-Punkten). „neu“: alle Kader-Athleten und die 30 am längsten nicht geprüften übrigen. „nacht“: neue Pool-Athleten, alle Kader-Athleten und ein Siebtel der übrigen (`athlete_sync`). Von Hand „voll“: alle. Wettkampf-Signal: bis 5 Tage nach dem Ende jedes Wettkampfs (aus Ergebnissen oder Kalender) die Ergebnisliste prüfen und fehlende Pool-Athleten sofort laden. Dazu Detailergebnisse (geteilte Finals, Vorrunden, Meisterschaften) für neue Ergebnisse. Danach Punkte, Saisonwertung, Stichtage |
 | Benachrichtigungen senden | nach jedem Ergebnisabruf und bei neuen Nachrichten | Web-Push (Waiver, Draft, „Du bist dran“, neue Punkte …) |
 | Feedback senden | direkt nach dem Absenden in der App | E-Mail mit Text und Bildern an den Betreiber |
 | App veröffentlichen | bei Änderungen an `web/` auf `main` | App auf GitHub Pages |
