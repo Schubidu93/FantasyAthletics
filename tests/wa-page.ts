@@ -10,8 +10,13 @@ const page = (data: string, head = "") => {
 /** Skript der Seite mit der Server-Aktion der Jahresauswahl (Kennung wie im echten JavaScript) */
 export const ACTIONS_SCRIPT = "/en/_next/static/chunks/results.js";
 export const RESULTS_ACTION = "6042ffb037cac546a5e199a9302694ce94d06003ce";
+export const COMPETITION_ACTION = "40c1e2f0a9b8d7c6e5f4a3b2c1d0e9f8a7b6c5d4e3";
 export const actionsScript = () =>
-  `let f=(0,g.createServerReference)("${RESULTS_ACTION}",g.callServer,void 0,g.findSourceMapURL,"fetchResultsData");`;
+  `let f=(0,g.createServerReference)("${RESULTS_ACTION}",g.callServer,void 0,g.findSourceMapURL,"fetchResultsData");` +
+  `let h=(0,g.createServerReference)("${COMPETITION_ACTION}",g.callServer,void 0,g.findSourceMapURL,"getCompetitionResultsView");`;
+
+/** Seite „Results“ eines Wettkampfs (Daten kommen über die Server-Aktion getCompetitionResultsView) */
+export const competitionPage = () => page("", `<script src="${ACTIONS_SCRIPT}" async=""></script>`);
 
 /** Profilseite „Results“: alle Saisons in der Jahresauswahl, Ergebnisse nur der neuesten (ältere über fetchResultsData) */
 export function athletePage(seasons: Record<string, object[]>): string {

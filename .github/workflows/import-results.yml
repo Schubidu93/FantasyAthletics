@@ -2,7 +2,7 @@ name: Ergebnisse laden (World Athletics)
 
 # Gestartet vom Zeitplaner in der Datenbank:
 # - stündlich 8–23 Uhr "neu": Profilseiten der Kader-Athleten, dazu einige der am längsten nicht geprüften übrigen
-#   und Athleten mit neuer Leistung in der Topliste
+#   und Athleten mit neuer Leistung in der Topliste; bis 5 Tage nach jedem Wettkampf dessen Ergebnisliste (fehlende Teilnehmer nachladen)
 # - 3 Uhr "nacht": neue Pool-Athleten sowie Kader-Athleten und ein Siebtel der übrigen zur Kontrolle
 # Von Hand: "voll" lädt alle Athleten komplett, mit „Vorjahr“ auch das letzte Jahr (über die Jahresauswahl der WA-Profilseite).
 

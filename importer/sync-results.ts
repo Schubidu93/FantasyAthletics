@@ -3,6 +3,8 @@
 // MODUS=neu   (stündlich 8–23 Uhr): alle Kader-Athleten (ihre Punkte zählen), dazu die HOURLY am längsten nicht
 //             geprüften übrigen Athleten und Athleten mit neuer Leistung in der Topliste, aber fehlendem Ergebnis.
 // MODUS=nacht (3 Uhr): neue Athleten, alle Kader-Athleten und ein Siebtel der übrigen (fängt Korrekturen ab).
+// Wettkampf-Signal (neu/nacht): Wettkämpfe bis 5 Tage nach dem Ende (bekannt aus Ergebnissen oder dem Kalender) – ihre
+//             Ergebnisseite zeigt alle Teilnehmer, fehlende Pool-Athleten werden im selben Lauf nachgeladen.
 // MODUS=voll  (von Hand): alle Athleten für RESULT_YEARS komplett.
 // Die Profilseite zeigt die neueste Saison des Athleten, ältere Jahre lädt fetchAthleteResults wie die Jahresauswahl der Seite.
 //
@@ -14,6 +16,7 @@
 import { adminClient, chunked, currentYear, rpc, run, selectAll } from "./supabase";
 import { blocksFromDays, championshipPlacing, combinedPlace, partTitle, isPrelimRace, isSplitFinal, prelimPlacing, racesForCompetition, PRELIM_CATEGORIES,
   type EventBlock, type SiteDayView } from "./placings";
+import { SIGNAL_DAYS, SIGNAL_MAX, competitionMisses } from "./competition-signal";
 import { TOPLIST_DAYS, toplistMisses } from "./toplist-signal";
 import { RateLimitError, sleep } from "./wa";
 import { adoptKnown, countChanges, fetchAthleteResults, fetchCompetitionCategory, fetchCompetitionDays } from "./wa-site";
@@ -27,6 +30,8 @@ const db = adminClient();
  *  kostet eine Abfrage je Tag */
 const DETAIL_DAYS = 14;
 /** Wettkampf ist selbst eine Meisterschaft (dann gibt es kein offenes Rennen daneben) */
+/** Ergebnisseiten der Wettkämpfe (alle Tage), je Lauf nur einmal geladen: Wettkampf-Signal und Detailergebnisse */
+const dayCache = new Map<number, Promise<SiteDayView[]>>();
 const CHAMPIONSHIP = /\bCh\.|Championships?|Meisterschaft|Kampioenschap/i;
 type Row = Record<string, unknown>;
 type Athlete = { slug: string; id: number; name: string };
@@ -54,7 +59,9 @@ await run(db, async () => {
   // ---- Was muss geladen werden? -------------------------------------------------------------
   const jobs: Job[] = [];
   const add = (a: Athlete, year: number) => {
-    if (!jobs.some((j) => j.slug === a.slug && j.year === year)) jobs.push({ slug: a.slug, id: a.id, year });
+    if (jobs.some((j) => j.slug === a.slug && j.year === year)) return false;
+    jobs.push({ slug: a.slug, id: a.id, year });
+    return true;
   };
   let summary = "";
   const synced = MODE === "voll" ? [] : await selectAll<{ athlete_id: string; year: number; checked_at: string }>((a, b) =>
@@ -151,6 +158,16 @@ await run(db, async () => {
     }
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+
+  // Wettkampf-Signal: fehlende Teilnehmer neuer Wettkämpfe gleich mitladen
+  if (MODE !== "voll" && !throttled) {
+    const more = await competitionSignal(rows, new Map(athletes.map((a) => [a.slug, a])), add, started);
+    if (more.jobs.length) {
+      queue.push(...more.jobs);
+      await Promise.all(Array.from({ length: CONCURRENCY }, worker));
+      summary += `; Wettkämpfe: ${more.jobs.length} Athleten aus ${more.competitions} Wettkämpfen nachgeladen`;
+    }
+  }
   if (failures.length > Math.max(5, jobs.length / 4)) throw new Error(`Zu viele Fehler:\n${failures.slice(0, 50).join("\n")}`);
   const years = [...new Set(loaded.map((j) => j.year))];
 
@@ -252,6 +269,57 @@ await run(db, async () => {
     `${unique.length} Ergebnisse (${adopted} schon bekannt, ${changes} Änderungen), ${scored} mit Punkten; ${placings}${problems}`;
 });
 
+/**
+ * Wettkampf-Signal: alle Wettkämpfe, die vor höchstens SIGNAL_DAYS Tagen zu Ende gingen (aus den Ergebnissen dieses Laufs, den
+ * gespeicherten Wettkämpfen und dem Kalender), werden auf ihrer Ergebnisseite geprüft; Pool-Athleten darauf ohne Ergebnis → Aufträge.
+ */
+async function competitionSignal(rows: Row[], bySlug: Map<string, Athlete>, add: (a: Athlete, year: number) => boolean, started: string) {
+  const today = started.slice(0, 10);
+  const since = new Date(Date.parse(today) - SIGNAL_DAYS * 864e5).toISOString().slice(0, 10);
+  const dates = new Map<number, string>();   // Wettkampf -> letzter Tag
+  const note = (id: number, d: string) => { if (id && d >= since && d <= today && !(String(dates.get(id) ?? "") >= d)) dates.set(id, d); };
+  for (const r of rows) if (r.wa_competition_id) note(Number(r.wa_competition_id), String(r.date));
+  const { data: comps, error } = await db.from("competitions").select("id, end_date").like("id", "wa-c%").gte("end_date", since);
+  if (error) throw new Error(`competitions: ${error.message}`);
+  for (const c of comps ?? []) note(Number(String(c.id).slice(4)), String(c.end_date));
+  const { data: cal, error: e2 } = await db.from("calendar_events").select("id, start_date, end_date")
+    .gte("start_date", new Date(Date.parse(since) - 14 * 864e5).toISOString().slice(0, 10)).lte("start_date", today);
+  if (e2) throw new Error(`calendar_events: ${e2.message}`);
+  for (const c of cal ?? []) note(Number(c.id), String(c.end_date ?? c.start_date));
+  if (!dates.size) return { jobs: [] as Job[], competitions: 0 };
+  // wer hat welche dieser Wettkämpfe schon (gespeichert oder in diesem Lauf geladen)
+  const have = new Set<string>();
+  await chunked([...dates.keys()], 100, async (chunk) => {
+    const res = await selectAll<{ athlete_id: string; wa_competition_id: number }>((a, b) => db.from("wa_results")
+      .select("athlete_id, wa_competition_id").in("wa_competition_id", chunk).order("id").range(a, b));
+    for (const r of res) have.add(`${r.athlete_id}|${r.wa_competition_id}`);
+  });
+  for (const r of rows) if (r.wa_competition_id) have.add(`${r.athlete_id}|${r.wa_competition_id}`);
+  const check = [...dates.keys()].sort((a, b) => dates.get(b)!.localeCompare(dates.get(a)!)).slice(0, SIGNAL_MAX);
+  const known = new Set(bySlug.keys());
+  const jobs: Job[] = [];
+  let competitions = 0;
+  for (const c of check) {
+    let days: SiteDayView[];
+    try {
+      if (!dayCache.has(c)) { await sleep(500); dayCache.set(c, Promise.resolve(await fetchCompetitionDays(c))); }
+      days = await dayCache.get(c)!;
+    } catch (e) {
+      if (e instanceof RateLimitError) break;
+      console.warn(`Wettkampf-Signal ${c}: ${(e as Error).message}`);
+      continue;
+    }
+    const year = Number(dates.get(c)!.slice(0, 4));
+    const before = jobs.length;
+    for (const slug of competitionMisses(days, c, known, have)) {
+      const a = bySlug.get(slug)!;
+      if (add(a, year)) jobs.push({ slug, id: a.id, year });
+    }
+    if (jobs.length > before) competitions++;
+  }
+  return { jobs, competitions };
+}
+
 /** Schlüssel eines WA-Ergebnisses (wie der eindeutige Schlüssel von wa_results): Rückenwind-Leistung und gültige Leistung
  *  derselben Runde sind zwei Ergebnisse */
 function resultKey(r: { athlete_id?: unknown; date?: unknown; discipline?: unknown; wa_race?: unknown; competition?: unknown; not_legal?: unknown }) {
@@ -294,7 +362,7 @@ async function resolveEventPlacings(rows: Row[], years: number[], names: Map<str
   const who = (r: Row) => ({ id: Number(String(r.athlete_id).slice(3)), name: names.get(String(r.athlete_id)) });
 
   // je Wettkampf einmal alle Tage laden, nacheinander (Pausen zwischen den Abfragen)
-  const days = new Map<number, Promise<SiteDayView[]>>();
+  const days = dayCache;
   let queue: Promise<unknown> = Promise.resolve();
   const serial = <T>(f: () => Promise<T>) => { const p = queue.then(f); queue = p.catch(() => undefined); return p; };
   const blocksFor = async (r: Row): Promise<EventBlock[]> => {

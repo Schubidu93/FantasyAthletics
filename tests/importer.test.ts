@@ -6,7 +6,7 @@ import { createServer, type Server } from "node:http";
 import { promisify } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { as, athlete, createUser, freshDb, urlFor, type Db } from "./db";
-import { ACTIONS_SCRIPT, RESULTS_ACTION, actionsScript, athletePage } from "./wa-page";
+import { ACTIONS_SCRIPT, COMPETITION_ACTION, RESULTS_ACTION, actionsScript, athletePage, competitionPage } from "./wa-page";
 
 const run = promisify(execFile);
 const Y = new Date().getFullYear();
@@ -17,7 +17,7 @@ const jan = (d: number) => `${Y}-01-${String(d).padStart(2, "0")}`;   // Tage im
 type Res = { date: string; competition: string; venue?: string; discipline: string; disciplineId: number; race: string; place: string;
   mark: string; score: number; category: string; competitionId: number };
 const wa = new Map<number, Res[] | "leer">();   // Athleten-ID -> Ergebnisse ("leer": Seite ohne Daten)
-const calls = { pages: [] as number[], years: [] as string[], other: 0 };
+const calls = { pages: [] as number[], years: [] as string[], competitions: [] as number[], other: 0 };
 let waServer: Server;
 let waUrl = "";
 
@@ -34,9 +34,30 @@ function seasonsOf(id: number): Record<string, object[]> {
   return seasons;
 }
 
+/** Ergebnisseite eines Wettkampfs: alle Athleten mit einem Ergebnis daraus (ein Tag, ein Lauf je Disziplin) */
+function competitionView(id: number) {
+  const byDisc = new Map<number, object[]>();
+  for (const [athleteId, rows] of wa) {
+    if (rows === "leer") continue;
+    for (const r of rows.filter((x) => x.competitionId === id)) {
+      byDisc.set(r.disciplineId, [...(byDisc.get(r.disciplineId) ?? []),
+        { rank: r.place.replace(".", ""), result: r.mark, athlete: { id: athleteId, firstName: "", lastName: "" } }]);
+    }
+  }
+  return { dayOptions: [], selectedDay: "1",
+    groups: [{ heading: null, disciplines: [...byDisc].map(([d, rows]) => ({ id: d, races: [{ roundLabel: "Final", rows }] })) }] };
+}
+
 /** Antwort der WA-Website: Profilseite (GET), Skript mit den Server-Aktionen, Jahresauswahl (POST fetchResultsData) */
 function handleWa(method: string, url: string, action: string | undefined, body: string): string | null {
   if (url === ACTIONS_SCRIPT) return actionsScript();
+  const c = url.match(/^\/en\/competitions\/calendar-results\/results\/(\d+)$/);
+  if (c) {
+    if (method !== "POST") return competitionPage();
+    if (action !== COMPETITION_ACTION) return null;
+    calls.competitions.push(Number(c[1]));
+    return `0:{"a":"$@1","f":"","b":"2.0.0"}\n1:${JSON.stringify(competitionView(Number(c[1])))}\n`;
+  }
   const m = url.match(/^\/en\/athletes\/[^/]*-(\d+)\/results$/);
   if (!m) { calls.other++; return null; }
   const id = Number(m[1]);
@@ -58,7 +79,7 @@ const PORT = 54391 + Math.floor(Math.random() * 500);
 const serviceJwt = `x.${Buffer.from(JSON.stringify({ role: "service_role" })).toString("base64url")}.x`;
 
 async function importer(modus: string, years = String(Y)) {
-  calls.pages = []; calls.years = []; calls.other = 0;
+  calls.pages = []; calls.years = []; calls.competitions = []; calls.other = 0;
   const { stdout } = await run("npx", ["tsx", "importer/sync-results.ts"], {
     env: { ...process.env, MODUS: modus, SUPABASE_URL: `http://localhost:${PORT}`, SUPABASE_SERVICE_KEY: serviceJwt,
            WA_SITE_URL: waUrl, WA_CONCURRENCY: "2", WA_HOURLY: "1", RESULT_YEARS: years },
@@ -183,6 +204,36 @@ describe("Ergebnisabruf", () => {
     const out = await importer("voll");
     expect(out).toMatch(/1 ohne Daten/);
     expect((await stored()).filter((s) => s.startsWith("wa-101"))).toEqual(before);
+  });
+
+  it("Wettkampf-Signal: bis 5 Tage nach dem Wettkampf übrige Teilnehmer aus dem Pool im selben Lauf nachladen", async () => {
+    // alle drei waren beim Wettkampf; stündlich dran sind nur wa-103 (Kader) und einer der beiden übrigen (WA_HOURLY=1)
+    wa.set(101, [res(jan(1), "800 Metres", "1:46.00", 1150, 7400101), res(today, "800 Metres", "1:47.00", 1130, 7400600)]);
+    wa.set(102, [res(jan(1), "1500 Metres", "4:05.00", 1120), res(today, "1500 Metres", "4:06.00", 1110, 7400600)]);
+    wa.set(103, [...(wa.get(103) as Res[]), res(today, "5000 Metres", "13:45.00", 1160, 7400600)]);
+    const out = await importer("neu");
+    expect(out).toMatch(/Wettkämpfe: 1 Athleten aus 1 Wettkämpfen nachgeladen/);
+    expect(calls.competitions).toContain(7400600);
+    expect(calls.pages.sort()).toEqual([101, 102, 103]);
+    const got = async () => (await db.all("select athlete_id from wa_results where wa_competition_id = 7400600 order by 1")).map((r) => r.athlete_id);
+    expect(await got()).toEqual(["wa-101", "wa-102", "wa-103"]);
+    // WA trägt später einen weiteren Teilnehmer nach: nächster Abruf prüft die Ergebnisseite wieder und lädt ihn
+    await athlete(db, 104, "Läufer D", "men", "800 Metres", 1150);
+    await db.query("select refresh_pool(null)");
+    await db.query("insert into athlete_sync (athlete_id, year, checked_at) values ('wa-104', $1, now())", [Y]);
+    wa.set(104, [res(today, "800 Metres", "1:48.00", 1120, 7400600)]);
+    expect(await importer("neu")).toMatch(/Wettkämpfe: 1 Athleten/);
+    expect(await got()).toEqual(["wa-101", "wa-102", "wa-103", "wa-104"]);
+    // vollständig: niemand zusätzlich
+    expect(await importer("neu")).not.toMatch(/Wettkämpfe:/);
+    // Kalender-Wettkampf von vor 3 Tagen, noch ohne Ergebnis in der App: wird ebenfalls geprüft
+    const d3 = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
+    await db.query("insert into calendar_events (id, name, start_date, end_date) values (7400700, 'Meeting', $1, $1)", [d3]);
+    wa.set(102, [...(wa.get(102) as Res[]), res(d3, "1500 Metres", "4:04.00", 1125, 7400700)]);
+    await importer("neu");
+    expect(calls.competitions).toContain(7400700);
+    expect(await db.all("select athlete_id from wa_results where wa_competition_id = 7400700")).toEqual([{ athlete_id: "wa-102" }]);
+    wa.delete(104);
   });
 
   it("ältere Jahre wie die Jahresauswahl der Seite (fetchResultsData), nur wenn WA das Jahr anbietet", async () => {
