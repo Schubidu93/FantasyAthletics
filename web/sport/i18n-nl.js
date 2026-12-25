@@ -336,6 +336,8 @@ const VIEWS = {
   'Neue Punkte meiner {}': 'Nieuwe punten van mijn atleten', 'In den letzten 14 Tagen keine Punkte – {}': 'De laatste 14 dagen geen punten – {0}',
   'Benachrichtigungen sind noch nicht eingerichtet – bitte später erneut versuchen.': 'Meldingen zijn nog niet ingesteld – probeer het later opnieuw.',
   'Benachrichtigungen wurden nicht erlaubt.': 'Meldingen zijn niet toegestaan.', 'Benachrichtigungen sind an.': 'Meldingen staan aan.',
+  'Mitteilungen': 'Meldingen', 'Mitteilungen ({} neu)': 'Meldingen ({0} nieuw)', 'Die letzten 60 Tage': 'De laatste 60 dagen',
+  'Noch keine Mitteilungen.': 'Nog geen meldingen.',
   'Benachrichtigungen sind aus.': 'Meldingen staan uit.', '🔔 Benachrichtigungen': '🔔 Meldingen', 'an': 'aan',
   '{}-Ergebnisse, Tauschangebote, Draft-Start, abgeschlossene Spieltage und neue Punkte deiner {}.': 'Wisseluitslagen, ruilaanbiedingen, start van de draft, afgesloten speelrondes en nieuwe punten van je atleten.',
   'Auf dem iPhone zuerst die App installieren: in Safari auf': 'Installeer de app eerst op de iPhone: tik in Safari op', 'Teilen': 'Delen',
