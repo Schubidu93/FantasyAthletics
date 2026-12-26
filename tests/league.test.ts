@@ -130,7 +130,7 @@ describe("Aufstellung und Wertung", () => {
                            ('wa-3', $1, 'Meeting', '1500 Metres', 'A', 'F', 'F', 1, 1200, 1)`, [day(0)]);
     await db.query("select rebuild_results(null)");
     expect((await db.one("select notify_new_points() n")).n).toBe(2);
-    const msg = await db.all("select title, body, url from notifications where user_id = $1 order by title", [alice]);
+    const msg = await db.all("select title, body, url from notifications where user_id = $1 and title not like '👋%' order by title", [alice]);
     expect(msg.map((m) => m.title)).toEqual(["📈 M 1500: neues Ergebnis", "📈 M 800: neues Ergebnis"]);
     expect(msg[1].body).toBe("Liga · Platz 1 · +200,00 Punkte");
     expect(msg[0].body).toMatch(/^Liga · Platz 1 · [\d,]+ Punkte, zählen nicht$/);   // wa-3 nicht aufgestellt
