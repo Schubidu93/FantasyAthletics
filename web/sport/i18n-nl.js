@@ -250,6 +250,11 @@ const VIEWS = {
   // Team, Tausch
   'Restbudget {}{}': 'Restbudget {0}{1}', '{} ab {}': '{0} vanaf {1}', 'Abgegebene {} ({})': 'Afgestane atleten ({1})', '{} – {} · {} Pkt.': '{0} – {1} · {2} ptn.',
   'Teamname ändern': 'Teamnaam wijzigen',
+  'Liga verlassen': 'Competitie verlaten',
+  'Liga wirklich verlassen?': 'Competitie echt verlaten?',
+  'Dein Team wird aus der Liga entfernt.': 'Je team wordt uit de competitie verwijderd.',
+  'Dein Kader bleibt in der Liga und kann von einem Nachfolger übernommen werden.': 'Je selectie blijft in de competitie en kan door een opvolger worden overgenomen.',
+  'Der Admin bekommt eine Mitteilung.': 'De beheerder krijgt een melding.',
   'zurückgezogen': 'ingetrokken', 'vom Admin rückgängig gemacht': 'door de beheerder teruggedraaid', 'ausgeführt': 'uitgevoerd', 'Zusätzlich entlassen ({}/{})': 'Extra ontslaan ({0}/{1})',
   'Du bekommst mehr {} als du abgibst – damit der Kader nicht zu groß wird. {} aus offenen {}-Anträgen sind ausgenommen.':
     'Je krijgt meer atleten dan je afstaat – zodat de selectie niet te groot wordt. Atleten uit open wisselverzoeken zijn uitgezonderd.',
