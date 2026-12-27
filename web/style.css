@@ -157,6 +157,8 @@ ol.list { counter-reset: n; }
 .rank-chip { font-size: .72rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
 .rider-meta { font-size: .8rem; color: var(--muted); }
 .rider-team { font-size: .78rem; color: var(--muted); opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* in Tabellen umbrechen: eine Zeile ohne Umbruch würde die Spalte (und die Tabelle) breiter als den Bildschirm machen */
+.tbl .rider-team { white-space: normal; }
 .picker { display: flex; flex-direction: column; gap: 8px; }
 .picker .list { max-height: 360px; overflow-y: auto; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
@@ -231,6 +233,7 @@ a.race-link:hover strong { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .your-turn { animation: none; } }
 .picker-actions { flex-wrap: nowrap; gap: 6px; }
 .draft-actions { margin-top: 8px; }
+.show-sm { display: none; }
 .board td, .board th { white-space: nowrap; }
 .board .me { background: var(--accent-soft); }
 .strong { font-weight: 700; }
@@ -257,6 +260,7 @@ a.race-link:hover strong { color: var(--accent); }
 
 @media (max-width: 720px) {
   .hide-sm { display: none; }
+  .show-sm { display: block; }
   .tbl th, .tbl td { padding: 7px 5px; }
   .draft { grid-template-columns: 1fr; }
   .lot-rider .rider-name { font-size: 1.2rem; }
