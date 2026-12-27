@@ -48,13 +48,14 @@ function areaPositions(f, areas) {
 export const settingsInit = (l) => ({ ...l });
 
 /** Zusätzliche Werte für create_league / update_league_settings (Positionen nur vor dem Draft änderbar) */
-export const settingsPayload = (f, { locked = false } = {}) => (locked ? {} : {
-  lineup_mode: f.gender === 'mixed' ? f.lineup_mode : 'free', lineup_groups: f.lineup_groups, wildcards: +f.wildcards, areas: f.areas,
-  nation: f.nation || 'GER',   // nur beim Anlegen wirksam, danach fest
+// squadLocked: Positionen und Wildcards (nach dem Draft bis zum ersten Stichtag noch änderbar)
+export const settingsPayload = (f, { locked = false, squadLocked = locked } = {}) => ({
+  ...(squadLocked ? {} : { lineup_mode: f.gender === 'mixed' ? f.lineup_mode : 'free', lineup_groups: f.lineup_groups, wildcards: +f.wildcards }),
+  ...(locked ? {} : { areas: f.areas, nation: f.nation || 'GER' }),   // Land nur beim Anlegen wirksam, danach fest
 });
 
 /** Felder zwischen „Anzahl Mitspieler“ und „Draft-Modus“: Disziplinen, Wertung, Kadergröße, Positionen */
-export function SquadFields({ f, set, locked }) {
+export function SquadFields({ f, set, locked, squadLocked = locked }) {
   const areas = f.areas || AREA_PRESETS.all.areas;
   // „Eigene Auswahl“ bleibt gewählt, auch wenn die Bereiche gerade einer Voreinstellung entsprechen
   const [custom, setCustom] = useState(presetOf(areas) === 'custom');
@@ -86,13 +87,13 @@ export function SquadFields({ f, set, locked }) {
       <select value=${f.scoring_mode} onChange=${set('scoring_mode')}>
         <option value="lineup">Aufstellung pro Spieltag</option><option value="full">Gesamtkader zählt</option>
       </select></label>
-    <label>Athleten pro Team (5–30)<input type="number" min="5" max="30" value=${f.roster_size} onInput=${set('roster_size')} disabled=${locked} /></label>
+    <label>Athleten pro Team (5–30)<input type="number" min="5" max="30" value=${f.roster_size} onInput=${set('roster_size')} disabled=${squadLocked} /></label>
     ${f.scoring_mode === 'lineup' && html`
       ${f.gender === 'mixed' && html`<label>Positionen
-        <select value=${f.lineup_mode} onChange=${set('lineup_mode')} disabled=${locked}>
+        <select value=${f.lineup_mode} onChange=${set('lineup_mode')} disabled=${squadLocked}>
           <option value="free">beliebig mit Mann oder Frau besetzen</option><option value="mf">je Disziplin ein Mann und eine Frau</option>
         </select></label>`}
-      <label>Wildcards (beliebige Disziplin)<input type="number" min="0" max="6" value=${f.wildcards} onInput=${set('wildcards')} disabled=${locked} /></label>
+      <label>Wildcards (beliebige Disziplin)<input type="number" min="0" max="6" value=${f.wildcards} onInput=${set('wildcards')} disabled=${squadLocked} /></label>
       <div class="span2 group-pick">
         <span class="label-text">Disziplinen in der Aufstellung</span>
         <p class="muted small">Ein <strong>Block</strong> nimmt jeden Athleten des Bereichs auf, eine einzelne Disziplin nur ihre Spezialisten.</p>
@@ -100,9 +101,9 @@ export function SquadFields({ f, set, locked }) {
           <span class="pos-area">${sec.area}</span>
           ${sec.parts.map((part) => html`<div class="chips chips-grid" key=${part.block || 'einzeln'}>
             ${part.block && html`<label class="check chip chip-block">
-              <input type="checkbox" checked=${groups.includes(part.block)} disabled=${locked} onChange=${() => toggleGroup(part.block)} /> ${BLOCK_LABEL[part.block]}</label>`}
+              <input type="checkbox" checked=${groups.includes(part.block)} disabled=${squadLocked} onChange=${() => toggleGroup(part.block)} /> ${BLOCK_LABEL[part.block]}</label>`}
             ${part.singles.map((g) => html`<label class="check chip" key=${g}>
-              <input type="checkbox" checked=${groups.includes(g)} disabled=${locked} onChange=${() => toggleGroup(g)} /> ${GROUP_LABEL[g]}</label>`)}
+              <input type="checkbox" checked=${groups.includes(g)} disabled=${squadLocked} onChange=${() => toggleGroup(g)} /> ${GROUP_LABEL[g]}</label>`)}
           </div>`)}</div>`)}
         <p class="muted small"><strong>${slots.length} Positionen:</strong> ${f.gender === 'mixed' && f.lineup_mode === 'mf' ? 'je ein Mann und eine Frau in ' : 'je eine in '}${
           groups.length ? positions.filter((g) => groups.includes(g)).map((g) => GROUP_LABEL[g]).join(', ') : '–'}${
