@@ -248,7 +248,12 @@ const VIEWS = {
   'Prognose: Platz {}{} · {} {}{}': 'Verwachting: plaats {0}{1} · {2} {3}{4}', ' · Duelle {}': ' · duels {0}',
   // Team, Tausch
   'Restbudget {}{}': 'Restbudget {0}{1}', '{} ab {}': '{0} vanaf {1}', 'Abgegebene {} ({})': 'Afgestane atleten ({1})', '{} – {} · {} Pkt.': '{0} – {1} · {2} ptn.',
-  'Teamname ändern': 'Teamnaam wijzigen',
+  'Teamname und Logo ändern': 'Teamnaam en logo wijzigen', 'Teamname': 'Teamnaam',
+  'Dein Logo steht in Tabelle, Übersicht und Duell.': 'Je logo staat in de stand, het overzicht en het duel.', 'Symbol': 'Symbool',
+  'Kürzel': 'Initialen', 'Farbe': 'Kleur', 'Farbe {}': 'Kleur {0}', 'Eigenes Bild': 'Eigen afbeelding', 'Bild wählen': 'Afbeelding kiezen',
+  'Zurück zum Kürzel': 'Terug naar initialen',
+  'Das Bild wird auf 128 × 128 Pixel verkleinert und ist für alle in der Liga sichtbar.': 'De afbeelding wordt verkleind tot 128 × 128 pixels en is zichtbaar voor iedereen in de competitie.',
+  'Das Bild konnte nicht gelesen werden.': 'De afbeelding kon niet worden gelezen.', 'Logo ungültig oder Bild zu groß.': 'Logo ongeldig of afbeelding te groot.',
   'Liga verlassen': 'Competitie verlaten',
   'Achtung': 'Let op',
   'Die Uhr läuft weiter, auch wenn gerade niemand die App geöffnet hat.': 'De klok loopt door, ook als niemand de app open heeft.',
