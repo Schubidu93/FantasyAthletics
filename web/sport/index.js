@@ -2,9 +2,10 @@
 // Spaltennamen, Texte). Der übrige App-Code ist in beiden Apps gleich und liest diese Werte hier.
 import { html } from '../vendor/preact-htm.js';
 export * from './config.js';
+import { pid, rank } from './config.js';
 import './i18n-nl.js';   // niederländische Texte (Ligen in den Niederlanden)
 import { normName, openRider, useSaved } from '../lib.js';
-import { discLabel, eligible, GROUP_LABEL, GroupFilter, groupFilterMatch, raceLabel, riderGroup, SexBadge, slotLabel, unfilledPositions } from './lib.js';
+import { discLabel, eligible, rankBy, GROUP_LABEL, GroupFilter, groupFilterMatch, raceLabel, riderGroup, SexBadge, slotLabel, unfilledPositions } from './lib.js';
 
 /** Darf in dieser Liga geholt werden (Waiver, Draft)? Im aktuellen Pool und in einem Bereich der Liga */
 export const selectable = (r, league) => eligible(r, league);
@@ -41,6 +42,11 @@ export const labelText = (l) => {
 export const RosterNote = ({ r }) => html`<span class="muted">${r?.pos_label || (r?.pos_wildcard ? 'Wildcard' : GROUP_LABEL[riderGroup(r)] || '')}</span>`;
 
 // rankTitle: wonach Platz und Positions-Platz zählen (ohne Angabe: Draft-Rang, Punkte im Vorjahr der Saison)
+/** Plätze in Listen, die nach Punkten des Jahres sortiert sind (Wechsel): unter allen holbaren Athleten der Liga */
+export const ranksByPoints = (people, league, pts) => rankBy([...people].sort((a, b) => (pts[pid(b)] || 0) - (pts[pid(a)] || 0)
+  || (rank(a) ?? 1e9) - (rank(b) ?? 1e9)), league);
+export const pointsRankTitle = () => `nach Punkten ${new Date().getFullYear()}`;
+
 export function RiderCell({ r, noRank, rankTitle }) {
   if (!r) return html`<span class="muted">unbekannt</span>`;
   const g = riderGroup(r);
