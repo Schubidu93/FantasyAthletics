@@ -2,7 +2,7 @@
 import { html, useState, useMemo } from '../vendor/preact-htm.js';
 import { teamHref } from '../views/owner.js';
 import { cached, fmtPts, Loading, normName, rpc, rpcAll, useLoad, useSaved } from '../lib.js';
-import { GroupFilter, groupFilterMatch } from './lib.js';
+import { GroupFilter, groupFilterMatch, rankBy } from './lib.js';
 import { RiderCell } from './index.js';
 
 export function Riders({ c }) {
@@ -37,14 +37,18 @@ export function Riders({ c }) {
   if (!pts.data) return html`<${Loading} error=${pts.error} />`;
 
   const t = normName(term);
-  const list = c.people
-    .filter((r) => recent ? pmap[r.id] : r.pool_rank || pmap[r.id] || c.owner[r.id])   // 30 Tage: nur wer gepunktet hat
+  const cmp = (a, b) => (sel === 'rank'
+    ? (a.pool_rank ?? 1e9) - (b.pool_rank ?? 1e9)
+    : (Number(pmap[b.id]?.points) || 0) - (Number(pmap[a.id]?.points) || 0) || (a.pool_rank ?? 1e9) - (b.pool_rank ?? 1e9));
+  const base = c.people.filter((r) => recent ? pmap[r.id] : r.pool_rank || pmap[r.id] || c.owner[r.id]);   // 30 Tage: nur wer gepunktet hat
+  // Platz und Positions-Platz nach der gewählten Sortierung (nicht der Draft-Rang), über alle Athleten der Liga
+  const places = sel === 'rank' ? null : rankBy([...base].sort(cmp), c.league);
+  const list = base
     .filter((r) => groupFilterMatch(group, r) && (!gender || r.gender === gender))
     .filter((r) => !owner || (owner === 'free' ? !c.owner[r.id] : owner === 'mine' ? c.owner[r.id] === c.me?.id : c.owner[r.id] === owner))
     .filter((r) => !t || t.split(' ').every((w) => normName(r.name).includes(w)))
-    .sort((a, b) => sel === 'rank'
-      ? (a.pool_rank ?? 1e9) - (b.pool_rank ?? 1e9)
-      : (Number(pmap[b.id]?.points) || 0) - (Number(pmap[a.id]?.points) || 0) || (a.pool_rank ?? 1e9) - (b.pool_rank ?? 1e9));
+    .sort(cmp);
+  const rankTitle = recent ? 'nach Punkten der letzten 30 Tage' : `nach Punkten ${year}`;
 
   return html`<section class="card">
     <div class="row between"><h2>Athleten</h2><span class="muted small">${list.length} Athleten · Punkte ${recent ? 'letzte 30 Tage' : year}</span></div>
@@ -77,7 +81,7 @@ export function Riders({ c }) {
         const own = m ? html`<a class="owner-name" href=${teamHref(c.league.id, m.id)}>${m.team_name}</a>` : html`<span class="tag ok">frei</span>${hotSet.has(r.id) ? html` <span title="Heiß: unter den 10 freien Athleten mit den meisten Punkten der letzten 30 Tage">🔥</span>` : ''}`;
         return html`<tr key=${r.id} class=${m && m.id === c.me?.id ? 'me' : ''}>
           <td class="num muted hide-sm">${i + 1}</td>
-          <td><${RiderCell} r=${r} /></td>
+          <td><${RiderCell} r=${places ? { ...r, ...places[r.id] } : r} rankTitle=${places && rankTitle} /></td>
           <td class="col-owner hide-sm">${own}</td>
           <td class="num hide-sm">${p?.results || 0}</td>
           <td class="num"><strong>${fmtPts(p?.points)}</strong><span class="owner-sm">${own}</span></td></tr>`;

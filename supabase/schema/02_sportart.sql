@@ -193,6 +193,27 @@ begin
   return v_open;
 end $$;
 
+-- Bleibt die Aufstellung nach diesem Pick noch vollständig besetzbar? Ja, wenn der Athlet eine offene Position oder eine
+-- offene Wildcard füllt oder danach noch genug Picks für alle offenen Positionen bleiben (Vormerkliste bei Zeitablauf)
+create or replace function _draft_pick_ok(l leagues, p_manager uuid, p_athlete text) returns boolean
+language plpgsql stable security definer set search_path = public as $$
+declare v_slot text; v_used text[] := '{}'; v_pick text; v_open text[] := '{}'; v_wc int := 0; v_n int; v_rest int;
+begin
+  if l.scoring_mode <> 'lineup' then return true; end if;
+  foreach v_slot in array league_slots(l.id) loop
+    if v_slot like 'WC%' then v_wc := v_wc + 1; continue; end if;
+    select re.athlete_id into v_pick from roster_entries re
+     where re.manager_id = p_manager and re.released_on is null and not (re.athlete_id = any (v_used)) and _slot_ok(v_slot, re.athlete_id)
+     order by re.id limit 1;
+    if v_pick is null then v_open := v_open || v_slot; else v_used := v_used || v_pick; end if;
+  end loop;
+  select count(*)::int into v_n from roster_entries where manager_id = p_manager and released_on is null;
+  v_rest := v_n - cardinality(v_used);
+  return exists (select 1 from unnest(v_open) s where _slot_ok(s, p_athlete))
+      or v_rest < v_wc
+      or cardinality(v_open) + greatest(v_wc - v_rest, 0) < l.roster_size - v_n;
+end $$;
+
 -- Füllt der Athlet eine der offenen Positionen (null = jeder passt)?
 create or replace function _draft_fits(p_open text[], p_athlete text) returns boolean
 language sql stable as $$
