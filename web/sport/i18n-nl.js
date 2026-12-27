@@ -251,6 +251,12 @@ const VIEWS = {
   'Teamname ändern': 'Teamnaam wijzigen',
   'Liga verlassen': 'Competitie verlaten',
   'Achtung': 'Let op',
+  'Bis zum ersten Stichtag kann der Admin auch nach dem Draft Positionen, Wildcards und Kadergröße ändern; gesetzte Aufstellungen werden dann zurückgesetzt.':
+    'Tot de eerste deadline kan de admin ook na de draft posities, wildcards en selectiegrootte wijzigen; ingestelde opstellingen vervallen dan.',
+  'Bis zum ersten Stichtag kannst du noch Kadergröße und Aufstellung ändern. Kein Team darf dabei zu viele {} haben; gesetzte Aufstellungen werden zurückgesetzt.':
+    'Tot de eerste deadline kun je selectiegrootte en opstelling nog wijzigen. Geen team mag daarbij te veel {0} hebben; ingestelde opstellingen vervallen.',
+  '{} hat schon mehr als {} Athleten. Erst abgeben, dann den Kader verkleinern.': '{0} heeft al meer dan {1} atleten. Eerst iemand afstaan, dan de selectie verkleinen.',
+  'Der Kader muss mindestens so groß sein wie die Aufstellung ({} Positionen).': 'De selectie moet minstens zo groot zijn als de opstelling ({0} posities).',
   'Tauschen ist möglich, solange die Saison läuft.': 'Ruilen kan zolang het seizoen loopt.', '{} offen': '{0} open',
   'Fristen liegen nie vor dem Draft: Wechsel-Runde und Stichtag rücken bei Bedarf automatisch nach – frühestens einen Tag nach dem Draft.': 'Deadlines liggen nooit vóór de draft: wisselronde en deadline schuiven zo nodig automatisch op – op zijn vroegst een dag na de draft.',
   'Alle Läufe': 'Alle loopnummers', 'Alle Sprints': 'Alle sprints', 'Alle Hürden': 'Alle horden', 'Alle Sprünge': 'Alle sprongen',
@@ -288,10 +294,10 @@ const VIEWS = {
   'Draft zurückgesetzt': 'Draft opnieuw gestart', 'Draft-Termin': 'Drafttermijn', 'Draft zurücksetzen': 'Draft opnieuw starten',
   'Draft wirklich zurücksetzen? Alle Picks und Kader werden gelöscht.': 'Draft echt opnieuw starten? Alle picks en selecties worden gewist.',
   'Ganz sicher? Das lässt sich nicht rückgängig machen.': 'Heel zeker? Dit kan niet ongedaan worden gemaakt.',
-  'Löscht alle Picks, Gebote und Kader. Die Liga steht danach wieder vor dem Draft, du legst einen neuen Termin fest. Alle Mitspieler bekommen eine Mitteilung. Nur möglich, solange noch kein Stichtag vorbei ist und kein Tausch oder {}-Antrag ausgewertet wurde.':
-    'Wist alle picks, biedingen en selecties. De competitie staat daarna weer vóór de draft en je legt een nieuwe termijn vast. Alle deelnemers krijgen een bericht. Alleen mogelijk zolang er nog geen deadline voorbij is en geen ruil of wisselaanvraag is verwerkt.',
+  'Löscht alle Picks, Gebote und Kader. Die Liga steht danach wieder vor dem Draft, du legst einen neuen Termin fest. Alle Mitspieler bekommen eine Mitteilung. Nur möglich bis zum ersten Stichtag; Tausche und {} seit dem Draft werden mit gelöscht.':
+    'Wist alle picks, biedingen en selecties. De competitie staat daarna weer vóór de draft, je kiest een nieuwe datum. Alle deelnemers krijgen een bericht. Alleen mogelijk tot de eerste deadline; ruilen en {0} sinds de draft worden ook gewist.',
   'Der Draft wurde noch nicht gestartet.': 'De draft is nog niet gestart.',
-  'Die Saison läuft schon – der Draft lässt sich nicht mehr zurücksetzen.': 'Het seizoen loopt al – de draft kan niet meer opnieuw worden gestart.',
+  'Der erste Stichtag ist vorbei – der Draft lässt sich nicht mehr zurücksetzen.': 'De eerste deadline is voorbij – de draft kan niet meer opnieuw worden gestart.',
   'gibt {}': 'geeft {0}', 'entlassen: {}': 'ontslaan: {0}', 'Annehmen': 'Accepteren', 'Ablehnen': 'Weigeren', 'Zurückziehen': 'Intrekken', 'Veto': 'Veto',
   'Annehmen und entlassen': 'Accepteren en ontslaan', 'Neues Angebot': 'Nieuw aanbod', 'Tauschpartner': 'Ruilpartner', 'Ich gebe': 'Ik geef',
   'Ich bekomme': 'Ik krijg', 'Punkte der letzten 12 Monate: du gibst': 'Punten van de laatste 12 maanden: jij geeft', '{}{} für dich': '{0}{1} voor jou', ', du bekommst': ', jij krijgt',
