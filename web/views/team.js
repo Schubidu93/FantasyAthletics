@@ -4,7 +4,7 @@ import { FixedSlot, Lineup, loadFixedLineup } from '../sport/lineup.js';
 import { NextDeadline } from './deadline.js';
 import { ask, budgetRelevant, fmtDate, fmtPts, Loading, Msg, openRider, q, rpc, sb, SOURCE_LABEL, useAction, useLoad, useRiderPoints12m } from '../lib.js';
 import { LineupGapHint, RiderCell, SPORT } from '../sport/index.js';
-import { defaultColor, LOGO_SYMBOLS, parseLogo, squareImage, StatTiles, TEAM_COLORS, TeamBadge } from './ui.js';
+import { defaultColor, LOGO_SYMBOLS, parseLogo, squareImage, StatTiles, TEAM_COLORS, TeamBadge, TeamSelect } from './ui.js';
 
 export function Team({ c, sub, sub2 }) {
   // alte Links #/league/<id>/team/trade/<Person> führen zum Reiter Tausch
@@ -23,10 +23,7 @@ export function Team({ c, sub, sub2 }) {
   return html`<div class="stack">
     ${isMe && html`<${NextDeadline} c=${c} compact />`}
     <div class="row between team-pick">
-      <label class="inline">${m && html`<${TeamBadge} c=${c} id=${mid} />`}
-        <select aria-label="Team" value=${mid} onChange=${(e) => setMid(e.target.value)}>
-          ${c.managers.map((x) => html`<option value=${x.id}>${x.team_name}${x.id === c.me?.id ? ' (du)' : ''}</option>`)}
-        </select></label>
+      <${TeamSelect} c=${c} value=${mid} onChange=${setMid} />
       ${m && budgetRelevant(c.league) && html`<span class="muted">Restbudget ${m.budget_left}${c.league.waiver_mode === 'faab' ? ' (FAAB)' : ''}</span>`}
     </div>
     ${running && html`<div class="seg small">
@@ -146,16 +143,18 @@ function TeamName({ c }) {
 // Logo wählen: Kürzel oder Symbol in einer Farbe, oder ein eigenes Bild (sehen alle in der Liga); jede Wahl wird sofort gespeichert
 function LogoPicker({ c }) {
   const a = useAction();
-  const cur = parseLogo(c.me.logo);
+  // zuletzt gespeichertes Logo sofort merken: wer gleich danach die Farbe tippt, behält das Symbol (auch bevor die Liga neu geladen ist)
+  const [mine, setMine] = useState(c.me.logo);
+  const cur = parseLogo(mine);
   const color = cur.color ?? defaultColor(c, c.me.id);
-  const store = async (logo) => { await rpc('set_team_logo', { p_league: c.league.id, p_logo: logo }); c.reload(); };
+  const store = async (logo) => { await rpc('set_team_logo', { p_league: c.league.id, p_logo: logo }); setMine(logo); c.reload(); };
   const save = (logo) => a.run(() => store(logo));
   const pick = (kind) => save(kind === 'ini' ? `ini:${color}` : `sym:${kind}:${color}`);
   const recolor = (i) => save(cur.kind === 'sym' ? `sym:${cur.sym}:${i}` : `ini:${i}`);
   const upload = (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) a.run(async () => store(await squareImage(f))); };
   const active = (kind) => (cur.kind === 'sym' ? cur.sym === kind : cur.kind === kind);
   return html`<div class="logo-picker">
-    <div class="row"><span class="logo-preview"><${TeamBadge} c=${c} id=${c.me.id} /></span>
+    <div class="row"><span class="logo-preview"><${TeamBadge} c=${c} id=${c.me.id} logo=${mine} /></span>
       <span class="muted small">Dein Logo steht in Tabelle, Übersicht und Duell.</span></div>
     <div class="slot-head">Symbol</div>
     <div class="logo-grid">${['ini', ...Object.keys(LOGO_SYMBOLS)].map((k) => html`<button type="button" key=${k}
@@ -167,7 +166,7 @@ function LogoPicker({ c }) {
     <div class="slot-head">Eigenes Bild</div>
     <div class="row">
       <label class="button small">Bild wählen<input type="file" accept="image/*" hidden onChange=${upload} /></label>
-      ${c.me.logo && html`<button type="button" class="small" disabled=${a.busy} onClick=${() => save(null)}>Zurück zum Kürzel</button>`}
+      ${mine && html`<button type="button" class="small" disabled=${a.busy} onClick=${() => save(null)}>Zurück zum Kürzel</button>`}
     </div>
     <p class="muted small">Das Bild wird auf 128 × 128 Pixel verkleinert und ist für alle in der Liga sichtbar.</p>
     <${Msg} msg=${a.msg} />
@@ -313,7 +312,7 @@ function Trades({ c, preset }) {
             <button class="ghost" onClick=${() => setAccept(null)}>Abbrechen</button></div></div>`}
       </li>`;
     })}</ul>`}
-    <details ref=${offerRef} open=${!!presetOwner}><summary>Neues Angebot</summary>
+    <details class="cta" ref=${offerRef} open=${!!presetOwner}><summary>Neues Angebot</summary>
       <div class="stack">
         <label>Tauschpartner
           <select value=${partner} onChange=${(e) => { setPartner(e.target.value); setTake([]); }}>
