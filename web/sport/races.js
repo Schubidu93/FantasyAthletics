@@ -1,7 +1,7 @@
 // Wettkämpfe: alle Wettkämpfe, bei denen Athleten aus dem Pool gestartet sind, mit deren Ergebnissen und Punkten
 import { html, useState, useMemo } from '../vendor/preact-htm.js';
 import { all, cached, flag, fmtDate, fmtPts, Loading, nationCode, normName, openRider, q, rpcAll, sb, useLoad, useResultOwners, withFlag } from '../lib.js';
-import { BackToAthlete, CatBadge, leagueAreas, DiscFilter, discLabel, discOrder, discWithKm, foldWind, markText, MONTHS, raceLabel, raceOrder, SexBadge, waResultUrl } from './lib.js';
+import { BackToAthlete, CatBadge, leagueAreas, DiscFilter, discLabel, discsOf, discOrder, discWithKm, foldWind, markText, MONTHS, raceLabel, raceOrder, SexBadge, waResultUrl } from './lib.js';
 
 // WA-Wettkampfkategorien (World-Ranking-Regeln): OW = Olympia/WM … F = nationale Meetings
 // Reihenfolge von der höchsten zur niedrigsten; Filter „von … bis …“ (eine Kategorie: beide gleich)
@@ -86,7 +86,7 @@ function RaceList({ c, races }) {
     && (!year || (month ? overlapsMonth(r, `${year}-${month}`) : (r.start_date || '').slice(0, 4) === year))
     && (!md || (r.start_date <= md.ends_on && (r.end_date || r.start_date) >= md.starts_on))
     && (!mine || owned.data?.has(r.id))
-    && (!disc || discs.data?.[r.id]?.disciplines.includes(disc))
+    && (!disc || discsOf(disc).some((d) => discs.data?.[r.id]?.disciplines.includes(d)))
     && (!t || t.split(' ').every((w) => normName(`${r.name} ${r.venue || ''}`).includes(w))));
   const countries = [...new Set([...base.map((r) => r.country), country].filter(Boolean))].sort();
   const list = base.filter((r) => !country || r.country === country);
@@ -137,7 +137,7 @@ function RaceDetail({ c, slug }) {
   // nur Athleten, die es in dieser Liga gibt (Bereiche der Liga oder früher im Kader)
   const allRows = data.data.rows.filter((r) => c.riderMap[r.athlete_id]);
   // Rückenwind: gewertete und gültige Leistung einer Runde in einer Zeile
-  const rows = foldWind(only ? allRows.filter((r) => r.discipline === only) : allRows);
+  const rows = foldWind(only ? allRows.filter((r) => discsOf(only).includes(r.discipline)) : allRows);
   const back = html`<div class="row between"><a href=${`#/league/${c.league.id}/races`} class="small-link">← Alle Wettkämpfe</a><${BackToAthlete} /></div>`;
   if (!race) return html`<section class="card">${back}<p class="muted">Wettkampf nicht gefunden.</p></section>`;
   // nach Disziplin und Lauf gruppieren, innerhalb nach Platz
@@ -164,7 +164,7 @@ function RaceDetail({ c, slug }) {
       <p class="muted small">${fmtDate(race.start_date)}${race.end_date && race.end_date !== race.start_date ? ` – ${fmtDate(race.end_date)}` : ''}
         ${race.venue ? ` · ${race.country ? flag(race.country) + ' ' : ''}${race.venue}` : ''} · ${fmtPts(total)} Punkte gesamt
         ${race.category ? html` <${CatBadge} cat=${race.category} />` : ''}</p>
-      ${only && html`<p class="small">Nur ${discLabel(only)} ·${' '}
+      ${only && html`<p class="small">Nur ${discsOf(only).map(discLabel).join(', ')} ·${' '}
         <button type="button" class="linkish" onClick=${() => setOnly('')}>alle Disziplinen zeigen</button></p>`}
       ${race.id?.startsWith('wa-c') ? html`<a class="small" href=${waResultUrl(race.id.slice(4))} target="_blank" rel="noopener">WA-Ergebnisse ↗</a>`
         : allRows.find((r) => r.source_url) && html`<a class="small" href=${allRows.find((r) => r.source_url).source_url} target="_blank" rel="noopener">Ergebnisliste ↗</a>`}

@@ -10,7 +10,10 @@ export function Lineup({ c }) {
   const md = c.nextMatchday;
   const slots = leagueSlots(c.league);
   const mine = c.active.filter((r) => r.manager_id === c.me.id).map((r) => c.riderMap[r.athlete_id]).filter(Boolean);
-  const [sel, setSel] = useState(null);         // { slot: athlete_id }
+  const [raw, setSel] = useState(null);         // { slot: athlete_id }
+  // nur Athleten, die noch im Kader sind (nach Tausch oder Wechsel fliegen Abgegebene sofort heraus)
+  const sel = raw && Object.fromEntries(Object.entries(raw).filter(([, id]) => mine.some((x) => x.id === id)));
+  const rosterKey = mine.map((r) => r.id).join();
   const a = useAction();
   const p30 = useRiderPoints30d(c.league.gender), p12 = useRiderPoints12m(c.league.gender);
   useEffect(() => {
@@ -18,7 +21,7 @@ export function Lineup({ c }) {
     rpc('effective_lineup_slots', { p_matchday: md.id, p_manager: c.me.id })
       .then((rows) => setSel(Object.fromEntries(rows.filter((r) => mine.some((x) => x.id === r.athlete_id)).map((r) => [r.slot, r.athlete_id]))))
       .catch(() => setSel({}));
-  }, [md?.id]);
+  }, [md?.id, rosterKey]);
   if (!md) return html`<section class="card"><h3>Aufstellung</h3><p class="muted">Kein kommender Spieltag angelegt.${c.isAdmin ? html` <a href=${`#/league/${c.league.id}/admin`}>Spieltag anlegen →</a>` : ''}</p></section>`;
   if (!sel) return null;
   const used = new Set(Object.values(sel).filter(Boolean));

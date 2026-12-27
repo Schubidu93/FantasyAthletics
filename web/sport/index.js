@@ -14,11 +14,13 @@ export const selectable = (r, league) => eligible(r, league);
 export const PersonLine = ({ r, sub }) => html`<${SexBadge} g=${r?.gender} /> ${sub}`;
 
 
-/** Filter für Personenlisten (freie Athleten): Disziplin, in Mixed-Ligen auch Geschlecht. Liefert [Eingaben, Prüfung]. */
-export function usePeopleFilter(c) {
-  const [group, setGroup] = useSaved(`free:${c.league.id}:group`, '');
-  const [gender, setGender] = useSaved(`free:${c.league.id}:gender`, '');
-  const ui = html`<${GroupFilter} league=${c.league} value=${group} onChange=${setGroup} />
+/** Filter für Personenlisten (freie Athleten, Draft): Disziplin, in Mixed-Ligen auch Geschlecht. Liefert [Eingaben, Prüfung].
+ *  opts.draft: nur Bereiche und Positionen der Liga (eigene Auswahl, getrennt von den freien Athleten) */
+export function usePeopleFilter(c, list, opts = {}) {
+  const key = opts.draft ? 'draft' : 'free';
+  const [group, setGroup] = useSaved(`${key}:${c.league.id}:group`, '');
+  const [gender, setGender] = useSaved(`${key}:${c.league.id}:gender`, '');
+  const ui = html`<${GroupFilter} league=${c.league} value=${group} onChange=${setGroup} positions=${!!opts.draft} />
       ${c.league.gender === 'mixed' && html`<select value=${gender} onChange=${(e) => setGender(e.target.value)}>
         <option value="">Männer und Frauen</option><option value="men">Männer</option><option value="women">Frauen</option></select>`}`;
   return [ui, (r) => groupFilterMatch(group, r) && (!gender || r.gender === gender)];
@@ -67,6 +69,17 @@ export function LineupGapHint({ c, before, after }) {
   const now = gaps(after);
   if (now.length <= gaps(before).length) return '';
   return html`<p class="small"><span class="tag warn">Hinweis</span> Danach ist in deiner Aufstellung nicht mehr alles besetzbar – frei bleibt: ${now.map(slotLabel).join(', ')}. Möglich ist es trotzdem, leere Positionen bringen keine Punkte.</p>`;
+}
+
+/** Draft: passt r auf keine offene Position mehr (auch nicht Wildcard), sodass am Ende eine Position leer bliebe?
+ *  Dann die offenen Positionen (Texte), sonst null. Reserve zählt mit: Überzählige stören nur, wenn Picks fehlen. */
+export function draftGap(c, managerId, r) {
+  if (c.league.scoring_mode !== 'lineup' || !managerId || !r) return null;
+  const mine = c.active.filter((x) => x.manager_id === managerId).map((x) => c.riderMap[x.athlete_id]).filter(Boolean);
+  const before = unfilledPositions(c.league, mine);
+  const after = unfilledPositions(c.league, [...mine, r]);
+  const left = c.league.roster_size - mine.length - 1;
+  return after.length > left && after.length >= before.length ? before.map(slotLabel) : null;
 }
 
 /** Suchtext für die Personenauswahl (Name plus Disziplingruppe bzw. Team) */

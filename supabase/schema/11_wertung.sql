@@ -188,11 +188,11 @@ begin
            order by w.athlete_id, w.result_score desc, w.date desc) h
    where h.athlete_id = a.id;
   -- 1. meiste Fantasy-Punkte im Bezugsjahr (bei Gleichstand die höhere Einzelleistung); Pool-Rang nach allen Punkten des Jahres,
-  --    auch aus Disziplinen ohne Gruppe (z. B. Staffeln) – gleiche Summe wie im Profil und in der Athletenliste
+  --    auch aus Disziplinen ohne Gruppe (z. B. Staffeln) – ohne PB- und Rekord-Bonus (wie im Draft-Report, _projection_points)
   update athletes a set event_group = p.g, group_points = p.total, group_basis = 'points'
     from (select distinct on (athlete_id) athlete_id, g, total
             from (select x.*, sum(pts) over (partition by athlete_id) total
-                    from (select r.athlete_id, _result_group(w.discipline, w.competition) g, sum(r.points) pts, max(w.result_score) best
+                    from (select r.athlete_id, _result_group(w.discipline, w.competition) g, sum(_projection_points(r)) pts, max(w.result_score) best
                             from results r join wa_results w on w.id = r.wa_result_id
                            where extract(year from r.result_date) = ref
                            group by 1, 2) x) x
@@ -563,7 +563,7 @@ language sql stable security definer set search_path = public as $$
    order by r.athlete_id;
 $$;
 
--- Wettkämpfe → Top-Leistungen: einzelne Ergebnisse mit den meisten Punkten in einem Zeitraum, optional einer Disziplin;
+-- Wettkämpfe → Top-Leistungen: einzelne Ergebnisse mit den meisten Punkten in einem Zeitraum, optional einer Disziplin (mehrere mit „|“);
 -- mit p_manager nur Ergebnisse, die diesem Team in der Liga Punkte gebracht haben (Spieltag, ggf. aufgestellt – _score_rows);
 -- p_order: 'points' (Fantasy-Punkte) oder 'wa' (WA-Punkte der Leistung)
 drop function if exists top_results(text, date, date, text, int);
@@ -587,7 +587,7 @@ begin
          left join wa_results w on w.id = r.wa_result_id
          left join competitions c on c.id = r.competition_id
    where _gender_ok(p_gender, x.gender) and _nation_ok(p_nation, x) and r.result_date between p_from and p_to and r.points > 0
-     and (p_discipline is null or w.discipline = p_discipline)
+     and (p_discipline is null or w.discipline = any (string_to_array(p_discipline, '|')))   -- mehrere: „A|B“ (Bereich)
      and (p_manager is null or exists (select 1 from team t where t.athlete_id = r.athlete_id
                                          and t.competition_id = r.competition_id and t.label = r.label))
      and (p_order is distinct from 'wa' or w.result_score is not null)
