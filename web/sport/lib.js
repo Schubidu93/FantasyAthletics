@@ -109,9 +109,10 @@ export const recordName = (rec, nation) => {
 };
 export const GENDER_LABEL = { men: 'Männer', women: 'Frauen', mixed: 'Mixed' };
 
-// Disziplin-Filter in Personenlisten: je Bereich der Liga eine Gruppe mit „alle …“, den Blöcken und den einzelnen Disziplinen.
-// Wert: '' (alle), 'area:Sprint' (ganzer Bereich), Block ('Mittel') oder Gruppe ('100')
-const AREA_ALL = { Lauf: 'alle Läufer', Sprint: 'alle Sprinter', Hürden: 'alle Hürdenläufer', Sprung: 'alle Springer', Wurf: 'alle Werfer' };
+// Alle Disziplin-Filter gleich aufgebaut: „Alle Disziplinen“, dann je Bereich oben „Alle …“ und darunter (wo sinnvoll) die Einzelnen.
+const DISC_ALL = { Lauf: 'Alle Läufe', Sprint: 'Alle Sprints', Hürden: 'Alle Hürden', Sprung: 'Alle Sprünge', Wurf: 'Alle Würfe',
+  Mehrkampf: 'Alle Mehrkämpfe', Gehen: 'Alle Geher', Sonstige: 'Alle sonstigen' };
+const allLabel = (area) => DISC_ALL[area] || `Alle: ${area}`;
 /** Disziplinen je Bereich der Liga, sortiert nach Schwerpunkt-Disziplin und Strecke, Halle nach Freiluft */
 export function discSections(names, groupOf, areas) {
   const gi = (d) => (GROUPS.includes(groupOf[d]) ? GROUPS.indexOf(groupOf[d]) : GROUPS.length);
@@ -129,28 +130,39 @@ export function discFilterSections(names, groupOf, areas) {
   const rest = names.filter((d) => !sections.some((x) => x.discs.includes(d))).sort(discOrder);
   return rest.length ? [...sections, { area: 'Sonstige', discs: rest }] : sections;
 }
+// Disziplinen (Ergebnisse): „Alle …“ = alle Disziplinen des Bereichs, getrennt durch „|“ (discsOf liest ihn)
+/** Gewählte Disziplinen des Disziplin-Filters ('' = alle → null) */
+export const discsOf = (value) => (value ? value.split('|') : null);
 export function DiscFilter({ names, areas = AREAS, value, onChange }) {
   const dis = useLoad(() => q(sb.from('disciplines').select('name,event_group,factor')), []);
   const groupOf = Object.fromEntries((dis.data || []).map((d) => [d.name, d.event_group]));
   names = names || (dis.data || []).filter((d) => Number(d.factor) > 0).map((d) => d.name);
   const sections = discFilterSections(names, groupOf, areas);
-  if (value && !names.includes(value)) sections.push({ area: '', discs: [value] });
+  const allOf = (x) => x.discs.join('|');
+  // gewählter Wert, den es hier nicht gibt (andere Seite, anderer Bereich): bleibt als eigene Zeile sichtbar
+  const other = value && !names.includes(value) && !sections.some((x) => x.discs.length > 1 && allOf(x) === value);
   return html`<select value=${value} onChange=${(e) => onChange(e.target.value)} aria-label="Disziplin">
     <option value="">Alle Disziplinen</option>
-    ${sections.map((x) => html`<optgroup label=${x.area}>${x.discs.map((d) => html`<option value=${d}>${discLabel(d)}</option>`)}</optgroup>`)}</select>`;
+    ${other && html`<option value=${value}>${discsOf(value).map(discLabel).join(', ')}</option>`}
+    ${sections.filter((x) => x.discs.length).map((x) => html`<optgroup label=${x.area}>
+      ${x.discs.length > 1 && html`<option value=${allOf(x)}>${allLabel(x.area)}</option>`}
+      ${x.discs.map((d) => html`<option value=${d}>${discLabel(d)}</option>`)}</optgroup>`)}</select>`;
 }
 
 export const groupFilterMatch = (value, r) => !value
   || (value.startsWith('area:') ? groupArea(riderGroup(r)) === value.slice(5) : positionGroups(value).includes(riderGroup(r)));
-export function GroupFilter({ league, value, onChange }) {
+// Personen (Schwerpunkt-Disziplin). Wert: '' (alle), 'area:Sprint' (ganzer Bereich), Block ('Mittel') oder Gruppe ('100').
+// positions: nur die Positionen der Liga als Einzelne (Draft), ohne Aufstellung nur die Bereiche
+export function GroupFilter({ league, value, onChange, positions = false }) {
   const secs = positionSections(leagueAreas(league));
+  const lineup = positions && league?.scoring_mode === 'lineup' ? (league.lineup_groups || []) : null;
+  const details = (x) => (lineup ? lineup.filter((p) => groupArea(positionGroups(p)[0]) === x.area)
+    : positions ? [] : [...(x.area === 'Lauf' ? x.blocks : []), ...x.singles]);
   const opt = (v, label) => html`<option value=${v}>${label}</option>`;
-  return html`<select value=${value} onChange=${(e) => onChange(e.target.value)}>
+  return html`<select value=${value} onChange=${(e) => onChange(e.target.value)} aria-label="Disziplin">
     <option value="">Alle Disziplinen</option>
-    ${secs.map((x) => (x.singles.length > 1
-      ? html`<optgroup label=${x.area}>${opt(`area:${x.area}`, AREA_ALL[x.area] || `alle ${x.area}`)}
-          ${x.area === 'Lauf' && x.blocks.map((b) => opt(b, GROUP_LABEL[b]))}${x.singles.map((g) => opt(g, GROUP_LABEL[g]))}</optgroup>`
-      : opt(x.singles[0], GROUP_LABEL[x.singles[0]])))}
+    ${secs.map((x) => { const d = details(x);
+      return html`<optgroup label=${x.area}>${opt(`area:${x.area}`, allLabel(x.area))}${d.length > 1 && d.map((g) => opt(g, GROUP_LABEL[g]))}</optgroup>`; })}
   </select>`;
 }
 

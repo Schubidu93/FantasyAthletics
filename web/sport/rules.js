@@ -125,13 +125,13 @@ export function Rules({ c }) {
       </tbody></table>`}
       <h4 class="rule-sub">Schwerpunkt-Disziplin</h4>
       <ul>
-        <li>Disziplin mit den meisten Punkten ${gy - 1} (gilt die ganze Saison ${gy}). Verwandtes zählt mit: Meile → 1500 m, 3000 m → 5000 m,
+        <li>Disziplin mit den meisten Punkten ${gy - 1} ohne PB- und Rekord-Bonus (gilt die ganze Saison ${gy}). Verwandtes zählt mit: Meile → 1500 m, 3000 m → 5000 m,
           Halbmarathon → Marathon, 60 m → 100 m${areas.includes('Lauf') ? '; Cross nach Länge' : ''}.</li>
         <li>Ohne Punkte: beste Leistung; ganz Neue: erste Leistung ab ${cfg?.new_group_threshold ?? 975} WA-Punkten.</li>
       </ul>
       <h4 class="rule-sub">Ränge in den Listen</h4>
       <table class="tbl rule-tbl"><tbody>
-        ${row('1. Name', `Rang unter den Athleten dieser Liga: nach Punkten ${gy - 1}, bei Gleichstand nach bester Leistung. Reihenfolge im Draft.`)}
+        ${row('1. Name', `Rang unter den Athleten dieser Liga: nach Punkten ${gy - 1} ohne PB- und Rekord-Bonus, bei Gleichstand nach bester Leistung. Reihenfolge im Draft.`)}
         ${lineup && row(`#2 ${GROUP_LABEL[groups[0]] || ''}`, `Rang auf dieser Position der Liga${l.lineup_mode === 'mf' ? ', getrennt nach Männern und Frauen' : ''}.`)}
         ${lineup && l.wildcards > 0 && row('nur Wildcard', 'passt auf keine eigene Position, nur auf eine Wildcard.')}
       </tbody></table>

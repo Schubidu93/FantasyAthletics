@@ -287,6 +287,7 @@ describe("Ein Wettkampf = ein Ergebnis", () => {
     // nach WA-Punkten: 1200, 1150, dann 1100 (bei Gleichstand mehr Fantasy-Punkte zuerst)
     expect(await top("mixed", null, "wa")).toEqual(["wa-2 800 Metres 200", "wa-1 1500 Metres 150", "wa-2 Marathon 400", "wa-1 800 Metres 100"]);
     expect(await top("women", "800 Metres")).toEqual(["wa-1 800 Metres 100"]);
+    expect(await top("mixed", "800 Metres|1500 Metres")).toEqual(["wa-2 800 Metres 200", "wa-1 1500 Metres 150", "wa-1 800 Metres 100"]);   // ganzer Bereich
   });
 
   it("Mehrkampf: Einzeldisziplinen bringen Leistungspunkte ab 1000 und Bonus, keine Platzierungspunkte", async () => {

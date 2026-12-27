@@ -80,6 +80,8 @@
   (öffnet alle Seiten in der iPhone-Ansicht und scheitert bei jedem Fehler; dazu Abläufe per Klick mit Prüfung in der Datenbank:
   Wechsel-/Waiver-Antrag, Tausch anbieten, Snake-Pick mit Ja/Nein – neue Abläufe dort ergänzen; beide Apps gleich).
 
+- Draft (Snake): Filter wie bei freien Personen (`usePeopleFilter`); Hinweis vor dem Pick, wenn die Person auf keine offene Position mehr passt und am Ende eine leer bliebe (`draftGap` in `sport/index.js`), die Uhr wählt trotzdem. Aufstellung: Abgegebene fallen sofort heraus (`sport/lineup.js`).
+
 ## Ablauf einer Änderung
 
 Schritt für Schritt: Skill `aenderung` (`.claude/skills/aenderung/SKILL.md`, in beiden Apps gleich). Beim Start einer Cloud-Sitzung
@@ -142,7 +144,7 @@ richtet `.claude/hooks/session-start.sh` Pakete und das Test-PostgreSQL ein.
   RaceResult/LADV nicht automatisch abrufen (siehe `research/fremdquellen-notizen.md`).
 - Rohdaten in `wa_results`; `rebuild_results()` berechnet daraus die Punkte in `results` (die Spiellogik von UCI Fantasy liest nur `results`).
   Pool: `toplist_entries` → `refresh_pool()` setzt Bestleistung, `athletes.pool_rank` und `event_group`. Gruppe und Pool-Rang
-  nach den Fantasy-Punkten im Vorjahr des Spieljahrs (`game_year()`: ab 1.11. das Folgejahr; Cross nach Länge über `_result_group`; `rebuild_results` ruft danach `refresh_pool`),
+  nach den Fantasy-Punkten ohne PB- und Rekord-Bonus (`_projection_points`, wie im Draft-Report) im Vorjahr des Spieljahrs (`game_year()`: ab 1.11. das Folgejahr; Cross nach Länge über `_result_group`; `rebuild_results` ruft danach `refresh_pool`),
   ohne Punkte beste Leistung, neue Athleten erste Leistung ab `new_group_threshold` (975) im Spieljahr, sonst Toplisten.
   Listen zeigen die beste Leistung der letzten 12 Monate (`athletes.recent_*`, in `refresh_pool`; ohne Staffeln/Zwischenzeiten/Mehrkampf-Teile).
   Namen: neue Athleten aus der Topliste, danach aus dem Kopf der WA-Profilseite (`sync-pbs.ts`, `athleteHeader`: „Vorname NACHNAME“, Groß-/Kleinschreibung egal) – so kommen Namenswechsel an.
