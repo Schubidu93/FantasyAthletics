@@ -189,7 +189,7 @@ const VIEWS = {
   'der beste freie Athlet, der eine offene Position deiner Aufstellung füllt (Wildcard zählt mit)': 'de beste vrije atleet die een open positie in je opstelling vult (wildcard telt mee)',
   'der beste freie Athlet': 'de beste vrije atleet',
   'Warte auf den Pick von {} …': 'Wachten op de pick van {0} …', 'Nächste Picks': 'Volgende picks', 'Pick {}': 'Pick {0}', 'Letzter Pick.': 'Laatste pick.',
-  'Mein Kader ({}/{})': 'Mijn selectie ({0}/{1})', 'Notification': 'Notification',
+  'Notification': 'Notification',
   // Ligen, Liga anlegen, Beitreten
   'Draft am {}': 'Draft op {0}', 'Draft steht bevor': 'Draft komt eraan', 'Draft läuft': 'Draft loopt', 'Saison beendet': 'Seizoen afgelopen',
   'Saison läuft': 'Seizoen loopt', 'Abmelden': 'Afmelden', 'Du bist noch in keiner Liga. Lege eine an oder tritt mit einem Einladungscode bei.':
@@ -251,6 +251,7 @@ const VIEWS = {
   'Teamname ändern': 'Teamnaam wijzigen',
   'Liga verlassen': 'Competitie verlaten',
   'Achtung': 'Let op',
+  'Draft-Bereiche': 'Draftonderdelen', 'Merkliste ({})': 'Verlanglijst ({0})', 'Board': 'Board', 'Mein Kader ({}/{})': 'Mijn selectie ({0}/{1})', 'Kader {}/{}': 'Selectie {0}/{1}', 'Zuschläge': 'Toewijzingen',
   'nach Punkten im Vorjahr der Saison': 'op punten van vorig seizoen', 'nach Punkten der letzten 30 Tage': 'op punten van de laatste 30 dagen', 'nach Punkten {}': 'op punten {0}',
   'Bis zum ersten Stichtag kann der Admin auch nach dem Draft Positionen, Wildcards und Kadergröße ändern; gesetzte Aufstellungen werden dann zurückgesetzt.':
     'Tot de eerste deadline kan de admin ook na de draft posities, wildcards en selectiegrootte wijzigen; ingestelde opstellingen vervallen dan.',
