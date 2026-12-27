@@ -278,6 +278,13 @@ const VIEWS = {
   '(aufgestellt ab dem nächsten Spieltag)': '(opgesteld vanaf de volgende speelronde)',
   'Veto nur bis zum Stichtag des Spieltags, ab dem der Tausch zählt.': 'Veto alleen tot de deadline van de speelronde waarvanaf de ruil telt.',
   'Auch ungleich möglich (z. B. 1 gegen 2): Wer mehr {} bekommt, entlässt dafür eigene. Beide müssen zustimmen; ausgeführt wird sofort mit der Zusage, die {} zählen ab dem nächsten Spieltag für das neue Team. Der Admin kann den Tausch 24 Stunden lang rückgängig machen, längstens bis zum Stichtag.': 'Ook ongelijk mogelijk (bijv. 1 tegen 2): wie meer {0} krijgt, ontslaat er zelf een paar. Beiden moeten akkoord gaan; de ruil wordt direct uitgevoerd, de {1} tellen vanaf de volgende speelronde voor het nieuwe team. De beheerder kan de ruil 24 uur lang terugdraaien, uiterlijk tot de deadline.',
+  'Draft zurückgesetzt': 'Draft opnieuw gestart', 'Draft-Termin': 'Drafttermijn', 'Draft zurücksetzen': 'Draft opnieuw starten',
+  'Draft wirklich zurücksetzen? Alle Picks und Kader werden gelöscht.': 'Draft echt opnieuw starten? Alle picks en selecties worden gewist.',
+  'Ganz sicher? Das lässt sich nicht rückgängig machen.': 'Heel zeker? Dit kan niet ongedaan worden gemaakt.',
+  'Löscht alle Picks, Gebote und Kader. Die Liga steht danach wieder vor dem Draft, du legst einen neuen Termin fest. Alle Mitspieler bekommen eine Mitteilung. Nur möglich, solange noch kein Stichtag vorbei ist und kein Tausch oder {}-Antrag ausgewertet wurde.':
+    'Wist alle picks, biedingen en selecties. De competitie staat daarna weer vóór de draft en je legt een nieuwe termijn vast. Alle deelnemers krijgen een bericht. Alleen mogelijk zolang er nog geen deadline voorbij is en geen ruil of wisselaanvraag is verwerkt.',
+  'Der Draft wurde noch nicht gestartet.': 'De draft is nog niet gestart.',
+  'Die Saison läuft schon – der Draft lässt sich nicht mehr zurücksetzen.': 'Het seizoen loopt al – de draft kan niet meer opnieuw worden gestart.',
   'gibt {}': 'geeft {0}', 'entlassen: {}': 'ontslaan: {0}', 'Annehmen': 'Accepteren', 'Ablehnen': 'Weigeren', 'Zurückziehen': 'Intrekken', 'Veto': 'Veto',
   'Annehmen und entlassen': 'Accepteren en ontslaan', 'Neues Angebot': 'Nieuw aanbod', 'Tauschpartner': 'Ruilpartner', 'Ich gebe': 'Ik geef',
   'Ich bekomme': 'Ik krijg', 'Punkte der letzten 12 Monate: du gibst': 'Punten van de laatste 12 maanden: jij geeft', '{}{} für dich': '{0}{1} voor jou', ', du bekommst': ', jij krijgt',
@@ -526,7 +533,8 @@ const RULES = {
   'Gleichstand: Stechen in Schritten von 1, bis keiner mehr erhöht.': 'Gelijkspel: barrage in stappen van 1, tot niemand meer verhoogt.',
   'Bietet niemand, ist der Athlet danach frei.': 'Biedt niemand, dan is de atleet daarna vrij.', 'Offline – der Admin trägt die Kader samt Preisen ein.': 'Offline – de beheerder vult de selecties met prijzen in.',
   'Höchstgebot = Restbudget − (offene Plätze − 1), damit jeder Kader voll wird.': 'Hoogste bod = restbudget − (open plekken − 1), zodat elke selectie vol raakt.',
-  '; wer dran ist, bekommt eine Push-Nachricht': '; wie aan de beurt is, krijgt een pushbericht', 'Mit Draft-Termin startet der Draft automatisch{}.': 'Met een draftdatum start de draft automatisch{0}.',
+  '; wer dran ist, bekommt eine Push-Nachricht': '; wie aan de beurt is, krijgt een pushbericht', 'Mit Draft-Termin startet der Draft automatisch{}. Den Termin erfahren alle per Mitteilung.': 'Met een draftdatum start de draft automatisch{0}. Iedereen krijgt de datum als bericht.',
+  'Der Admin kann den Draft zurücksetzen, solange noch kein Stichtag vorbei ist – dann beginnt er von vorn.': 'De admin kan de draft opnieuw starten zolang er nog geen deadline voorbij is – dan begint hij van voren af aan.',
   'Athleten und Aufstellung': 'Atleten en opstelling', 'Wer ist dabei:': 'Wie doet mee:',
   '{} mit mindestens {} WA-Punkten in der {}n Topliste (dieses oder letztes Jahr). Wer für ein anderes Land startet, fällt raus.':
     '{0} met minstens {1} WA-punten in de {2} ranglijst (dit of vorig jaar). Wie voor een ander land uitkomt, valt af.',
