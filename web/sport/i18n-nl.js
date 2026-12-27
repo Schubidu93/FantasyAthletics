@@ -251,6 +251,7 @@ const VIEWS = {
   'Teamname ändern': 'Teamnaam wijzigen',
   'Liga verlassen': 'Competitie verlaten',
   'Achtung': 'Let op',
+  'Fristen liegen nie vor dem Draft: Wechsel-Runde und Stichtag rücken bei Bedarf automatisch nach – frühestens einen Tag nach dem Draft.': 'Deadlines liggen nooit vóór de draft: wisselronde en deadline schuiven zo nodig automatisch op – op zijn vroegst een dag na de draft.',
   'Alle Läufe': 'Alle loopnummers', 'Alle Sprints': 'Alle sprints', 'Alle Hürden': 'Alle horden', 'Alle Sprünge': 'Alle sprongen',
   'Alle Würfe': 'Alle werpnummers', 'Alle Mehrkämpfe': 'Alle meerkampen', 'Alle Geher': 'Alle snelwandelaars', 'Alle sonstigen': 'Alle overige',
   'Alle: {}': 'Alle: {0}',
