@@ -7,6 +7,7 @@ import { registerTexts, translate } from '../i18n.js';
 const tr = (s) => translate(s, 'nl');
 
 const UI = {
+  'Fehler melden oder Ideen schicken': 'Fouten melden of ideeën sturen',
   // App, Navigation, Menü
   'Liga nicht gefunden oder kein Zugriff.': 'Competitie niet gevonden of geen toegang.',
   'Liga': 'Competitie', 'Übersicht': 'Overzicht', 'Tabelle': 'Stand', 'Spieltage': 'Speelrondes', 'Draft': 'Draft', 'Team': 'Team',
@@ -16,9 +17,9 @@ const UI = {
   'Athleten': 'Atleten', 'Athlet': 'Atleet', 'Toplisten': 'Ranglijsten', 'Wettkämpfe': 'Wedstrijden', 'Ergebnisse': 'Uitslagen',
   'Top-Leistungen': 'Topprestaties', 'Kalender': 'Kalender',
   'Spielregeln und Einstellungen dieser Liga': 'Spelregels en instellingen van deze competitie', 'Ergebnis des Drafts': 'Uitslag van de draft',
-  'Einstellungen, Mitglieder, Spieltage, Korrekturen': 'Instellingen, leden, speelrondes, correcties', '🏠 Meine Ligen': '🏠 Mijn competities',
-  'Liga wechseln oder neue anlegen': 'Andere competitie kiezen of nieuwe aanmaken', '💬 Feedback geben': '💬 Feedback geven',
-  '📖 Regeln': '📖 Regels', '📋 Draft': '📋 Draft', '⚙️ Admin': '⚙️ Beheer', 'Wählen': 'Kiezen', 'Keine Treffer': 'Geen resultaten',
+  'Einstellungen, Mitglieder, Spieltage, Korrekturen': 'Instellingen, leden, speelrondes, correcties',
+  'Liga wechseln oder neue anlegen': 'Andere competitie kiezen of nieuwe aanmaken',
+  'Wählen': 'Kiezen', 'Keine Treffer': 'Geen resultaten',
   'Athletics Fantasy': 'Athletics Fantasy', 'Punkten': 'punten',
   // Sportart-Texte (config.js)
   'Daten: World Athletics (Toplisten und Ergebnisse). Keine offizielle App von World Athletics.':
@@ -374,7 +375,7 @@ const VIEWS = {
   'Benachrichtigungen wurden nicht erlaubt.': 'Meldingen zijn niet toegestaan.', 'Benachrichtigungen sind an.': 'Meldingen staan aan.',
   'Mitteilungen': 'Meldingen', 'Mitteilungen ({} neu)': 'Meldingen ({0} nieuw)', 'Diese Liga · die letzten 60 Tage': 'Deze competitie · de laatste 60 dagen',
   'Noch keine Mitteilungen.': 'Nog geen meldingen.',
-  'Benachrichtigungen sind aus.': 'Meldingen staan uit.', '🔔 Benachrichtigungen': '🔔 Meldingen', 'an': 'aan',
+  'Benachrichtigungen sind aus.': 'Meldingen staan uit.', 'Benachrichtigungen': 'Meldingen', 'an': 'aan',
   '{}-Ergebnisse, Tauschangebote, Draft-Start, abgeschlossene Spieltage und neue Punkte deiner {}.': 'Wisseluitslagen, ruilaanbiedingen, start van de draft, afgesloten speelrondes en nieuwe punten van je atleten.',
   'Auf dem iPhone zuerst die App installieren: in Safari auf': 'Installeer de app eerst op de iPhone: tik in Safari op', 'Teilen': 'Delen',
   '(Quadrat mit Pfeil) →': '(vierkant met pijl) →', 'Zum Home-Bildschirm': 'Zet op beginscherm', ', dann die App vom Home-Bildschirm öffnen und hier einschalten.':
