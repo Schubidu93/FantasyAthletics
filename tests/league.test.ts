@@ -237,6 +237,25 @@ describe("Snake-Draft: automatischer Pick", () => {
     expect([await sprinter(L.alice), await sprinter(L.bob)]).toEqual([1, 1]);
     expect(Number((await db.one("select count(*) n from roster_entries where league_id = $1", [L.id])).n)).toBe(10);
   });
+
+  it("überspringt Vorgemerkte, mit denen die Aufstellung nicht mehr besetzbar wäre", async () => {
+    for (let i = 1; i <= 10; i++) await athlete(db, i, `L${i}`, "men", "800 Metres", 1200 - i);
+    for (const i of [11, 12]) await athlete(db, i, `S${i}`, "men", "100 Metres", 1100 - i);
+    await db.query("select refresh_pool(null)");
+    const L = await league({ draft_mode: "snake", roster_size: 5, lineup_groups: ["800", "100"], wildcards: 0, areas: ["Lauf", "Sprint"] });
+    await db.query("select start_draft($1)", [L.id]);
+    // beide merken nur 800-m-Läufer vor – der letzte Pick muss trotzdem ein Sprinter sein
+    for (const m of [L.alice, L.bob]) {
+      await db.query(`insert into draft_queue (league_id, manager_id, athlete_id, pos)
+                      select $1, $2, 'wa-' || n, n from generate_series(1, 10) n`, [L.id, m]);
+    }
+    for (let i = 0; i < 10; i++) {
+      await db.query("update draft_state set deadline = now() - interval '1 second' where league_id = $1", [L.id]);
+      await db.query("select draft_tick($1)", [L.id]);
+    }
+    const sprinter = async (m: string) => Number((await db.one("select count(*) n from roster_entries where manager_id = $1 and athlete_id in ('wa-11', 'wa-12')", [m])).n);
+    expect([await sprinter(L.alice), await sprinter(L.bob)]).toEqual([1, 1]);
+  });
 });
 
 describe("Pool-Rang", () => {

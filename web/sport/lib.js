@@ -32,25 +32,33 @@ const POS_SHORT = { Mittel: 'Mittelstrecke', Lang: 'Langstrecke' };
  *  league_rank = Platz unter allen Athleten der Liga (z. B. in einer Laufliga nur Läufer);
  *  pos_rank = Platz unter den Athleten, die auf dieselbe Position passen (bei „je Disziplin Mann und Frau“ nach Geschlecht) (z. B. „#3 1500 m“ oder bei Blöcken „#1 Wurf“); setzt pos_rank und pos_label an den Personen */
 export function withLeagueRanks(people, league) {
-  const positions = league?.lineup_groups || RUN_GROUPS;
-  const count = {};
-  let n = 0;
-  for (const r of people) {
-    if (!eligible(r, league)) continue;
-    r.league_rank = ++n;
-    const p = positions.find((x) => positionGroups(x).includes(riderGroup(r)));
-    if (!p) { r.pos_wildcard = (league?.wildcards ?? 0) > 0; continue; }
-    // getrennt nach Geschlecht nur, wenn je Position ein Mann und eine Frau aufgestellt werden (lineup_mode 'mf')
-    r.pos_key = league?.lineup_mode === 'mf' ? `${p}|${r.gender}` : p;
-    r.pos_rank = count[r.pos_key] = (count[r.pos_key] || 0) + 1;
-    r.pos_label = POS_SHORT[p] || GROUP_LABEL[p] || p;
-  }
+  const places = rankBy(people, league);
+  for (const r of people) Object.assign(r, places[r.id] || {});
+  const n = Object.keys(places).length, count = {};
+  for (const r of people) if (r.pos_key) count[r.pos_key] = Math.max(count[r.pos_key] || 0, r.pos_rank);
   // fürs Athletenprofil (öffnet sich auch außerhalb der Listen)
   if (league?.id) {
     RANKS[league.id] = Object.fromEntries(people.filter((r) => r.league_rank).map((r) => [r.id, { league: r.league_rank, leagueOf: n,
       rank: r.pos_rank, label: r.pos_label, of: r.pos_key && count[r.pos_key] }]));
   }
   return people;
+}
+/** Plätze in der gegebenen Reihenfolge: { id: { league_rank, pos_rank, pos_key, pos_label, pos_wildcard } } (nur wer in der Liga holbar ist) */
+export function rankBy(people, league) {
+  const positions = league?.lineup_groups || RUN_GROUPS;
+  const count = {}, out = {};
+  let n = 0;
+  for (const r of people) {
+    if (!eligible(r, league)) continue;
+    const x = out[r.id] = { league_rank: ++n };
+    const p = positions.find((y) => positionGroups(y).includes(riderGroup(r)));
+    if (!p) { x.pos_wildcard = (league?.wildcards ?? 0) > 0; continue; }
+    // getrennt nach Geschlecht nur, wenn je Position ein Mann und eine Frau aufgestellt werden (lineup_mode 'mf')
+    x.pos_key = league?.lineup_mode === 'mf' ? `${p}|${r.gender}` : p;
+    x.pos_rank = count[x.pos_key] = (count[x.pos_key] || 0) + 1;
+    x.pos_label = POS_SHORT[p] || GROUP_LABEL[p] || p;
+  }
+  return out;
 }
 const RANKS = {};
 /** Ränge eines Athleten in einer Liga ({ league, leagueOf, rank, label, of }) – sobald die Athleten der Liga geladen sind */
