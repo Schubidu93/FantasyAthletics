@@ -199,7 +199,7 @@ const VIEWS = {
   'Draft-Modus': 'Draftvorm', 'Blind-Auktion (verdeckt)': 'Blinde veiling (blind)', 'Sekunden pro Pick': 'Seconden per pick', 'Reihenfolge': 'Volgorde',
   'reihum nominieren': 'om de beurt nomineren', 'Sekunden pro {}': 'Seconden per atleet', 'Sekunden pro Gebot': 'Seconden per bod',
   '{}-Runde + freie Phase': 'Wisselronde + vrije fase', 'Nur {} (bis zum Stichtag)': 'Alleen wissels (tot de deadline)', '{}-Modus': 'Wisselvorm',
-  'Priorität (Tabellenletzter zuerst)': 'Prioriteit (laatste in de stand eerst)', 'FAAB (Bieten mit Restbudget)': 'FAAB (bieden met restbudget)',
+ 
   'Im Snake-Draft kosten {} nichts; das Budget von 100 bleibt für FAAB-{}.': 'In de snake-draft kosten atleten niets; het budget van 100 blijft voor FAAB-wissels.',
   'Budget 100 pro Manager, Mindestgebot 1 (fest).': 'Budget 100 per manager, minimumbod 1 (vast).',
   'Alle bieten gleichzeitig auf einen {}. Jedes Gebot muss das vorige um mindestens 1 übertreffen und setzt die Uhr zurück. Läuft sie ab, bekommt das Höchstgebot den {}. Spannend, wenn alle gleichzeitig online sind.':
@@ -210,9 +210,7 @@ const VIEWS = {
     'Om de beurt kiest iedereen een atleet; elke ronde draait de volgorde om (1–2–3 … 3–2–1). Atleten kosten niets, er is geen budget. Eenvoudig en eerlijk, ook voor beginners.',
   'Offline-Import': 'Offline-import', 'Ihr draftet außerhalb der App (z. B. am Stammtisch). Der Admin trägt danach die Kader samt Preisen ein.':
     'Jullie draften buiten de app (bijv. in de kroeg). De beheerder vult daarna de selecties met prijzen in.',
-  'Was bedeuten die Draft-Modi?': 'Wat betekenen de draftvormen?', '(gewählt)': '(gekozen)',
-  'Bei Live- und Blind-Auktion hat jeder 100 Budgetpunkte; die {} kommen {} dran oder werden reihum nominiert. Alle Details stehen nach dem Anlegen unter Mehr → Regeln.':
-    'Bij live- en blinde veiling heeft iedereen 100 budgetpunten; de atleten komen {1} aan de beurt of worden om de beurt genomineerd. Alle details staan na het aanmaken onder Meer → Regels.',
+ 
   'Einladungslink ungültig.': 'Uitnodigingslink ongeldig.', '{} von {} Plätzen belegt': '{0} van {1} plekken bezet', 'Beitreten': 'Meedoen',
   'Oder einen vorbereiteten Platz übernehmen:': 'Of een voorbereide plek overnemen:', 'Übernehmen': 'Overnemen',
   // Anmeldung
@@ -505,7 +503,7 @@ const ADMIN = {
   'Spieltage automatisch vorschlagen': 'Speelrondes automatisch voorstellen',
   'Vorschlag für {} – {}. Nach dem Anlegen einzeln anpassbar. Spieltage in der Vergangenheit werden übersprungen.': 'Voorstel voor {0} – {1}. Na het aanmaken los aan te passen. Speelrondes in het verleden worden overgeslagen.',
   'Alle anlegen': 'Alle aanmaken', 'Nur möglich, solange noch keine Spieltage angelegt sind.': 'Alleen mogelijk zolang er nog geen speelrondes zijn.',
-  'Einladen': 'Uitnodigen', 'Link kopiert.': 'Link gekopieerd.', 'Kopieren': 'Kopiëren', 'Code:': 'Code:', '· {}/{} Plätze': '· {0}/{1} plekken', 'Manager': 'Manager',
+  'Einladen': 'Uitnodigen', 'Link kopiert.': 'Link gekopieerd.', 'Kopieren': 'Kopiëren', '{} · Code': '{0} · Code', '· {}/{} Plätze': '· {0}/{1} plekken', 'Manager': 'Manager',
   'frei – per Einladungslink übernehmbar': 'vrij – over te nemen via uitnodigingslink', 'Admin-Rechte an {} übertragen?': 'Beheerrechten overdragen aan {0}?',
   'Übertragen.': 'Overgedragen.', 'Zum Admin machen': 'Beheerder maken',
   '{} vom Konto lösen? Der Kader bleibt und kann von einem Nachfolger übernommen werden.': '{0} loskoppelen van het account? De selectie blijft en kan door een opvolger worden overgenomen.',
@@ -527,6 +525,38 @@ const ADMIN = {
   'Saisonstart': 'Seizoensstart', 'Saisonende': 'Seizoenseinde', 'Keeper pro Manager (0–10)': 'Keepers per manager (0–10)', 'Aufschlag auf den Preis': 'Toeslag op de prijs',
   'Liga löschen': 'Competitie wissen', 'Löscht die Liga mit allen Kadern und Punkten unwiderruflich. Zum Bestätigen den Liganamen eingeben.':
     'Wist de competitie met alle selecties en punten definitief. Typ ter bevestiging de naam van de competitie.', 'Endgültig löschen': 'Definitief wissen',
+  'Athlet per WA-ID oder Profil-Link hinzufügen': 'Atleet toevoegen via WA-ID of profiellink',
+  'Ergebnisse, Rekorde und Meisterschaftsplätze von Hand': 'Uitslagen, records en kampioenschapsplaatsen handmatig',
+  'Punkteformel und Athletenpool (alle Ligen)': 'Puntenformule en atletenpool (alle competities)',
+  'Link an die Mitspieler schicken': 'Link naar de medespelers sturen',
+  'Teams, freie Plätze und Admin-Rechte': 'Teams, vrije plaatsen en adminrechten',
+  'Zeiträume und Fristen der Saison': 'Periodes en deadlines van het seizoen',
+  'Name, Tabelle, Saisonstart und -ende': 'Naam, stand, start en einde van het seizoen',
+  'Kadergröße, Wertung und Aufstellung': 'Selectiegrootte, telling en opstelling',
+  'Mitspieler, Draft-Modus und Zeit': 'Medespelers, draftvorm en tijd',
+  'Wie freie {} vergeben werden': 'Hoe vrije {0} worden verdeeld',
+  'Kader samt Preisen eintragen': 'Selecties met prijzen invoeren',
+  'Pflege': 'Beheer',
+  'Punkte, Kader, Karriereende': 'Punten, selecties, einde carrière',
+  'Was der Admin geändert hat': 'Wat de admin heeft gewijzigd',
+  'Neue Saison, Draft zurücksetzen, Liga löschen': 'Nieuw seizoen, draft resetten, competitie wissen',
+  '‹ Admin': '‹ Admin',
+  'Spiel mit in „{}“:': 'Speel mee in „{0}”:',
+  'Freunde einladen': 'Vrienden uitnodigen',
+  'Schick den Link an deine Mitspieler. Wer ihn öffnet und sich anmeldet, ist gleich in der Liga.': 'Stuur de link naar je medespelers. Wie hem opent en zich aanmeldt, zit meteen in de competitie.',
+  'Link teilen': 'Link delen',
+  '{}/{} Plätze, noch {} frei': '{0}/{1} plekken, nog {2} vrij',
+  '{}/{} Plätze': '{0}/{1} plekken',
+  'Manager · {}/{}': 'Managers · {0}/{1}',
+  'Allgemein': 'Algemeen',
+  'Kader und Wertung': 'Selectie en telling',
+  '{} und Tausch': '{0} en ruil',
+  'Wer über die Saison die meisten Punkte sammelt, gewinnt.': 'Wie over het seizoen de meeste punten verzamelt, wint.',
+  'Bis zur {}-Runde stellt jeder Anträge, danach ist bis zum Stichtag frei, wer zuerst kommt.': 'Tot de {0}-ronde dient iedereen aanvragen in, daarna geldt tot de deadline: wie het eerst komt.',
+  'Alle Anträge werden am Stichtag auf einmal entschieden.': 'Alle aanvragen worden op de deadline in één keer beslist.',
+  'Priorität': 'Prioriteit',
+  'Der Tabellenletzte ist zuerst dran.': 'De laatste in de stand is als eerste aan de beurt.',
+  'Bieten mit dem Restbudget; das höchste Gebot gewinnt.': 'Bieden met het resterende budget; het hoogste bod wint.',
 };
 
 const RULES = {

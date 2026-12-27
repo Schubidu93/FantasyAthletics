@@ -1,14 +1,16 @@
-// Admin-Bereiche nur für Athletics Fantasy: Wertungsparameter (unter Einstellungen), Athleten hinzufügen, Nachträge
+// Admin-Seiten nur für Athletics Fantasy: Athleten hinzufügen, Nachträge, Punkte und Athletenpool
 import { html, useState } from '../vendor/preact-htm.js';
 import { ask, COUNTRY_CODES, flag, fmtDate, fmtDateTime, Loading, Msg, q, rpc, sb, today, useAction, useLoad, withFlag } from '../lib.js';
 import { CatBadge, discLabel, RELAYS } from './lib.js';
 import { RiderCell } from './index.js';
 import { RiderPicker } from '../views/picker.js';
 
-/** Zusätzliche Bereiche im Admin (Reiter) und ihre Seiten */
-export const ADMIN_SECTIONS = [['athletes', 'Athleten'], ['results', 'Nachträge']];
+/** Zusätzliche Seiten im Admin-Menü: [Schlüssel, Titel, Beschreibung, Symbol] */
+export const ADMIN_SECTIONS = [['athletes', 'Athleten', 'Athlet per WA-ID oder Profil-Link hinzufügen', 'person'],
+  ['results', 'Nachträge', 'Ergebnisse, Rekorde und Meisterschaftsplätze von Hand', 'plus'],
+  ['scoring', 'Punkte', 'Punkteformel und Athletenpool (alle Ligen)', 'chart']];
 
-export function SettingsExtra({ c }) {
+function Scoring({ c }) {
   const cfg = useLoad(() => q(sb.from('scoring_config').select('*').eq('id', 1)).then((r) => r[0]), []);
   const [f, setF] = useState(null);
   const a = useAction();
@@ -16,7 +18,7 @@ export function SettingsExtra({ c }) {
   const v = f || cfg.data;
   const set = (k) => (e) => setF({ ...v, [k]: e.target.value });
   const field = (k, label, step = '1') => html`<label>${label}<input type="number" step=${step} min="0" value=${v[k]} onInput=${set(k)} /></label>`;
-  return html`<details class="season-zone"><summary>Punkte und Athletenpool</summary>
+  return html`<section class="card stack">
     <p class="small muted">Gilt für alle Ligen. Nach dem Speichern werden alle Punkte neu berechnet (eingefrorene Spieltage bleiben).</p>
     <div class="grid2 compact">
       ${field('pool_threshold', 'Pool: WA-Punkte mindestens')}
@@ -44,7 +46,7 @@ export function SettingsExtra({ c }) {
           new_group_threshold: +v.new_group_threshold, record_dr: +v.record_dr, record_er: +v.record_er, record_wr: +v.record_wr, pb_points: +v.pb_points, game_year: v.game_year === '' || v.game_year == null ? '' : +v.game_year } });
         setF(null); cfg.reload(); c.reload();
       }, 'Gespeichert, Punkte neu berechnet.')}>Speichern</button></div>
-    <${Msg} msg=${a.msg} /></details>`;
+    <${Msg} msg=${a.msg} /></section>`;
 }
 
 // ---- Athlet hinzufügen: per WA-ID oder Profil-Link (Name nur bei bekannten Athleten); der Ablauf „Athlet hinzufügen“ lädt alles ------
@@ -224,4 +226,4 @@ function ManualResults({ c }) {
   </div>`;
 }
 
-export const ADMIN_VIEWS = { athletes: AddAthlete, results: ManualResults };
+export const ADMIN_VIEWS = { athletes: AddAthlete, results: ManualResults, scoring: Scoring };
