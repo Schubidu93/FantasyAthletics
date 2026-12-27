@@ -76,7 +76,7 @@ export function DraftRoster({ c, managerId }) {
   };
   const extra = mine.filter((r) => !place(r, false)).filter((r) => !place(r, true));
   const name = (r) => r && (c.riderMap[r.athlete_id]?.name || r.athlete_id);
-  const rows = [...slots.map((s) => ({ key: s, label: html`<${SlotLabel} slot=${s} />`, name: name(at[s]), extra: at[s]?.price || '' })),
-    ...Array.from({ length: Math.max(reserve, extra.length) }, (_, i) => ({ key: `R${i}`, label: lineup ? `Reserve ${i + 1}` : `Platz ${i + 1}`, name: name(extra[i]), extra: extra[i]?.price || '' }))];
+  const rows = [...slots.map((s) => ({ key: s, label: html`<${SlotLabel} slot=${s} />`, id: at[s]?.athlete_id, name: name(at[s]), extra: at[s]?.price || '' })),
+    ...Array.from({ length: Math.max(reserve, extra.length) }, (_, i) => ({ key: `R${i}`, label: lineup ? `Reserve ${i + 1}` : `Platz ${i + 1}`, id: extra[i]?.athlete_id, name: name(extra[i]), extra: extra[i]?.price || '' }))];
   return html`<${SlotTiles} rows=${rows} />`;
 }
