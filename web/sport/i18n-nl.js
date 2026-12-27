@@ -419,7 +419,7 @@ const VIEWS = {
   'Offene {}-Anträge: {}': 'Open wisselaanvragen: {1}', 'Ausgewertet {}': 'Verwerkt {0}', 'Ausgewertet zum nächsten Stichtag': 'Verwerkt bij de volgende deadline',
   '{} – ändern oder zurückziehen unter {}': '{0} – wijzigen of intrekken onder Wissels',
   'Laufender Spieltag': 'Lopende speelronde', 'Nächster Spieltag': 'Volgende speelronde', 'abgegeben ab {}': 'afgestaan vanaf {0}',
-  'Fest bis {}, nur ansehen.': 'Vast tot {0}, alleen bekijken.', 'Es punkten nur die Aufgestellten.': 'Alleen opgestelde atleten scoren.',
+  'Zugänge': 'Aanwinsten', 'Spieltag bis': 'Speelronde tot', '{} · fest, nur ansehen': '{0} · vast, alleen bekijken', 'Nicht aufgestellt · punkten nicht': 'Niet opgesteld · scoren niet',
   'Nicht aufgestellt': 'Niet opgesteld',
   'an {} Spieltag{} gepunktet': 'in {0} speelronde{1} gescoord', 'abgegeben': 'afgestaan', 'inzwischen abgegeben': 'inmiddels afgestaan',
   'Duelle': 'Duels', 'Duell-Punkte: Sieg 3, Unentschieden 1': 'Duelpunten: winst 3, gelijk 1', 'Siege – Unentschieden – Niederlagen': 'Winst – gelijk – verlies',
