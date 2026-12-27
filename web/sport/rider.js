@@ -3,6 +3,7 @@ import { html, useState, useEffect } from '../vendor/preact-htm.js';
 import { all, flag, fmtPts, q, rpc, sb } from '../lib.js';
 import { DraftActions } from '../views/draftactions.js';
 import { OwnerLine } from '../views/owner.js';
+import { StatTiles } from '../views/ui.js';
 import { CatBadge, discLabel, discOrder, discWithKm, foldWind, GROUP_LABEL, markText, leagueRank, raceLabel, recordName, recordShort, RELAYS, rememberAthlete, riderGroup, SexBadge, waAthleteUrl, waResultUrl } from './lib.js';
 
 // Rekorde, die ein Liga-Admin eintragen kann (wie set_result_record in der Datenbank; „=“ = eingestellt)
@@ -172,8 +173,8 @@ export function RiderModal() {
           ${r && html`<div class="small">${pr
             ? html`<strong>Platz ${pr.league} von ${pr.leagueOf}</strong> in dieser Liga${pr.rank ? ` · Platz ${pr.rank} von ${pr.of} auf der Position ${pr.label}` : ''}`
             : html`<strong>${r.pool_rank ? 'In dieser Liga nicht wählbar' : 'Nicht im aktuellen Pool'}</strong>`}</div>`}
-          ${r?.best_mark && html`<div class="small muted">Bestleistung ${discLabel(r.best_discipline)} ${r.best_mark} (${Math.round(r.ranking_points || 0)} WA-Punkte)</div>`}
-          ${y && html`<div class="small">${y}: ${fmtPts(total)} Punkte${sr ? ` · Platz ${sr.season_rank} in dieser Liga` : ''}</div>`}
+          ${r && (y || r.best_mark) && html`<${StatTiles} items=${[y && [fmtPts(total), `Punkte ${y}`], y && [sr ? `${sr.season_rank}.` : '–', `Platz ${y}`],
+            r.best_mark && [r.best_mark, `Bestleistung ${discLabel(r.best_discipline)}`]]} />`}
           ${r && L && html`<${OwnerLine} league=${L} athleteId=${r.id} onGo=${() => setSlug(null)} />`}
           ${r && L && html`<${DraftActions} league=${L} athleteId=${r.id} name=${r.name} selectable=${!!pr} />`}
         </div>
@@ -191,11 +192,8 @@ export function RiderModal() {
             <tbody>${data.toplists.map((t) => html`<tr key=${t.year + t.discipline} class=${L ? 'clickable' : ''} onClick=${() => toTop(t)}>
               <td class="muted">${t.year}</td><td>${discLabel(t.discipline)}</td><td class="num"><strong>${t.rank}.</strong></td>
               <td class="num">${t.mark}</td></tr>`)}</tbody></table></details>`}
-        <div class="row between">
-          ${years.length > 1 ? html`<div class="seg small">${years.map((yy) =>
-            html`<button class=${yy === y ? 'active' : ''} onClick=${() => setYear(yy)}>${yy}</button>`)}</div>` : html`<span class="muted small">${y || ''}</span>`}
-          <div><span class="big">${fmtPts(total)}</span> <span class="muted small">Punkte${y ? ` ${y}` : ''}</span></div>
-        </div>
+        ${years.length > 1 && html`<div class="seg small">${years.map((yy) =>
+          html`<button class=${yy === y ? 'active' : ''} onClick=${() => setYear(yy)}>${yy}</button>`)}</div>`}
         ${discs.length > 1 && html`<div class="row between">
           <select value=${d} onChange=${(e) => setDisc(e.target.value)} aria-label="Disziplin">
             <option value="">Alle Disziplinen</option>${discs.map((x) => html`<option value=${x}>${x}</option>`)}</select>

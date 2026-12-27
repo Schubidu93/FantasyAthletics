@@ -131,6 +131,7 @@ const UI = {
 };
 
 const VIEWS = {
+  'Bestleistung {}': 'Persoonlijk record {0}',
   // Draft
   'Diese Liga nutzt einen': 'Deze competitie gebruikt een', '. Der Admin trägt die Kader unter „Admin“ ein.': '. De beheerder vult de selecties in onder „Beheer”.',
   'Snake-Draft:': 'Snake-draft:',
@@ -284,7 +285,7 @@ const VIEWS = {
     'Je krijgt meer atleten dan je afstaat. Is je selectie vol als de ruil doorgaat, dan worden deze in de gekozen volgorde ontslagen – anders niemand. Atleten uit open wisselverzoeken zijn uitgezonderd.',
   'entlässt falls nötig: {}': 'ontslaat zo nodig: {0}',
   'verfällt am {}': 'vervalt op {0}', 'Hinweis': 'Let op',
-  '🔁 Tausch vorschlagen': '🔁 Ruil voorstellen',
+  'Tausch vorschlagen': 'Ruil voorstellen',
   'Geht auch direkt im Athletenprofil: freie Athleten beantragen bzw. in der freien Phase holen, Athleten anderer Teams zum Tausch vorschlagen.':
     'Kan ook direct in het atletenprofiel: vrije atleten aanvragen of in de vrije fase halen, atleten van andere teams voor een ruil voorstellen.',
   'Danach ist in deiner Aufstellung nicht mehr alles besetzbar – frei bleibt: {}. Möglich ist es trotzdem, leere Positionen bringen keine Punkte.':
