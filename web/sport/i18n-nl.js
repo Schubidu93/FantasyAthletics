@@ -251,6 +251,7 @@ const VIEWS = {
   'Teamname ändern': 'Teamnaam wijzigen',
   'Liga verlassen': 'Competitie verlaten',
   'Achtung': 'Let op',
+  'Die Uhr läuft weiter, auch wenn gerade niemand die App geöffnet hat.': 'De klok loopt door, ook als niemand de app open heeft.',
   'Draft-Bereiche': 'Draftonderdelen', 'Merkliste ({})': 'Verlanglijst ({0})', 'Board': 'Board', 'Mein Kader ({}/{})': 'Mijn selectie ({0}/{1})', 'Kader {}/{}': 'Selectie {0}/{1}', 'Zuschläge': 'Toewijzingen',
   'nach Punkten im Vorjahr der Saison': 'op punten van vorig seizoen', 'nach Punkten der letzten 30 Tage': 'op punten van de laatste 30 dagen', 'nach Punkten {}': 'op punten {0}',
   'Bis zum ersten Stichtag kann der Admin auch nach dem Draft Positionen, Wildcards und Kadergröße ändern; gesetzte Aufstellungen werden dann zurückgesetzt.':
