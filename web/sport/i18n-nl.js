@@ -83,7 +83,7 @@ const UI = {
   'Kommende Wettkämpfe mit Disziplinen dieser Liga ({}): international ab Gold Label, in Europa ab Kategorie A, {} ab Kategorie E. Das Programm stammt von World Athletics, sobald der Veranstalter es eingetragen hat.':
     'Komende wedstrijden met onderdelen van deze competitie ({0}): internationaal vanaf Gold Label, in Europa vanaf categorie A, {1} vanaf categorie E. Het programma komt van World Athletics zodra de organisator het heeft ingevuld.',
   'Name oder Ort': 'Naam of plaats', 'Alle Arten': 'Alle soorten', 'Alle Regionen': 'Alle regio’s',
-  'Höchste Kategorien (OW, DF, GW, GL)': 'Hoogste categorieën (OW, DF, GW, GL)', 'International': 'Internationaal',
+  'International': 'Internationaal',
   'Nur Wettkämpfe, deren Programm diese Disziplin enthält.': 'Alleen wedstrijden met dit onderdeel in het programma.',
   'Keine Wettkämpfe gefunden.': 'Geen wedstrijden gevonden.', 'Ergebnis': 'Uitslag', 'Jg. {}': 'geb. {0}',
   'Platz unter den Athleten dieser Liga ({})': 'Plaats onder de atleten van deze competitie ({0})',
@@ -91,8 +91,8 @@ const UI = {
   'Platz unter den Athleten dieser Position der Liga ({})': 'Plaats onder de atleten op deze positie ({0})',
   'Keine eigene Position in dieser Liga – nur auf einer Wildcard': 'Geen eigen positie in deze competitie – alleen op een wildcard',
   'nur Wildcard': 'alleen wildcard', 'Beste Leistung der letzten 12 Monate': 'Beste prestatie van de laatste 12 maanden',
-  'Kategorie von': 'Categorie vanaf', 'Kategorie bis': 'Categorie tot', 'Alle Jahre': 'Alle jaren', 'Alle Monate': 'Alle maanden', 'Alle Spieltage': 'Alle speelrondes', 'Alle Länder': 'Alle landen',
-  'nur mit Athleten aus Kadern': 'alleen met atleten uit selecties', 'Es werden die neuesten 300 angezeigt – Filter eingrenzen.': 'De nieuwste 300 worden getoond – filter verder.',
+  'Alle Monate': 'Alle maanden', 'Alle Spieltage': 'Alle speelrondes', 'Alle Länder': 'Alle landen',
+  'Es werden die neuesten 300 angezeigt – Filter eingrenzen.': 'De nieuwste 300 worden getoond – filter verder.',
   '← Alle Wettkämpfe': '← Alle wedstrijden', 'Wettkampf nicht gefunden.': 'Wedstrijd niet gevonden.', '{}{} {} · {} Punkte gesamt': '{0}{1} {2} · {3} punten totaal',
   'Nur {} ·{}': 'Alleen {0} ·{1}', 'alle Disziplinen zeigen': 'alle onderdelen tonen', 'WA-Ergebnisse ↗': 'WA-uitslagen ↗', 'Ergebnisliste ↗': 'Uitslagenlijst ↗',
   'Keine Ergebnisse von Pool-Athleten.': 'Geen uitslagen van poolatleten.', 'WA ↗': 'WA ↗', 'Letzte 7 Tage': 'Laatste 7 dagen',
@@ -131,6 +131,15 @@ const UI = {
 };
 
 const VIEWS = {
+  'Schnellfilter': 'Snelfilters',
+  'Teamname und Logo': 'Teamnaam en logo', 'Eigenes Kürzel, Symbol oder Bild für dein Team': 'Eigen afkorting, symbool of afbeelding voor je team',
+  'Höchste Kategorien': 'Hoogste categorieën',
+  'Monat': 'Maand',
+  'Mit Kader-Athleten': 'Met selectie-atleten',
+  'Alle Kategorien': 'Alle categorieën',
+  'Ganzer Zeitraum': 'Hele periode',
+  'Filter': 'Filter',
+  'Filter zurücksetzen': 'Filters wissen',
   'Bestleistung {}': 'Persoonlijk record {0}',
   // Draft
   'Diese Liga nutzt einen': 'Deze competitie gebruikt een', '. Der Admin trägt die Kader unter „Admin“ ein.': '. De beheerder vult de selecties in onder „Beheer”.',

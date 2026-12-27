@@ -2,6 +2,7 @@
 // International ab Gold Label, Europa ab Kategorie A, im Land der Liga ab E – siehe importer/sync-calendar.ts
 import { html, useState } from '../vendor/preact-htm.js';
 import { all, flag, Loading, nationCode, normName, sb, today, useLoad } from '../lib.js';
+import { FilterBar } from '../views/ui.js';
 import { CatBadge, eventGroup, GroupFilter, groupFilterMatch, leagueAreas, MONTHS, nationText, SexBadge } from './lib.js';
 
 const KIND_LABEL = { track: 'Bahn', road: 'Straße', cross: 'Cross' };
@@ -34,6 +35,7 @@ export function Calendar({ c }) {
   const [month, setMonth] = useState(saved.month);
   const setDisc = (v) => { saved.disc = v; setDiscRaw(v); };
   const set = (k, f) => (e) => { saved[k] = e.target.value; f(e.target.value); };
+  const pick = (value) => ({ target: { value } });   // Knopf statt Auswahlliste
   if (!events.data) return html`<${Loading} error=${events.error} />`;
 
   const now = today();
@@ -63,22 +65,20 @@ export function Calendar({ c }) {
     <div class="row between"><h2>Kalender</h2><span class="muted small">${list.length} Wettkämpfe</span></div>
     <p class="muted small">Kommende Wettkämpfe mit Disziplinen dieser Liga (${areas.join(', ')}): international ab Gold Label, in Europa ab Kategorie A,
       ${nationText(home).inName} ab Kategorie E. Das Programm stammt von World Athletics, sobald der Veranstalter es eingetragen hat.</p>
-    <div class="filters">
-      <input type="search" placeholder="Name oder Ort" value=${term} onInput=${set('term', setTerm)} />
-      <select value=${kind} onChange=${set('kind', setKind)}>
+    <${FilterBar} search=${html`<input type="search" placeholder="Name oder Ort" value=${term} onInput=${set('term', setTerm)} />`} count=${[kind, mon, disc].filter(Boolean).length}
+      onReset=${() => { set('kind', setKind)(pick('')); set('month', setMonth)(pick('')); setDisc(''); }}
+      chips=${[['', 'Alle Regionen'], ['top', 'Höchste Kategorien'], ['int', 'International'], ['de', nationText(home).name]]
+        .map(([k, l]) => ({ key: k || 'all', label: l, on: area === k, onClick: () => set('area', setArea)(pick(k)) }))}>
+      <select value=${kind} onChange=${set('kind', setKind)} aria-label="Art">
         <option value="">Alle Arten</option>
         ${Object.entries(KIND_LABEL).map(([k, l]) => html`<option value=${k}>${l}</option>`)}
       </select>
-      <select value=${area} onChange=${set('area', setArea)}>
-        <option value="">Alle Regionen</option><option value="top">Höchste Kategorien (OW, DF, GW, GL)</option>
-        <option value="int">International</option><option value="de">${nationText(home).name}</option>
-      </select>
-      <select value=${mon} onChange=${set('month', setMonth)}>
+      <select value=${mon} onChange=${set('month', setMonth)} aria-label="Monat">
         <option value="">Alle Monate</option>
         ${monthKeys.map((k) => html`<option value=${k}>${MONTHS[+k.slice(5, 7) - 1]} ${k.slice(0, 4)}</option>`)}
       </select>
       <${GroupFilter} league=${c?.league} value=${disc} onChange=${setDisc} />
-    </div>
+    <//>
     ${disc && html`<p class="muted small">Nur Wettkämpfe, deren Programm diese Disziplin enthält.</p>`}
     ${list.length === 0 ? html`<p class="muted">Keine Wettkämpfe gefunden.</p>` : months.map((m) => html`
       <h3 class="cal-month" key=${m.key}>${MONTHS[+m.key.slice(5, 7) - 1]} ${m.key.slice(0, 4)}</h3>

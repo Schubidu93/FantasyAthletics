@@ -2,6 +2,7 @@
 import { html, useState, useMemo } from '../vendor/preact-htm.js';
 import { all, cached, flag, fmtDate, fmtPts, Loading, nationCode, normName, openRider, q, rpcAll, sb, useLoad, useResultOwners, withFlag } from '../lib.js';
 import { BackToAthlete, CatBadge, leagueAreas, DiscFilter, discLabel, discsOf, discOrder, discWithKm, foldWind, markText, MONTHS, raceLabel, raceOrder, SexBadge, waResultUrl } from './lib.js';
+import { FilterBar } from '../views/ui.js';
 
 // WA-Wettkampfkategorien (World-Ranking-Regeln): OW = Olympia/WM … F = nationale Meetings
 // Reihenfolge von der höchsten zur niedrigsten; Filter „von … bis …“ (eine Kategorie: beide gleich)
@@ -18,7 +19,7 @@ export function matchCat(r, from, to) {
 }
 
 // Filter bleiben beim Zurückkehren aus einem Wettkampf erhalten
-const saved = { catFrom: '', catTo: '', country: '', term: '', year: String(new Date().getFullYear()), month: '', md: '', mine: false, disc: '' };
+const saved = { catFrom: '', country: '', term: '', year: String(new Date().getFullYear()), month: '', md: '', mine: false, disc: '' };
 const keep = (key, setter) => (v) => { saved[key] = v; setter(v); };
 // Wettkampf läuft (zumindest teilweise) im Monat ym = 'JJJJ-MM'
 const overlapsMonth = (r, ym) => (r.start_date || '').slice(0, 7) <= ym && (r.end_date || r.start_date || '').slice(0, 7) >= ym;
@@ -56,7 +57,6 @@ function months(list) {
 
 function RaceList({ c, races }) {
   const [catFrom, setCatFromRaw] = useState(saved.catFrom);
-  const [catTo, setCatToRaw] = useState(saved.catTo);
   const [country, setCountryRaw] = useState(saved.country);
   const [term, setTermRaw] = useState(saved.term);
   const [year, setYearRaw] = useState(saved.year);
@@ -71,10 +71,12 @@ function RaceList({ c, races }) {
   const discs = useLoad(() => cached(`discs:${nation}:${areas.join()}`, async () =>
     Object.fromEntries((await rpcAll('competition_disciplines', { p_nation: nation, p_areas: areas })).map((r) => [r.competition_id, r]))), [areas.join()]);
   const discNames = useMemo(() => [...new Set(Object.values(discs.data || {}).flatMap((x) => x.disciplines))], [discs.data]);
-  const setCatFrom = keep('catFrom', setCatFromRaw), setCatTo = keep('catTo', setCatToRaw), setCountry = keep('country', setCountryRaw), setTerm = keep('term', setTermRaw);
+  const setCatFrom = keep('catFrom', setCatFromRaw), setCountry = keep('country', setCountryRaw), setTerm = keep('term', setTermRaw);
   const setMonth = keep('month', setMonthRaw), setMine = keep('mine', setMineRaw);
   const setYear = (v) => { keep('year', setYearRaw)(v); setMonth(''); };
   const setMd = (v) => { keep('md', setMdRaw)(v); if (v) setYear(''); };
+  // Zeitraum: „2026“ oder „2026-03“ (Jahr bzw. Monat); schließt den Spieltag aus
+  const setPeriod = (v) => { keep('year', setYearRaw)(v.slice(0, 4)); setMonth(v.slice(5, 7)); if (v) keep('md', setMdRaw)(''); };
   // Wettkämpfe mit Athleten aus Kadern dieser Liga (für den Filter „nur mit Liga-Athleten“)
   const owned = useLoad(async () => new Set((await rpcAll('athlete_competitions', { p_athletes: Object.keys(c.owner) }))
     .map((r) => r.competition_id)), [c.league.id]);
@@ -82,7 +84,7 @@ function RaceList({ c, races }) {
   const md = (c.matchdays || []).find((m) => m.id === mdId);
   const t = normName(term);
   // nur Wettkämpfe mit Ergebnissen von Athleten der Liga; alle Filter außer dem Land – daraus auch die Länder-Auswahl (nur Länder, die hier vorkommen)
-  const base = races.filter((r) => discs.data?.[r.id] && matchCat(r, catFrom, catTo)
+  const base = races.filter((r) => discs.data?.[r.id] && matchCat(r, catFrom, '')
     && (!year || (month ? overlapsMonth(r, `${year}-${month}`) : (r.start_date || '').slice(0, 4) === year))
     && (!md || (r.start_date <= md.ends_on && (r.end_date || r.start_date) >= md.starts_on))
     && (!mine || owned.data?.has(r.id))
@@ -93,22 +95,19 @@ function RaceList({ c, races }) {
 
   return html`<section class="card">
     <div class="row between"><h2>Wettkämpfe</h2><span class="muted small">${list.length} Wettkämpfe</span></div>
-    <div class="filters">
-      <input type="search" placeholder="Name oder Ort" value=${term} onInput=${(e) => setTerm(e.target.value)} />
-      <div class="filter-pair">
-        <select value=${catFrom} onChange=${(e) => setCatFrom(e.target.value)} aria-label="Kategorie von">
-          <option value="">Kategorie von</option>${CATS.map(([k, l]) => html`<option value=${k}>ab ${l}</option>`)}</select>
-        <select value=${catTo} onChange=${(e) => setCatTo(e.target.value)} aria-label="Kategorie bis">
-          <option value="">Kategorie bis</option>${CATS.map(([k, l]) => html`<option value=${k}>bis ${l}</option>`)}</select></div>
-      <select value=${year} onChange=${(e) => setYear(e.target.value)}><option value="">Alle Jahre</option>${years.map((y) => html`<option value=${y}>${y}</option>`)}</select>
-      ${year && html`<select value=${month} onChange=${(e) => setMonth(e.target.value)}><option value="">Alle Monate</option>
-        ${MONTHS.map((m, i) => html`<option value=${String(i + 1).padStart(2, '0')}>${m} ${year}</option>`)}</select>`}
-      ${(c.matchdays || []).length > 0 && html`<select value=${mdId} onChange=${(e) => setMd(e.target.value)}>
-        <option value="">Alle Spieltage</option>${c.matchdays.map((m) => html`<option value=${m.id}>${m.name}</option>`)}</select>`}
+    <${FilterBar} search=${html`<input type="search" placeholder="Name oder Ort" value=${term} onInput=${(e) => setTerm(e.target.value)} />`} count=${[catFrom, year, disc, country].filter(Boolean).length}
+      onReset=${() => { setCatFrom(''); setYear(''); setDisc(''); setCountry(''); }}
+      chips=${[...((c.matchdays || []).length ? [{ key: 'all', label: 'Alle Spieltage', on: !mdId, onClick: () => setMd('') },
+        ...c.matchdays.map((m) => ({ key: m.id, label: m.name, on: m.id === mdId, onClick: () => setMd(m.id === mdId ? '' : m.id) }))] : []),
+        { key: 'mine', label: 'Mit Kader-Athleten', on: mine, onClick: () => setMine(!mine) }]}>
+      <select value=${catFrom} onChange=${(e) => setCatFrom(e.target.value)} aria-label="Kategorie">
+        <option value="">Alle Kategorien</option>${CATS.map(([k, l]) => html`<option value=${k}>ab ${l}</option>`)}</select>
+      <select value=${month ? `${year}-${month}` : year} onChange=${(e) => setPeriod(e.target.value)} aria-label="Zeitraum">
+        <option value="">Ganzer Zeitraum</option>${years.map((y) => html`<optgroup label=${y}><option value=${y}>${y}</option>
+          ${MONTHS.map((m, i) => html`<option value=${`${y}-${String(i + 1).padStart(2, '0')}`}>${m} ${y}</option>`)}</optgroup>`)}</select>
       <${DiscFilter} names=${discNames} areas=${leagueAreas(c.league)} value=${disc} onChange=${setDisc} />
-      <select value=${country} onChange=${(e) => setCountry(e.target.value)}><option value="">Alle Länder</option>${countries.map((x) => html`<option value=${x}>${withFlag(x)}</option>`)}</select>
-      <label class="check small"><input type="checkbox" checked=${mine} onChange=${(e) => setMine(e.target.checked)} /> nur mit Athleten aus Kadern</label>
-    </div>
+      <select value=${country} onChange=${(e) => setCountry(e.target.value)} aria-label="Land"><option value="">Alle Länder</option>${countries.map((x) => html`<option value=${x}>${withFlag(x)}</option>`)}</select>
+    <//>
     ${!discs.data ? html`<${Loading} error=${discs.error} />` : list.length === 0 ? html`<p class="muted">Keine Wettkämpfe gefunden.</p>` : months(list.slice(0, 300)).map((m) => html`
       <h3 class="cal-month" key=${m.key}>${MONTHS[+m.key.slice(5, 7) - 1]} ${m.key.slice(0, 4)}</h3>
       <ul class="list race-list">${m.items.map((r) => html`<li key=${r.id} class=${r.country === (c.league.nation || 'GER') ? 'cal-de' : ''}>
