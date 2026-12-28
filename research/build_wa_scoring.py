@@ -4,32 +4,46 @@
 #   python3 research/build_wa_scoring.py /tmp/t.txt && python3 research/build_placing_sql.py
 # Je Disziplin und Geschlecht wird die Parabel Punkte = a·x² + b·x + c (x = Sekunden, Meter bzw. Punkte) an die Tabelle
 # angepasst; gerundet trifft sie die Tabelle auf höchstens 1 Punkt genau (wird unten geprüft).
-import re, sys, numpy as np
+import re
+import sys
+import numpy as np
 from collections import defaultdict
-txt = open(sys.argv[1], encoding='utf-8').read().split('\n')
+with open(sys.argv[1], encoding='utf-8') as f:
+    txt = f.read().split('\n')
 TOK = re.compile(r"4x400mix sh|4x400mix|4x\d+m sh|4x\d+m|\d+ Miles sh|\d+ Miles|Mile sh|Mile|\d+m SC|[\d,]+mW|\d+ ?km W|\d+ km|\d+mH|\d+m sh|\d+m|HMW|HM|MarW|Marathon|Hept\. sh|Pent\. sh|Hept\.|Dec\.|HJ|PV|LJ|TJ|SP|DT|HT|JT")
-data = defaultdict(list); gender = None; section = ''; cols = None
-for line in txt:
-    line = line.lstrip('')
+data = defaultdict(list)
+gender = None
+section = ''
+cols = None
+for raw in txt:
+    line = raw.lstrip('\f')                     # Seitenumbruch aus pdftotext
     m = re.match(r"\s*(WOMEN|MEN)[’']S (.*)", line, re.I)
-    if m: gender = 'women' if m.group(1).upper() == 'WOMEN' else 'men'; section = m.group(2).upper(); cols = None; continue
+    if m:
+        gender = 'women' if m.group(1).upper() == 'WOMEN' else 'men'
+        section = m.group(2).upper()
+        cols = None
+        continue
     if line.strip().startswith('Points '):
-        cols = TOK.findall(line.strip()[6:]); continue
-    if cols is None: continue
+        cols = TOK.findall(line.strip()[6:])
+        continue
+    if cols is None:
+        continue
     t = line.split()
     if len(t) == len(cols) + 1 and re.fullmatch(r'\d+', t[0]):
         p = int(t[0])
-        for c, v in zip(cols, t[1:]):
+        for c, v in zip(cols, t[1:], strict=True):
             if v != '-':
                 road = 'ROAD' in section and 'WALK' not in section
                 data[(gender, ('road:' if road and c == 'Mile' else '') + c)].append((p, v))
 def num(v):
-    parts = v.split(':'); x = 0
-    for q in parts: x = x * 60 + float(q)
+    x = 0.0
+    for q in v.split(':'):
+        x = x * 60 + float(q)
     return x
 out = {}
 for k, rows in sorted(data.items()):
-    P = np.array([r[0] for r in rows], float); X = np.array([num(r[1]) for r in rows])
+    P = np.array([r[0] for r in rows], float)
+    X = np.array([num(r[1]) for r in rows])
     a, b, c = np.polyfit(X, P, 2)
     f = a * X**2 + b * X + c
     out[k] = (a, b, c, len(rows), float(np.mean(np.floor(f + 1e-9) == P)), float(np.mean(np.round(f) == P)), int(np.max(np.abs(np.round(f) - P))), X.min(), X.max())
@@ -60,15 +74,20 @@ NAMES = {  # unsere Disziplin (wie research/disciplines.txt) → Spalte in den W
     '4x400 Metres Relay Short Track': '4x400m sh', '4x400 Metres Relay Mixed': '4x400mix',
     '4x400 Metres Relay Mixed Short Track': '4x400mix sh',
 }
-norm = lambda c: c.replace(' W', 'W').replace('km W', 'kmW') if 'km' in c and c.endswith('W') else c
+def norm(c):
+    return c.replace(' W', 'W').replace('km W', 'kmW') if 'km' in c and c.endswith('W') else c
+
+
 fits = {(g, norm(c)): v for (g, c), v in out.items()}
 lines = []
 for name, col in NAMES.items():
     for g in ('men', 'women'):
         v = fits.get((g, col))
-        if v is None: continue                      # z. B. Zehnkampf nur Männer
+        if v is None:                               # z. B. Zehnkampf nur Männer
+            continue
         a, b, c, n, _, ok, err, lo, hi = v
         assert err <= 1, (name, g, err)
         lines.append(f"{name}|{g}|{float(a)!r}|{float(b)!r}|{float(c)!r}|{lo:g}|{hi:g}")
-open('research/wa_scoring.txt', 'w', encoding='utf-8').write('\n'.join(lines) + '\n')
+with open('research/wa_scoring.txt', 'w', encoding='utf-8') as f:
+    f.write('\n'.join(lines) + '\n')
 print(len(lines), 'Zeilen → research/wa_scoring.txt')

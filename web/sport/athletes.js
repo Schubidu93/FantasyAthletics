@@ -59,8 +59,9 @@ export function Riders({ c }) {
       chips=${[{ key: 'all', label: 'Alle', on: !owner, onClick: () => { setOwner(''); if (recent) setSort(String(ys[0] || year)); } },
         ...(c.league.status === 'active' ? [{ key: 'hot', label: '🔥 Heiße freie Athleten', on: recent && owner === 'free',
           onClick: () => { if (recent && owner === 'free') { setSort(String(ys[0] || year)); setOwner(''); } else { setSort('recent'); setOwner('free'); } setLimit(100); } }] : []),
-        { key: 'free', label: 'Nur freie', on: owner === 'free' && !recent, onClick: () => { setOwner('free'); if (recent) setSort(String(ys[0] || year)); } },
-        ...(c.me ? [{ key: 'mine', label: 'Mein Kader', on: owner === 'mine', onClick: () => setOwner(owner === 'mine' ? '' : 'mine') }] : [])]}>
+        // „Nur freie“ und „Mein Kader“ erst, wenn es Kader gibt (nach dem Draft)
+        ...(Object.keys(c.owner || {}).length ? [{ key: 'free', label: 'Nur freie', on: owner === 'free' && !recent, onClick: () => { setOwner('free'); if (recent) setSort(String(ys[0] || year)); } },
+          ...(c.me ? [{ key: 'mine', label: 'Mein Kader', on: owner === 'mine', onClick: () => setOwner(owner === 'mine' ? '' : 'mine') }] : [])] : [])]}>
       <${GroupFilter} league=${c.league} value=${group} onChange=${setGroup} />
       ${c.league.gender === 'mixed' && html`<select value=${gender} onChange=${(e) => setGender(e.target.value)} aria-label="Geschlecht">
         <option value="">Männer und Frauen</option><option value="men">Männer</option><option value="women">Frauen</option></select>`}

@@ -1,10 +1,19 @@
 # Erzeugt supabase/reference_data.sql: Disziplinen (research/disciplines.txt) und die
 # WA-Platzierungstabellen 2026 aus den gesicherten Regelseiten (research/out/rules/*.txt).
 # Aufruf aus dem Repo-Hauptordner: python3 research/build_placing_sql.py
-import re, sys
+import re
+import sys
+
+
+def read_lines(path):
+    """Zeilen einer Textdatei (mit Zeilenende, wie beim Lesen Zeile für Zeile)."""
+    with open(path, encoding="utf-8") as f:
+        return f.readlines()
+
 
 def tables(path):
-    lines = open(path, encoding="utf-8").read().split("\n")
+    with open(path, encoding="utf-8") as f:
+        lines = f.read().split("\n")
     out, i = {}, 0
     while i < len(lines):
         m = re.match(r"^Table (\d+\.\d+)\.", lines[i])
@@ -66,7 +75,7 @@ for src, num, table, race_type in spec:
     head, rows = src[num]
     for idx, row in enumerate(rows):
         places = place_of(row[0], idx)
-        for cat, val in zip(head, row[1:]):
+        for cat, val in zip(head, row[1:], strict=False):  # Zeilen können kürzer als der Kopf sein
             if not val.replace("*", "").strip():
                 continue
             pts = int(val.replace("*", "").strip())
@@ -78,8 +87,9 @@ for src, num, table, race_type in spec:
 def q(v):
     return "null" if v == "" else "'" + v.replace("'", "''") + "'"
 
+DISC_LINES = read_lines("research/disciplines.txt")
 disc = []
-for line in open("research/disciplines.txt", encoding="utf-8"):
+for line in DISC_LINES:
     name, factor, group, tables, cross, higher = line.rstrip("\n").split("|")
     arr = "'{" + tables + "}'"
     disc.append(f"  ({q(name)}, {factor}, {q(group)}, {arr}, {q(cross)}, {'true' if higher else 'false'})")
@@ -89,15 +99,15 @@ FIELD = ["High Jump", "Pole Vault", "Long Jump", "Triple Jump", "Hammer Throw", 
 # Faktor neu → alt (Migration lauf_faktoren_2)
 RUN_UP = {"1.5": "1.3", "2": "1.6", "2.5": "2", "4": "3"}
 RUN_GROUPS = {"800", "1500", "5000", "10000", "Marathon", "Hindernis", "Gehen"}
-RUN_ROWS = [(f[0], f[1], RUN_UP[f[1]]) for f in (l.split("|") for l in open("research/disciplines.txt", encoding="utf-8"))
+RUN_ROWS = [(f[0], f[1], RUN_UP[f[1]]) for f in (row.split("|") for row in DISC_LINES)
             if f[2] in RUN_GROUPS and f[1] in RUN_UP]
 WALKS = ["3000 Metres Race Walk Short Track", "5000 Metres Race Walk", "10 Kilometres Race Walk", "20 Kilometres Race Walk",
          "20,000 Metres Race Walk", "Half Marathon Race Walk", "35 Kilometres Race Walk", "Marathon Race Walk"]
-newly_scored = [n for n in (l.split("|")[0] for l in open("research/disciplines.txt", encoding="utf-8"))
+newly_scored = [n for n in (row.split("|")[0] for row in DISC_LINES)
                 if "Race Walk" in n or n in ("4x100 Metres Relay", "4x200 Metres Relay Short Track")]
 
 scoring = []
-for line in open("research/wa_scoring.txt", encoding="utf-8"):
+for line in read_lines("research/wa_scoring.txt"):
     n, g, a, b, c, lo, hi = line.rstrip("\n").split("|")
     scoring.append(f"  ({q(n)}, {q(g)}, {a}, {b}, {c}, {lo}, {hi})")
 
@@ -122,7 +132,7 @@ do $$
 begin
   if not exists (select 1 from schema_changes where name = 'alle_disziplinen_faktoren') then
     update disciplines d set factor = x.factor from (values
-{",\n".join(f"      ({q(n)}, {f})" for n, f in ((l.split("|")[0], l.split("|")[1]) for l in open("research/disciplines.txt", encoding="utf-8")) if n in newly_scored)}
+{",\n".join(f"      ({q(n)}, {f})" for n, f in ((row.split("|")[0], row.split("|")[1]) for row in DISC_LINES) if n in newly_scored)}
     ) x(name, factor) where d.name = x.name and d.factor = 0;
     insert into schema_changes (name) values ('alle_disziplinen_faktoren');
   end if;
@@ -133,7 +143,7 @@ do $$
 begin
   if not exists (select 1 from schema_changes where name = 'mehrkampf_faktoren') then
     update disciplines d set factor = x.factor from (values
-{",\n".join(f"      ({q(n)}, {f})" for n, f in ((l.split("|")[0], l.split("|")[1]) for l in open("research/disciplines.txt", encoding="utf-8")) if n in COMBINED)}
+{",\n".join(f"      ({q(n)}, {f})" for n, f in ((row.split("|")[0], row.split("|")[1]) for row in DISC_LINES) if n in COMBINED)}
     ) x(name, factor) where d.name = x.name and d.factor = 1;
     insert into schema_changes (name) values ('mehrkampf_faktoren');
   end if;
@@ -144,7 +154,7 @@ do $$
 begin
   if not exists (select 1 from schema_changes where name = 'gehen_faktoren') then
     update disciplines d set factor = x.factor from (values
-{",\n".join(f"      ({q(n)}, {f})" for n, f in ((l.split("|")[0], l.split("|")[1]) for l in open("research/disciplines.txt", encoding="utf-8")) if n in WALKS)}
+{",\n".join(f"      ({q(n)}, {f})" for n, f in ((row.split("|")[0], row.split("|")[1]) for row in DISC_LINES) if n in WALKS)}
     ) x(name, factor) where d.name = x.name and d.factor = 1;
     insert into schema_changes (name) values ('gehen_faktoren');
   end if;
@@ -156,7 +166,7 @@ do $$
 begin
   if not exists (select 1 from schema_changes where name = 'feld_faktoren') then
     update disciplines d set factor = x.factor from (values
-{",\n".join(f"      ({q(n)}, {f})" for n, f in ((l.split("|")[0], l.split("|")[1]) for l in open("research/disciplines.txt", encoding="utf-8")) if n in FIELD)}
+{",\n".join(f"      ({q(n)}, {f})" for n, f in ((row.split("|")[0], row.split("|")[1]) for row in DISC_LINES) if n in FIELD)}
     ) x(name, factor) where d.name = x.name and d.factor = 1;
     insert into schema_changes (name) values ('feld_faktoren');
   end if;
@@ -224,5 +234,6 @@ insert into placing_scores (placing_table, category, race_type, place, points) v
 {",\n".join(values)}
 on conflict (placing_table, category, race_type, place) do update set points = excluded.points;
 """
-open("supabase/reference_data.sql", "w", encoding="utf-8").write(out)
+with open("supabase/reference_data.sql", "w", encoding="utf-8") as f:
+    f.write(out)
 print(f"{len(disc)} Disziplinen, {len(values)} Platzierungswerte", file=sys.stderr)

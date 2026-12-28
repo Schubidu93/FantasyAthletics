@@ -102,7 +102,8 @@ function RaceList({ c, races }) {
       onReset=${() => { setCatFrom(''); setYear(''); setDisc(''); setCountry(''); }}
       chips=${[...(begun.length ? [{ key: 'all', label: 'Alle Spieltage', on: !mdId, onClick: () => setMd('') },
         ...begun.map((m) => ({ key: m.id, label: m.name, on: m.id === mdId, onClick: () => setMd(m.id === mdId ? '' : m.id) }))] : []),
-        { key: 'mine', label: 'Mit Kader-Athleten', on: mine, onClick: () => setMine(!mine) }]}>
+        // erst sinnvoll, wenn es Kader gibt (nach dem Draft)
+        ...(Object.keys(c.owner || {}).length ? [{ key: 'mine', label: 'Mit Kader-Athleten', on: mine, onClick: () => setMine(!mine) }] : [])]}>
       <select value=${catFrom} onChange=${(e) => setCatFrom(e.target.value)} aria-label="Kategorie">
         <option value="">Alle Kategorien</option>${CATS.map(([k, l]) => html`<option value=${k}>ab ${l}</option>`)}</select>
       <select value=${month ? `${year}-${month}` : year} onChange=${(e) => setPeriod(e.target.value)} aria-label="Zeitraum">
