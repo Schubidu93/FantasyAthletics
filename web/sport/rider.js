@@ -4,7 +4,7 @@ import { all, flag, fmtPts, q, rpc, sb } from '../lib.js';
 import { DraftActions } from '../views/draftactions.js';
 import { OwnerLine } from '../views/owner.js';
 import { StatTiles } from '../views/ui.js';
-import { CatBadge, discLabel, MAIN_DISCIPLINES, mainBest, discOrder, discWithKm, foldWind, GROUP_LABEL, markText, leagueRank, raceLabel, recordName, recordShort, RELAYS, rememberAthlete, riderGroup, SexBadge, waAthleteUrl, waResultUrl } from './lib.js';
+import { CatBadge, compShort, discLabel, MAIN_DISCIPLINES, mainBest, discOrder, discWithKm, foldWind, GROUP_LABEL, markText, leagueRank, raceLabel, recordName, recordShort, RELAYS, rememberAthlete, riderGroup, SexBadge, waAthleteUrl, waResultUrl } from './lib.js';
 
 // Rekorde, die ein Liga-Admin eintragen kann (wie set_result_record in der Datenbank; „=“ = eingestellt)
 const RECORDS = ['DR', '=DR', 'ER', '=ER', 'WR', '=WR'];
@@ -30,12 +30,6 @@ const isTitle = (x) => x.champ_place === 1
   || (!x.champ_place && x.place === 1 && (x.race || 'F') === 'F' && /championships?\b|\bCh\.|meisterschaft/i.test(x.competition || '')
       && !/split time/i.test(x.competition || '') && x.remark !== 'ST');
 // Zusatz zum Lauf: kombinierte Platzierung bzw. Wertung der Runde vor dem Finale
-// Wettkampf kurz: Name vor dem ersten Komma, dazu der Ort (letzter Teil), wenn er nicht schon im Namen steht
-function compShort(c) {
-  const [main, ...rest] = String(c || '').replace(/\s+-\s+[^,]*$/, '').split(', ');
-  const city = rest.length ? rest[rest.length - 1].replace(/\s*\(i\)\s*$/, '') : '';
-  return city && !main.includes(city) ? `${main} · ${city}` : main;
-}
 // „18.07.26“
 const dateShort = (d) => (d ? `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(2, 4)}` : '');
 const isSplit = (x) => /split time/i.test(x.competition || '') || x.remark === 'ST';
