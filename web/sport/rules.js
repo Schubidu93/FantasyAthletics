@@ -217,8 +217,8 @@ export function Rules({ c }) {
       <h4 class="rule-sub">Tabelle und Nachrichten</h4>
       <ul>
         ${l.table_mode === 'duel'
-          ? html`<li>Duelle je Spieltag: Jedes Team tritt reihum gegen ein anderes an (jeder gegen jeden, bei ungerader Zahl hat einer spielfrei). Mehr Punkte am Spieltag = Sieg (3 Punkte), gleich = Unentschieden (1). Das Ergebnis kommt nach jedem Spieltag per Push, die Wochen-Zusammenfassung nennt den nächsten Gegner.</li>
-            <li>Tabelle nach Duell-Punkten; Gleichstand: mehr Gesamtpunkte, dann mehr Spieltagssiege.</li>`
+          ? html`<li>Duelle je Spieltag: Jedes Team tritt reihum gegen ein anderes an (jeder gegen jeden, bei ungerader Zahl hat einer spielfrei). Mehr Punkte am Spieltag = Sieg (1 Punkt), weniger = Niederlage (0). Bei Gleichstand entscheidet das beste Einzelergebnis: wer am Spieltag die meisten Punkte mit einem Einzelnen geholt hat, dann mit dem Zweitbesten usw.; ist auch das gleich (z. B. 0:0), bekommt keiner einen Punkt. Das Ergebnis kommt nach jedem Spieltag per Push, die Wochen-Zusammenfassung nennt den nächsten Gegner.</li>
+            <li>Tabelle nach Siegen; Gleichstand: mehr Gesamtpunkte, dann mehr Spieltagssiege.</li>`
           : html`<li>Gleichstand: mehr Spieltagssiege, dann bester Einzelspieltag${draftCosts(l) ? ', dann weniger Budget ausgegeben' : ''}.</li>`}
         <li>Push: jedes neue Ergebnis eines Athleten aus deinem Kader (mit Leistung, Platz, Punkten und ob sie zählen; Rekord oder persönliche Bestleistung steht gleich in der Überschrift), Wochen-Zusammenfassung (montags 9 Uhr), Erinnerung 24 Stunden vor Wechsel-Runde und Stichtag, Wechsel-Ergebnisse und alles rund um Tausche.</li>
       </ul>

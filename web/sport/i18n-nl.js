@@ -96,9 +96,7 @@ const UI = {
   '← Alle Wettkämpfe': '← Alle wedstrijden', 'Wettkampf nicht gefunden.': 'Wedstrijd niet gevonden.', '{}{} {} · {} Punkte gesamt': '{0}{1} {2} · {3} punten totaal',
   'Nur {} ·{}': 'Alleen {0} ·{1}', 'alle Disziplinen zeigen': 'alle onderdelen tonen', 'WA-Ergebnisse ↗': 'WA-uitslagen ↗', 'Ergebnisliste ↗': 'Uitslagenlijst ↗',
   'Keine Ergebnisse von Pool-Athleten.': 'Geen uitslagen van poolatleten.', 'WA ↗': 'WA ↗', 'Letzte 7 Tage': 'Laatste 7 dagen',
-  'Letzte 30 Tage': 'Laatste 30 dagen', 'Dieses Jahr': 'Dit jaar', 'Eigener Zeitraum': 'Eigen periode', 'Nach Fantasy-Pkt.': 'Op fantasypunten',
-  'Nach WA-Punkten': 'Op WA-punten', 'Nur Ergebnisse, die diesem Team in der Liga Punkte gebracht haben.': 'Alleen uitslagen die dit team in de competitie punten opleverden.',
-  'Die einzelnen Ergebnisse mit den meisten Punkten.{}': 'De losse uitslagen met de meeste punten.{0}', 'Zeitraum': 'Periode', 'Sortierung': 'Sortering',
+  'Letzte 30 Tage': 'Laatste 30 dagen', 'Dieses Jahr': 'Dit jaar', 'Eigener Zeitraum': 'Eigen periode', 'Nur Ergebnisse, die diesem Team in der Liga Punkte gebracht haben.': 'Alleen uitslagen die dit team in de competitie punten opleverden.', 'Zeitraum': 'Periode', 'Sortierung': 'Sortering',
   'Freie Athleten': 'Vrije atleten', 'In einem Kader': 'In een selectie', 'Gezählt für': 'Geteld voor', 'für {}': 'voor {0}', 'Kader: {}': 'Selectie: {0}', 'von': 'van', 'bis': 'tot', 'Keine Ergebnisse mit Punkten in diesem Zeitraum.': 'Geen uitslagen met punten in deze periode.',
   'Bestenliste {} von World Athletics – die besten 20 je Disziplin.': 'Ranglijst {0} van World Athletics – de beste 20 per onderdeel.',
   'Noch keine Toplisten geladen.': 'Nog geen ranglijsten geladen.', 'Geschlecht': 'Geslacht', 'Keine Einträge.': 'Geen vermeldingen.',
@@ -131,7 +129,18 @@ const UI = {
 };
 
 const VIEWS = {
-  'Bilanz {}-{}-{} · {} Punkte': 'Balans {0}-{1}-{2} · {3} punten',
+  'Fantasy-Punkte': 'Fantasypunten',
+  'Die einzelnen Ergebnisse mit den meisten WA-Punkten (Leistung laut World Athletics).': 'De afzonderlijke uitslagen met de meeste WA-punten (prestatie volgens World Athletics).',
+  'Die einzelnen Ergebnisse mit den meisten Fantasy-Punkten (Leistung, Platz und Bonus).': 'De afzonderlijke uitslagen met de meeste fantasypunten (prestatie, plaats en bonus).',
+  ' · {} Fantasy-P.': ' · {0} fantasy-p.',
+  'Duelle je Spieltag: Jedes Team tritt reihum gegen ein anderes an (jeder gegen jeden, bei ungerader Zahl hat einer spielfrei). Mehr Punkte am Spieltag = Sieg (1 Punkt), weniger = Niederlage (0). Bei Gleichstand entscheidet das beste Einzelergebnis: wer am Spieltag die meisten Punkte mit einem Einzelnen geholt hat, dann mit dem Zweitbesten usw.; ist auch das gleich (z. B. 0:0), bekommt keiner einen Punkt. Das Ergebnis kommt nach jedem Spieltag per Push, die Wochen-Zusammenfassung nennt den nächsten Gegner.': 'Duels per speelronde: elk team speelt om de beurt tegen een ander (iedereen tegen iedereen, bij een oneven aantal is er één vrij). Meer punten in de speelronde = winst (1 punt), minder = verlies (0). Bij gelijke stand beslist het beste individuele resultaat: wie in de speelronde de meeste punten met één atleet haalde, dan met de tweede enz.; is ook dat gelijk (bijv. 0:0), dan krijgt niemand een punt. De uitslag komt na elke speelronde per push, het weekoverzicht noemt de volgende tegenstander.',
+  'Tabelle nach Siegen; Gleichstand: mehr Gesamtpunkte, dann mehr Spieltagssiege.': 'Stand op overwinningen; bij gelijke stand: meer totaalpunten, dan meer speelrondewinsten.',
+  'Jeden Spieltag tritt jedes Team gegen ein anderes an (reihum, jeder gegen jeden). Mehr Punkte am Spieltag = Sieg, bei Gleichstand entscheidet das beste Einzelergebnis. Die Tabelle zählt zuerst die Siege, dann die Gesamtpunkte.': 'Elke speelronde speelt elk team tegen een ander (om de beurt, iedereen tegen iedereen). Meer punten in de speelronde = winst, bij gelijke stand beslist het beste individuele resultaat. De stand telt eerst de overwinningen, dan de totaalpunten.',
+  'Bilanz {}-{}': 'Balans {0}-{1}',
+  'Bilanz {}-{} · {} Punkte': 'Balans {0}-{1} · {2} punten',
+  'Bilanz = Siege-Niederlagen. Bei Punktgleichheit im Duell entscheidet das beste Einzelergebnis des Spieltags (dann das zweitbeste usw.). Gleichstand in der Tabelle: zuerst mehr Gesamtpunkte, dann Spieltagssiege.': 'Balans = winst-verlies. Bij gelijke punten in een duel beslist het beste individuele resultaat van de speelronde (dan het op één na beste enz.). Gelijke stand in de tabel: eerst meer totaalpunten, dan speelrondewinsten.',
+  'kein Sieger': 'geen winnaar',
+  'Stechen': 'tiebreak',
   'So funktioniert der Tausch': 'Zo werkt het ruilen', 'Noch keine Angebote. Schlag einem anderen Team einen Tausch vor.': 'Nog geen aanbiedingen. Stel een ander team een ruil voor.',
   'In dieser Liga zählen alle {} im Kader – eine Aufstellung gibt es nicht (Einstellung „Gesamtkader zählt“).': 'In deze competitie tellen alle {0} in de selectie – een opstelling is er niet (instelling „Hele selectie telt”).',
   '{}So entstehen die Punkte': '{0}Zo ontstaan de punten',
@@ -264,7 +273,6 @@ const VIEWS = {
   'Bewertet nach {} der gezogenen {}.': 'Beoordeeld op {0} van de gekozen atleten.', '{} Eine Prognose, keine Garantie.': '{0} Een voorspelling, geen garantie.',
   'Pkt. (beste Aufstellung {})': 'Ptn. (beste opstelling {0})', 'Pick': 'Pick',
   'Runde': 'Ronde', 'Pkt. {}': 'Ptn. {0}', 'K = Keeper aus der Vorsaison.': 'K = keeper uit vorig seizoen.',
-  'In den Duellen ergibt das eine Bilanz von {} (Siege-Unentschieden-Niederlagen).': 'In de duels levert dat een balans op van {0} (winst-gelijk-verlies).',
   'In den Duellen ergibt das eine Bilanz von {} (Siege-Niederlagen).': 'In de duels levert dat een balans op van {0} (winst-verlies).',
   'Prognose: Platz {}{} · {} {}{}': 'Verwachting: plaats {0}{1} · {2} {3}{4}', ' · Duelle {}': ' · duels {0}',
   // Team, Tausch
@@ -449,11 +457,7 @@ const VIEWS = {
   'Nicht aufgestellt': 'Niet opgesteld',
   'an {} Spieltag{} gepunktet': 'in {0} speelronde{1} gescoord', 'abgegeben': 'afgestaan', 'inzwischen abgegeben': 'inmiddels afgestaan',
   'Duelle': 'Duels',
-  'Bilanz = Siege-Unentschieden-Niederlagen. Duelle je Spieltag: Sieg 3, Unentschieden 1 Punkt. Gleichstand: zuerst mehr Gesamtpunkte, dann Spieltagssiege.':
-    'Duels per speelronde: winst 3, gelijk 1 punt. Gelijkspel: eerst meer totaalpunten, dan rondezeges.',
   'ab {}': 'Balans = winst-gelijk-verlies. vanaf {0}', 'Spielfrei: {}': 'Vrij: {0}', 'Gesamtpunkte': 'Totaalpunten', 'Duelle je Spieltag': 'Duels per speelronde',
-  'Jeden Spieltag tritt jedes Team gegen ein anderes an (reihum, jeder gegen jeden). Mehr Punkte am Spieltag = Sieg (3 Punkte), gleich = Unentschieden (1). Die Tabelle zählt zuerst diese Punkte, dann die Gesamtpunkte.':
-    'Elke speelronde speelt elk team tegen een ander (om de beurt, iedereen tegen iedereen). Meer punten in de ronde = winst (3 punten), gelijk = gelijkspel (1). De stand telt eerst deze punten, dan de totaalpunten.',
 };
 
 const ADMIN = {
@@ -676,9 +680,6 @@ const RULES = {
   'Ungleich möglich (1 gegen 2): Wer mehr bekommt, nennt schon beim Angebot bzw. bei der Annahme, wen er dafür entlassen würde – entlassen wird nur, wenn der Kader sonst zu groß wäre; geht das nicht mehr, platzt der Tausch. Wer weniger bekommt, füllt per Wechsel-Antrag auf.': 'Ongelijk mogelijk (1 tegen 2): wie meer krijgt, geeft al bij het voorstel of bij het akkoord aan wie hij daarvoor zou ontslaan – ontslagen wordt alleen als de selectie anders te groot wordt; lukt dat niet meer, dan gaat de ruil niet door. Wie minder krijgt, vult aan via een wisselverzoek.',
   'Tabelle und Nachrichten': 'Stand en berichten', ', dann weniger Budget ausgegeben': ', dan minder budget uitgegeven',
   'Gleichstand: mehr Spieltagssiege, dann bester Einzelspieltag{}.': 'Gelijkspel: meer rondezeges, dan de beste losse speelronde{0}.',
-  'Duelle je Spieltag: Jedes Team tritt reihum gegen ein anderes an (jeder gegen jeden, bei ungerader Zahl hat einer spielfrei). Mehr Punkte am Spieltag = Sieg (3 Punkte), gleich = Unentschieden (1). Das Ergebnis kommt nach jedem Spieltag per Push, die Wochen-Zusammenfassung nennt den nächsten Gegner.':
-    'Duels per speelronde: elk team speelt om de beurt tegen een ander (iedereen tegen iedereen, bij een oneven aantal is er één vrij). Meer punten in de ronde = winst (3 punten), gelijk = gelijkspel (1). De uitslag komt na elke speelronde via push, het weekoverzicht noemt de volgende tegenstander.',
-  'Tabelle nach Duell-Punkten; Gleichstand: mehr Gesamtpunkte, dann mehr Spieltagssiege.': 'Stand op duelpunten; gelijkspel: meer totaalpunten, dan meer rondezeges.',
   'Push: jedes neue Ergebnis eines Athleten aus deinem Kader (mit Leistung, Platz, Punkten und ob sie zählen; Rekord oder persönliche Bestleistung steht gleich in der Überschrift), Wochen-Zusammenfassung (montags 9 Uhr), Erinnerung 24 Stunden vor Wechsel-Runde und Stichtag, Wechsel-Ergebnisse und alles rund um Tausche.': 'Push: elk nieuw resultaat van een atleet uit je team (met prestatie, plaats, punten en of ze meetellen; een record of persoonlijk record staat meteen in de titel), weekoverzicht (maandag 9 uur), herinnering 24 uur vóór wisselronde en deadline, wisseluitslagen en alles rond ruilen.',
   'Daten': 'Gegevens', 'Alles von World Athletics ({} Toplisten und Ergebnislisten), Ergebnisse ab 2025.': 'Alles van World Athletics ({0} ranglijsten en uitslagenlijsten), uitslagen vanaf 2025.',
   'für Athleten in einem Kader stündlich 8–23 Uhr, für alle übrigen spätestens nach wenigen Tagen. Bis 5 Tage nach einem Wettkampf wird stündlich seine Ergebnisliste geprüft und fehlende Ergebnisse werden sofort nachgeladen (kleine Wettkämpfe veröffentlicht World Athletics manchmal erst Tage später).': 'voor atleten in een selectie elk uur 8–23 uur, voor alle andere uiterlijk na een paar dagen. Tot 5 dagen na een wedstrijd wordt elk uur de uitslagenlijst gecontroleerd en ontbrekende uitslagen worden direct geladen (kleine wedstrijden publiceert World Athletics soms pas dagen later).',

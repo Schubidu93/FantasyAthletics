@@ -16,7 +16,7 @@ function range(period, from, to, matchdays) {
 
 // Auswahl bleibt beim Zurückkehren aus einem Athletenprofil erhalten
 const saved = { period: null, from: daysAgo(29), to: today(), disc: '', team: '', order: 'points' };
-const ORDERS = [['points', 'Nach Fantasy-Pkt.'], ['wa', 'Nach WA-Punkten']];
+const ORDERS = [['points', 'Fantasy-Punkte'], ['wa', 'WA-Punkte']];
 const keep = (key, setter) => (v) => { saved[key] = v; setter(v); };
 
 export function TopResults({ c }) {
@@ -49,13 +49,13 @@ export function TopResults({ c }) {
   return html`<section class="card">
     <${BackToAthlete} />
     <h2>Top-Leistungen</h2>
-    <p class="muted small">Die einzelnen Ergebnisse mit den meisten Punkten.${team ? ' Nur Ergebnisse, die diesem Team in der Liga Punkte gebracht haben.' : ''}</p>
-    <${FilterBar} count=${[disc, order !== 'points', team || who].filter(Boolean).length} onReset=${() => { setDisc(''); setOrder('points'); setTeam(''); }}
+    <div class="seg small sort-seg" role="group" aria-label="Sortierung">${ORDERS.map(([k, l]) => html`<button type="button" key=${k}
+      class=${order === k ? 'active' : ''} aria-pressed=${order === k} onClick=${() => setOrder(k)}>${l}</button>`)}</div>
+    <p class="muted small">${order === 'wa' ? 'Die einzelnen Ergebnisse mit den meisten WA-Punkten (Leistung laut World Athletics).' : 'Die einzelnen Ergebnisse mit den meisten Fantasy-Punkten (Leistung, Platz und Bonus).'}${team ? ' Nur Ergebnisse, die diesem Team in der Liga Punkte gebracht haben.' : ''}</p>
+    <${FilterBar} count=${[disc, team || who].filter(Boolean).length} onReset=${() => { setDisc(''); setTeam(''); }}
       chips=${[...[...started].reverse().map((m) => ({ key: m.id, label: m.name, on: period === `md:${m.id}`, onClick: () => setPeriod(`md:${m.id}`) })),
         ...PERIODS.map(([k, l]) => ({ key: k, label: l, on: period === k, onClick: () => setPeriod(k) }))]}>
       <${DiscFilter} areas=${leagueAreas(c.league)} value=${disc} onChange=${setDisc} />
-      <select value=${order} onChange=${(e) => setOrder(e.target.value)} aria-label="Sortierung">
-        ${ORDERS.map(([k, l]) => html`<option value=${k}>${l}</option>`)}</select>
       <select value=${team || who} onChange=${(e) => setTeam(e.target.value)} aria-label="Team">
         <option value="">Alle Athleten</option><option value="free">Freie Athleten</option><option value="taken">In einem Kader</option>
         ${started.length > 0 && html`<optgroup label="Gezählt für">${c.managers.map((m) => html`<option value=${m.id}>${m.team_name}</option>`)}</optgroup>`}</select>
@@ -73,9 +73,9 @@ export function TopResults({ c }) {
           <span><span class="res-place">${i + 1}.</span>${' '}
             <button type="button" class="linkish" onClick=${() => openRider(r.athlete_id)}>${p.name}</button>
             ${c.league.gender === 'mixed' && html` <${SexBadge} g=${p.gender} />`}
-            <small class="muted"><br />${discLabel(r.discipline)}${r.race && r.race !== 'F' ? ` · ${raceLabel(r.race)}` : ''}${r.mark ? ` · ${r.mark}` : ''}${r.wa_points ? ` · ${r.wa_points} WA-P.` : ''}${bonus ? ` · ${bonus}` : ''}
+            <small class="muted"><br />${discLabel(r.discipline)}${r.race && r.race !== 'F' ? ` · ${raceLabel(r.race)}` : ''}${r.mark ? ` · ${r.mark}` : ''}${order === 'wa' ? ` · ${fmtPts(r.points)} Fantasy-P.` : r.wa_points ? ` · ${r.wa_points} WA-P.` : ''}${bonus ? ` · ${bonus}` : ''}
               <br />${fmtDate(r.result_date)} · ${r.competition || ''}${owner ? ` · für ${owner.team_name}` : ''}${holder ? ` · Kader: ${holder.team_name}` : ''}</small></span>
-          <span><strong>${fmtPts(r.points)}</strong></span></li>`;
+          <span class="top-val"><strong>${order === 'wa' ? r.wa_points || '–' : fmtPts(r.points)}</strong><small class="muted">${order === 'wa' ? 'WA-P.' : 'Pkt.'}</small></span></li>`;
       })}</ul>`}
   </section>`;
 }
