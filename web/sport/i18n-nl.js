@@ -131,6 +131,7 @@ const UI = {
 };
 
 const VIEWS = {
+  'Jahr und Geschlecht': 'Jaar en geslacht',
   'Alle': 'Alle',
   'Alle Kader': 'Alle selecties',
   'Schnellfilter': 'Snelfilters',

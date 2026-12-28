@@ -27,11 +27,11 @@ export function Toplists({ c, sub, sub2, sub3 }) {
     <h2>Toplisten</h2>
     <p class="muted small">Bestenliste ${nationText(c.league.nation).name} von World Athletics – die besten 20 je Disziplin.</p>
     ${!years.length ? html`<p class="muted">Noch keine Toplisten geladen.</p>` : html`
+      <div class="md-tabs" role="group" aria-label="Jahr und Geschlecht">
+        ${years.map((y) => html`<button type="button" key=${y} class=${String(y) === String(year) ? 'on' : ''} onClick=${() => go(String(y), disc, gender)}>${y}</button>`)}
+        ${genders.length > 1 && [['men', 'Männer'], ['women', 'Frauen']].map(([k, l]) => html`<button type="button" key=${k}
+          class=${k === gender ? 'on' : ''} onClick=${() => go(year, disc, k)}>${l}</button>`)}</div>
       <div class="filters">
-        <select value=${year} onChange=${(e) => go(e.target.value, disc, gender)} aria-label="Jahr">
-          ${years.map((y) => html`<option value=${y}>${y}</option>`)}</select>
-        ${genders.length > 1 && html`<select value=${gender} onChange=${(e) => go(year, disc, e.target.value)} aria-label="Geschlecht">
-          <option value="men">Männer</option><option value="women">Frauen</option></select>`}
         <select value=${disc} onChange=${(e) => go(year, e.target.value, gender)} aria-label="Disziplin">
           ${sections.map((x) => html`<optgroup label=${x.area}>${x.discs.map((d) => html`<option value=${d}>${discLabel(d)}</option>`)}</optgroup>`)}</select>
       </div>
