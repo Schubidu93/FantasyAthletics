@@ -173,7 +173,7 @@ const VIEWS = {
   'Draft-Start': 'Start van de draft', 'Lege unten einen Termin fest oder starte den Draft direkt.': 'Leg hieronder een datum vast of start de draft meteen.',
   'Der Admin legt ihn fest – du bekommst dann eine Push-Nachricht.': 'De beheerder legt hem vast – je krijgt dan een pushbericht.',
   'Noch kein Termin für den Draft festgelegt.{}': 'Nog geen datum voor de draft vastgelegd.{0}', 'Termin gespeichert.': 'Datum opgeslagen.',
-  'Termin speichern': 'Datum opslaan', 'Termin löschen': 'Datum wissen', '⏰ Du bist dran! –': '⏰ Jij bent aan de beurt! –',
+  'Termin speichern': 'Datum opslaan', 'Termin löschen': 'Datum wissen', '⏰ Du bist dran! – {}': '⏰ Jij bent aan de beurt! – {0}',
   '⏰ Du bist dran!': '⏰ Jij bent aan de beurt!', '{}: Dein Pick im Draft.': '{0}: jouw pick in de draft.', 'Pausiert': 'Gepauzeerd',
   'Auffüllphase': 'Aanvulfase', 'Los {}': 'Kavel {0}', 'Pausieren': 'Pauzeren', 'Fortsetzen': 'Hervatten', 'Höchstgebot': 'Hoogste bod', '(du)': '(jij)',
   'Noch kein Gebot – ohne Gebot wird der {} übersprungen.': 'Nog geen bod – zonder bod wordt de atleet overgeslagen.', 'Bieten': 'Bieden',
@@ -835,5 +835,5 @@ registerTexts('nl', { ...UI, ...VIEWS, ...ADMIN, ...RULES, ...DB }, [
     (s) => s.replace(/Halbmarathon/g, 'halve marathon').replace(/Hindernis/g, 'steeple').replace(/Hürden/g, 'horden')
       .replace(/Gehen/g, 'snelwandelen').replace(/Staffel/g, 'estafette').replace(/Meilen?/g, 'mijl').replace(/Straße/g, 'weg')
       .replace(/Berglauf/g, 'Bergloop').replace(/Mixed/g, 'gemengd').replace(/^Hour /, 'Uur ').replace(/^halve/, 'Halve')],
-  [/^(Mo|Di|Mi|Do|Fr|Sa|So)\.,/, (w) => ({ Mo: 'ma', Di: 'di', Mi: 'wo', Do: 'do', Fr: 'vr', Sa: 'za', So: 'zo' })[w.slice(0, 2)] + '.,'],
+  [/^(Mo|Di|Mi|Do|Fr|Sa|So)\.,/, (w) => `${({ Mo: 'ma', Di: 'di', Mi: 'wo', Do: 'do', Fr: 'vr', Sa: 'za', So: 'zo' })[w.slice(0, 2)]}.,`],
 ]);

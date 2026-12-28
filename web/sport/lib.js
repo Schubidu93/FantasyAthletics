@@ -144,8 +144,8 @@ export const discsOf = (value) => (value ? value.split('|') : null);
 export function DiscFilter({ names, areas = AREAS, value, onChange }) {
   const dis = useLoad(() => q(sb.from('disciplines').select('name,event_group,factor')), []);
   const groupOf = Object.fromEntries((dis.data || []).map((d) => [d.name, d.event_group]));
-  names = names || (dis.data || []).filter((d) => Number(d.factor) > 0).map((d) => d.name);
-  const sections = discFilterSections(names, groupOf, areas);
+  const list = names || (dis.data || []).filter((d) => Number(d.factor) > 0).map((d) => d.name);
+  const sections = discFilterSections(list, groupOf, areas);
   const allOf = (x) => x.discs.join('|');
   // gewählter Wert, den es hier nicht gibt (andere Seite, anderer Bereich): bleibt als eigene Zeile sichtbar
   const other = value && !names.includes(value) && !sections.some((x) => x.discs.length > 1 && allOf(x) === value);

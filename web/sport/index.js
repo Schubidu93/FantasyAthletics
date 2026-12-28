@@ -91,4 +91,4 @@ export function draftGap(c, managerId, r) {
 }
 
 /** Suchtext für die Personenauswahl (Name plus Disziplingruppe bzw. Team) */
-export const searchText = (r) => normName(r.name + ' ' + (riderGroup(r) || ''));
+export const searchText = (r) => normName(`${r.name} ${riderGroup(r) || ''}`);

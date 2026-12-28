@@ -7,7 +7,7 @@ import { iso, addDays } from '../views/admin/proposal.js';
 // etwa einem Monat (Montag bis Sonntag; Grenze = der Montag, der dem Monatsersten am nächsten liegt). Andere Großereignisse
 // (OW, DF, GW, GL) werden nicht auf zwei Spieltage verteilt.
 const MONTHS_DE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const wdMon = (s) => (new Date(s + 'T00:00:00Z').getUTCDay() + 6) % 7;   // Montag = 0
+const wdMon = (s) => (new Date(`${s}T00:00:00Z`).getUTCDay() + 6) % 7;   // Montag = 0
 const nearestMonday = (s) => { const wd = wdMon(s); return addDays(s, wd <= 3 ? -wd : 7 - wd); };
 const mondayAfter = (s) => addDays(s, 7 - wdMon(s));
 const mondayOnOrBefore = (s) => addDays(s, -wdMon(s));
