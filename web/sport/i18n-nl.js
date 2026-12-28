@@ -131,6 +131,7 @@ const UI = {
 };
 
 const VIEWS = {
+  'Bilanz {}-{}-{} · {} Punkte': 'Balans {0}-{1}-{2} · {3} punten',
   'So funktioniert der Tausch': 'Zo werkt het ruilen', 'Noch keine Angebote. Schlag einem anderen Team einen Tausch vor.': 'Nog geen aanbiedingen. Stel een ander team een ruil voor.',
   'In dieser Liga zählen alle {} im Kader – eine Aufstellung gibt es nicht (Einstellung „Gesamtkader zählt“).': 'In deze competitie tellen alle {0} in de selectie – een opstelling is er niet (instelling „Hele selectie telt”).',
   '{}So entstehen die Punkte': '{0}Zo ontstaan de punten',
@@ -447,10 +448,10 @@ const VIEWS = {
   'Zugänge': 'Aanwinsten', 'Spieltag bis': 'Speelronde tot', '{} · fest, nur ansehen': '{0} · vast, alleen bekijken', 'Nicht aufgestellt · punkten nicht': 'Niet opgesteld · scoren niet',
   'Nicht aufgestellt': 'Niet opgesteld',
   'an {} Spieltag{} gepunktet': 'in {0} speelronde{1} gescoord', 'abgegeben': 'afgestaan', 'inzwischen abgegeben': 'inmiddels afgestaan',
-  'Duelle': 'Duels', 'Duell-Punkte: Sieg 3, Unentschieden 1': 'Duelpunten: winst 3, gelijk 1', 'Siege – Unentschieden – Niederlagen': 'Winst – gelijk – verlies',
-  'Duelle je Spieltag: Sieg 3, Unentschieden 1 Punkt. Gleichstand: zuerst mehr Gesamtpunkte, dann Spieltagssiege.':
+  'Duelle': 'Duels',
+  'Bilanz = Siege-Unentschieden-Niederlagen. Duelle je Spieltag: Sieg 3, Unentschieden 1 Punkt. Gleichstand: zuerst mehr Gesamtpunkte, dann Spieltagssiege.':
     'Duels per speelronde: winst 3, gelijk 1 punt. Gelijkspel: eerst meer totaalpunten, dan rondezeges.',
-  'ab {}': 'vanaf {0}', 'Spielfrei: {}': 'Vrij: {0}', 'Gesamtpunkte': 'Totaalpunten', 'Duelle je Spieltag': 'Duels per speelronde',
+  'ab {}': 'Balans = winst-gelijk-verlies. vanaf {0}', 'Spielfrei: {}': 'Vrij: {0}', 'Gesamtpunkte': 'Totaalpunten', 'Duelle je Spieltag': 'Duels per speelronde',
   'Jeden Spieltag tritt jedes Team gegen ein anderes an (reihum, jeder gegen jeden). Mehr Punkte am Spieltag = Sieg (3 Punkte), gleich = Unentschieden (1). Die Tabelle zählt zuerst diese Punkte, dann die Gesamtpunkte.':
     'Elke speelronde speelt elk team tegen een ander (om de beurt, iedereen tegen iedereen). Meer punten in de ronde = winst (3 punten), gelijk = gelijkspel (1). De stand telt eerst deze punten, dan de totaalpunten.',
 };
