@@ -83,7 +83,9 @@ function RaceList({ c, races }) {
   const owned = useLoad(async () => new Set((await rpcAll('athlete_competitions', { p_athletes: Object.keys(c.owner) }))
     .map((r) => r.competition_id)), [c.league.id]);
   const years = useMemo(() => [...new Set(races.filter((r) => discs.data?.[r.id]).map((r) => (r.start_date || '').slice(0, 4)).filter(Boolean))].sort().reverse(), [races, discs.data]);
-  const md = (c.matchdays || []).find((m) => m.id === mdId);
+  const heute = today();
+  // nur ein angezeigter (begonnener) Spieltag filtert – ein gemerkter künftiger würde die Liste sonst unsichtbar leeren
+  const md = (c.matchdays || []).find((m) => m.id === mdId && m.starts_on <= heute);
   const t = normName(term);
   // nur Wettkämpfe mit Ergebnissen von Athleten der Liga; alle Filter außer dem Land – daraus auch die Länder-Auswahl (nur Länder, die hier vorkommen)
   const base = races.filter((r) => discs.data?.[r.id] && matchCat(r, catFrom, '')
@@ -97,7 +99,6 @@ function RaceList({ c, races }) {
   const list = base.filter((r) => (!country || r.country === country) && inRegion(r, area, home));
 
   // nur begonnene Spieltage: für künftige gibt es noch keine Ergebnisse
-  const heute = today();
   const begun = (c.matchdays || []).filter((m) => m.starts_on <= heute);
   return html`<section class="card">
     <div class="row between"><h2>Wettkämpfe</h2><span class="muted small">${list.length} Wettkämpfe</span></div>
