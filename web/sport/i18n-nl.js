@@ -123,7 +123,7 @@ const UI = {
   'Land': 'Land', 'offen': 'open', 'OW – Olympia/WM': 'OW – Olympische Spelen/WK', 'DF – DL-Finale': 'DF – DL-finale',
   'GW – Hallen-WM, Diamond League': 'GW – WK indoor, Diamond League', 'GL – EM, Gold-Meetings': 'GL – EK, Gold-meetings',
   'B – u. a. DM': 'B – o.a. NK', ', zählt zu 1/{}': ', telt voor 1/{0}', 'alle {}': 'alle {0}',
-  '· Platz {} von {} auf der Position {}': '· plaats {0} van {1} op de positie {2}', ', auch {}': ', ook {0}',
+  ', auch {}': ', ook {0}',
   'jede Disziplin der Liga{}': 'elk onderdeel van de competitie{0}', 'bis {}': 'tot {0}', 'Pick {} von {} · Runde {}': 'Pick {0} van {1} · ronde {2}',
   'Saison läuft · {}': 'Seizoen loopt · {0}', 'Saison läuft · nächster Spieltag {} ab {}': 'Seizoen loopt · volgende speelronde {0} vanaf {1}', '{}, {} Uhr': '{0}, {1} uur', 'letzte 30 Tage': 'laatste 30 dagen', 'in den Niederlanden': 'in Nederland',
   'in Deutschland': 'in Duitsland', ', dazu {} (beliebige Disziplin)': ', plus {0} (elk onderdeel)',
@@ -131,6 +131,13 @@ const UI = {
 };
 
 const VIEWS = {
+  'In dieser Liga zählen alle {} im Kader – eine Aufstellung gibt es nicht (Einstellung „Gesamtkader zählt“).': 'In deze competitie tellen alle {0} in de selectie – een opstelling is er niet (instelling „Hele selectie telt”).',
+  '{}So entstehen die Punkte': '{0}Zo ontstaan de punten',
+  'nach Punkten im Vorjahr der Saison, wie im Draft': 'op punten van het jaar vóór het seizoen, zoals in de draft',
+  'Rang in dieser Liga:': 'Rang in deze competitie:',
+  'Nur mit Punkten': 'Alleen met punten',
+  'Persönliche Bestleistung': 'Persoonlijk record',
+  '{}/ER/WR = Landes-, Europa-, Weltrekord · PB = persönliche Bestleistung (=PB eingestellt). Quelle: World Athletics, Nachträge mit eigener Quelle. Antippen öffnet den Wettkampf bzw. die Topliste.': '{0}/ER/WR = nationaal, Europees, wereldrecord · PB = persoonlijk record (=PB geëvenaard). Bron: World Athletics, aanvullingen met eigen bron. Tikken opent de wedstrijd of de ranglijst.',
   'Jahr und Geschlecht': 'Jaar en geslacht',
   'Alle': 'Alle',
   'Alle Kader': 'Alle selecties',
@@ -487,8 +494,8 @@ const ADMIN = {
   'Nicht im aktuellen Pool': 'Niet in de huidige pool', 'Bestleistung {} {} ({} WA-Punkte)': 'Persoonlijk record {0} {1} ({2} WA-punten)',
   '{}: {} Punkte{}': '{0}: {1} punten{2}', 'Schließen': 'Sluiten', 'Bestleistungen ({})': 'Persoonlijke records ({0})', 'Zeit': 'Tijd', 'WA-P.': 'WA-p.',
   'Farbig: Bestleistung aus {}.': 'Gekleurd: persoonlijk record uit {0}.', 'Toplisten ({})': 'Ranglijsten ({0})', 'Toplisten {}': 'Ranglijsten {0}', 'Jahr': 'Jaar', 'Platz': 'Plaats',
-  'Punkte{}': 'Punten{0}', '{} Punkte in {}': '{0} punten in {1}', 'Sortieren: „Datum“ oder „Pkt.“ antippen (orange = aktiv)': 'Sorteren: tik op „Datum” of „Ptn.” (oranje = actief)',
-  'auch ohne Punkte': 'ook zonder punten', 'mit Punkten': 'met punten', 'Keine Ergebnisse{}{}{}.': 'Geen uitslagen{0}{1}{2}.', 'Wettkampf · Lauf · Zeit': 'Wedstrijd · race · tijd',
+  'Punkte{}': 'Punten{0}', '{} Punkte in {}': '{0} punten in {1}',
+  'mit Punkten': 'met punten', 'Keine Ergebnisse{}{}{}.': 'Geen uitslagen{0}{1}{2}.', 'Wettkampf · Lauf · Zeit': 'Wedstrijd · race · tijd',
   '🏆 Meister': '🏆 Kampioen', '=PB': '=PR', 'Bestleistung eingestellt': 'Persoonlijk record geëvenaard', 'PB': 'PR', 'Bestleistung': 'Persoonlijk record',
   '(Kat. {})': '(cat. {0})', 'Gesamtfeld: {}{}': 'Totale veld: {0}{1}', 'gewertet als {} (Durchschnitt je Läufer), 1/{} der Punkte': 'gerekend als {0} (gemiddelde per loper), 1/{1} van de punten',
   'Leistung {}': 'Prestatie {0}', 'Rekord {}': 'Record {0}', '· zählt nicht (World Athletics führt das Ergebnis oder unter der Schwelle)': '· telt niet (World Athletics vermeldt de uitslag of onder de drempel)',
