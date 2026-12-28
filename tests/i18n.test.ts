@@ -58,8 +58,7 @@ describe("Niederländisch", () => {
       .toEqual(["3000 m steeple", "4x400 m estafette gemengd", "20 km snelwandelen", "2 mijl (indoor)", "Halve marathon snelwandelen"]);   // Textstück hinter einem eingesetzten Wert
     expect(nl("6.76 w (+2.5) · gültig 6.63")).toBe("6.76 w (+2.5) · geldig 6.63");
     expect(nl("Isabel VAN DEN BERG")).toBe("Isabel VAN DEN BERG");   // Namen bleiben, auch mit „ab“ darin
-    expect(nl("in dieser Liga · Platz 3 von 104 auf der Position Mittelstrecke"))
-      .toBe("in deze competitie · plaats 3 van 104 op de positie Middellange afstand");
+    expect(["Rang in dieser Liga:", "von", "Mittelstrecke"].map(nl)).toEqual(["Rang in deze competitie:", "van", "Middellange afstand"]);   // Teile der Rang-Zeile im Profil
     expect(nl("Mutig. Sehr mutig. Auf diesen Kader wettet niemand.")).toBe("Moedig. Heel moedig. Op deze selectie wedt niemand.");
     // Meldungen der Datenbank (Fehler beim Draft, Wechsel, Tausch …)
     expect(nl("Dieser Athlet ist nicht verfügbar.")).toBe("Deze atleet is niet beschikbaar.");

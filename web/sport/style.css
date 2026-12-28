@@ -17,7 +17,9 @@
 .race-link .race-date { font-size: .8rem; color: var(--muted); }
 .race-link .race-name { display: flex; flex-direction: column; min-width: 0; }
 .race-link .race-name strong { overflow-wrap: anywhere; }
-.toplists summary { cursor: pointer; margin-top: .5rem; }
+.toplists { border-top: 1px solid var(--border); padding: 6px 0; }
+.toplists summary { cursor: pointer; }
+
 
 /* Kalender */
 .cal-month { margin: 1rem 0 .25rem; font-size: .95rem; color: var(--muted); }

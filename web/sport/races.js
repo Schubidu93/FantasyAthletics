@@ -93,12 +93,15 @@ function RaceList({ c, races }) {
   const countries = [...new Set([...base.map((r) => r.country), country].filter(Boolean))].sort();
   const list = base.filter((r) => !country || r.country === country);
 
+  // nur begonnene Spieltage: für künftige gibt es noch keine Ergebnisse
+  const today = new Date().toISOString().slice(0, 10);
+  const begun = (c.matchdays || []).filter((m) => m.starts_on <= today);
   return html`<section class="card">
     <div class="row between"><h2>Wettkämpfe</h2><span class="muted small">${list.length} Wettkämpfe</span></div>
     <${FilterBar} search=${html`<input type="search" placeholder="Name oder Ort" value=${term} onInput=${(e) => setTerm(e.target.value)} />`} count=${[catFrom, year, disc, country].filter(Boolean).length}
       onReset=${() => { setCatFrom(''); setYear(''); setDisc(''); setCountry(''); }}
-      chips=${[...((c.matchdays || []).length ? [{ key: 'all', label: 'Alle Spieltage', on: !mdId, onClick: () => setMd('') },
-        ...c.matchdays.map((m) => ({ key: m.id, label: m.name, on: m.id === mdId, onClick: () => setMd(m.id === mdId ? '' : m.id) }))] : []),
+      chips=${[...(begun.length ? [{ key: 'all', label: 'Alle Spieltage', on: !mdId, onClick: () => setMd('') },
+        ...begun.map((m) => ({ key: m.id, label: m.name, on: m.id === mdId, onClick: () => setMd(m.id === mdId ? '' : m.id) }))] : []),
         { key: 'mine', label: 'Mit Kader-Athleten', on: mine, onClick: () => setMine(!mine) }]}>
       <select value=${catFrom} onChange=${(e) => setCatFrom(e.target.value)} aria-label="Kategorie">
         <option value="">Alle Kategorien</option>${CATS.map(([k, l]) => html`<option value=${k}>ab ${l}</option>`)}</select>

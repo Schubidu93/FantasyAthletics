@@ -92,7 +92,7 @@ function Calc({ x, nation }) {
     rec > 0 && html`${recordName(x.record, nation)}${` = ${fmtPts(rec)}`}`,
     x.relay && `Staffel: 1/${RELAYS[x.relay]?.legs || 3} der Punkte`].filter(Boolean);
   return html`<details class="calc" onClick=${(e) => e.stopPropagation()}>
-    <summary class="small muted">${x.result_score ? `${x.result_score} WA-P. · ` : ''}${parts.join(' + ')}</summary>
+    <summary class="small muted" title=${parts.join(' + ')}>${x.result_score ? `${x.result_score} WA-P. · ` : ''}So entstehen die Punkte</summary>
     <ul class="small">${lines.map((t) => html`<li>${t}</li>`)}<li><strong>${`Summe: ${fmtPts(p.points)} Punkte`}</strong></li></ul>
   </details>`;
 }
@@ -171,7 +171,7 @@ export function RiderModal() {
           ${r && html`<div class="muted small"><${SexBadge} g=${r.gender} /> ${[g && (GROUP_LABEL[g] || g),
             r.birth_date && `Jg. ${r.birth_date.slice(0, 4)} (${Math.floor((Date.now() - new Date(r.birth_date)) / 31557600000)} J.)`].filter(Boolean).join(' · ')}</div>`}
           ${r && html`<div class="small">${pr
-            ? html`<strong>Platz ${pr.league} von ${pr.leagueOf}</strong> in dieser Liga${pr.rank ? ` · Platz ${pr.rank} von ${pr.of} auf der Position ${pr.label}` : ''}`
+            ? html`<span title="nach Punkten im Vorjahr der Saison, wie im Draft">Rang in dieser Liga: <strong>${pr.league}</strong> von ${pr.leagueOf}${pr.rank ? html` · ${pr.label}: <strong>${pr.rank}</strong> von ${pr.of}` : ''}</span>`
             : html`<strong>${r.pool_rank ? 'In dieser Liga nicht wählbar' : 'Nicht im aktuellen Pool'}</strong>`}</div>`}
           ${r && (y || r.best_mark) && html`<${StatTiles} items=${[y && [fmtPts(total), `Punkte ${y}`], y && [sr ? `${sr.season_rank}.` : '–', `Platz ${y}`],
             r.best_mark && [r.best_mark, `Bestleistung ${discLabel(r.best_discipline)}`]]} />`}
@@ -181,27 +181,25 @@ export function RiderModal() {
         <button class="ghost small" onClick=${() => setSlug(null)} aria-label="Schließen">✕</button>
       </div>
       ${error ? html`<p class="note err">${error}</p>` : !data ? html`<p class="muted">Lädt …</p>` : html`
-        ${data.pbs.length > 0 && html`<details class="toplists"><summary class="small">Bestleistungen (${data.pbs.length})</summary>
+        ${data.pbs.length > 0 && html`<details class="toplists"><summary>Bestleistungen (${data.pbs.length})</summary>
           <table class="pb-tbl"><thead><tr><th>Disziplin</th><th class="num">Zeit</th><th class="num">Datum</th><th class="num">WA-P.</th></tr></thead>
             <tbody>${data.pbs.map((p) => html`<tr key=${p.discipline} class=${p.date >= `${thisYear}-01-01` ? 'pb-new' : ''}>
               <td>${discLabel(p.discipline)}</td><td class="num"><strong>${p.mark}</strong></td>
               <td class="num muted">${dateShort(p.date)}</td><td class="num muted">${p.result_score || ''}</td></tr>`)}</tbody></table>
           <p class="muted small">Farbig: Bestleistung aus ${thisYear}.</p></details>`}
-        ${data.toplists.length > 0 && html`<details class="toplists"><summary class="small">Toplisten ${flag(r?.nation || 'GER')}</summary>
+        ${data.toplists.length > 0 && html`<details class="toplists"><summary>Toplisten ${flag(r?.nation || 'GER')}</summary>
           <table class="pb-tbl"><thead><tr><th>Jahr</th><th>Disziplin</th><th class="num">Platz</th><th class="num">Zeit</th></tr></thead>
             <tbody>${data.toplists.map((t) => html`<tr key=${t.year + t.discipline} class=${L ? 'clickable' : ''} onClick=${() => toTop(t)}>
               <td class="muted">${t.year}</td><td>${discLabel(t.discipline)}</td><td class="num"><strong>${t.rank}.</strong></td>
               <td class="num">${t.mark}</td></tr>`)}</tbody></table></details>`}
-        ${years.length > 1 && html`<div class="seg small">${years.map((yy) =>
-          html`<button class=${yy === y ? 'active' : ''} onClick=${() => setYear(yy)}>${yy}</button>`)}</div>`}
+        <h3 class="res-title">Ergebnisse</h3>
+        <div class="md-tabs" role="group" aria-label="Jahr">${years.length > 1 && years.map((yy) =>
+          html`<button type="button" key=${yy} class=${yy === y ? 'on' : ''} onClick=${() => setYear(yy)}>${yy}</button>`)}
+          <button type="button" class=${!allRuns ? 'on' : ''} aria-pressed=${!allRuns} onClick=${() => setAllRuns(!allRuns)}>Nur mit Punkten</button></div>
         ${discs.length > 1 && html`<div class="row between">
           <select value=${d} onChange=${(e) => setDisc(e.target.value)} aria-label="Disziplin">
             <option value="">Alle Disziplinen</option>${discs.map((x) => html`<option value=${x}>${x}</option>`)}</select>
           ${d && html`<span class="muted small">${fmtPts(discTotal)} Punkte in ${d}</span>`}</div>`}
-        <div class="row between">
-          <span class="muted small">Sortieren: „Datum“ oder „Pkt.“ antippen (orange = aktiv)</span>
-          <label class="check small"><input type="checkbox" checked=${allRuns} onChange=${(e) => setAllRuns(e.target.checked)} /> auch ohne Punkte</label>
-        </div>
         ${shown.length === 0 ? html`<p class="muted">Keine Ergebnisse${d ? ` über ${d}` : ''}${y ? ` in ${y}` : ''}${!allRuns ? ' mit Punkten' : ''}.</p>` : html`<div class="modal-body">
           <div class="res-row res-head">
             <button type="button" class=${`sort-head ${!byPoints ? 'active' : ''}`} onClick=${() => setByPoints(false)}>Datum</button>
@@ -212,9 +210,9 @@ export function RiderModal() {
             <span class="res-what"><b>${x.relay ? `Staffel ${RELAYS[x.relay]?.label || x.relay}` : discWithKm(x.discipline, x.competition)}${x.race && x.race !== 'F' ? ` · ${raceLabel(x.race)}` : ''} · <span class="nowrap">${x.mark ? markText(x) : '–'}</span></b>
               ${(x.record || isTitle(x) || Number(x.pts?.pb_points) > 0) && html`<span class="res-tags">
                 ${isTitle(x) && html`<span>🏆 Meister</span>`}
-                ${x.record && html`<span><span class="badge b-rec">${recordShort(x.record, r?.nation)}</span> ${recordName(x.record, r?.nation)}</span>`}
-                ${Number(x.pts?.pb_points) > 0 && html`<span>${Number(x.pts.pb_points) < Number(x.pbFull)
-                  ? html`<span class="badge b-pb">=PB</span> Bestleistung eingestellt` : html`<span class="badge b-pb">PB</span> Bestleistung`}</span>`}</span>`}
+                ${x.record && html`<span class="badge b-rec" title=${recordName(x.record, r?.nation)}>${recordShort(x.record, r?.nation)}</span>`}
+                ${Number(x.pts?.pb_points) > 0 && (Number(x.pts.pb_points) < Number(x.pbFull)
+                  ? html`<span class="badge b-pb" title="Bestleistung eingestellt">=PB</span>` : html`<span class="badge b-pb" title="Persönliche Bestleistung">PB</span>`)}</span>`}
               <small title=${x.competition}>${x.country ? `${flag(x.country)} ` : ''}${compShort(x.competition)}${(x.champ_category || x.category) ? html` <${CatBadge} cat=${x.champ_category || x.category} />` : ''}</small>
               ${x.champ_place && html`<small class="muted">Gesamtfeld: ${x.place ? `${x.place}. Platz` : '–'}${x.category ? ` (Kat. ${x.category})` : ''}</small>`}
               ${x.relay && html`<small class="muted">gewertet als ${discLabel(x.discipline)} (Durchschnitt je Läufer), 1/${RELAYS[x.relay]?.legs || 3} der Punkte</small>`}
@@ -233,7 +231,7 @@ export function RiderModal() {
             <span class="res-pts">${x.pts ? fmtPts(x.pts.points) : ''}</span>
           </div>`)}</div>
         </div>`}`}
-      <p class="muted small">Quelle: World Athletics, Nachträge mit eigener Quelle. Antippen öffnet den Wettkampf bzw. die Topliste.</p>
+      <p class="muted small">${recordShort('DR', r?.nation)}/ER/WR = Landes-, Europa-, Weltrekord · PB = persönliche Bestleistung (=PB eingestellt). Quelle: World Athletics, Nachträge mit eigener Quelle. Antippen öffnet den Wettkampf bzw. die Topliste.</p>
     </div>
   </div>`;
 }
