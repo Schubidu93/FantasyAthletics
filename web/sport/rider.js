@@ -4,7 +4,7 @@ import { all, flag, fmtPts, q, rpc, sb } from '../lib.js';
 import { DraftActions } from '../views/draftactions.js';
 import { OwnerLine } from '../views/owner.js';
 import { StatTiles } from '../views/ui.js';
-import { CatBadge, discLabel, discOrder, discWithKm, foldWind, GROUP_LABEL, markText, leagueRank, raceLabel, recordName, recordShort, RELAYS, rememberAthlete, riderGroup, SexBadge, waAthleteUrl, waResultUrl } from './lib.js';
+import { CatBadge, discLabel, MAIN_DISCIPLINES, mainBest, discOrder, discWithKm, foldWind, GROUP_LABEL, markText, leagueRank, raceLabel, recordName, recordShort, RELAYS, rememberAthlete, riderGroup, SexBadge, waAthleteUrl, waResultUrl } from './lib.js';
 
 // Rekorde, die ein Liga-Admin eintragen kann (wie set_result_record in der Datenbank; „=“ = eingestellt)
 const RECORDS = ['DR', '=DR', 'ER', '=ER', 'WR', '=WR'];
@@ -162,6 +162,9 @@ export function RiderModal() {
   const compOf = (x) => (x.wa_competition_id ? `wa-c${x.wa_competition_id}` : x.pts?.competition_id || null);
   const go = (x) => { const id = compOf(x); if (!L || !id) return; rememberAthlete(slug, r?.name || ''); setSlug(null); location.hash = `#/league/${L}/races/${encodeURIComponent(id)}`; };
 
+  // Bestleistung der Kachel: beste in einer Hauptdisziplin; gibt es keine, die beste der Toplisten (vor dem Laden nur, wenn Hauptdisziplin)
+  const pb = mainBest(data?.pbs) || (r?.best_mark && (MAIN_DISCIPLINES.has(r.best_discipline) || data)
+    ? { mark: r.best_mark, discipline: r.best_discipline } : null);
   return html`<div class="modal-back" onClick=${() => setSlug(null)}>
     <div class="modal card" role="dialog" aria-modal="true" aria-label="Athlet" onClick=${(e) => e.stopPropagation()}>
       <div class="modal-head">
@@ -173,8 +176,8 @@ export function RiderModal() {
           ${r && html`<div class="small">${pr
             ? html`<span title="nach Punkten im Vorjahr der Saison, wie im Draft">Rang in dieser Liga: <strong>${pr.league}</strong> von ${pr.leagueOf}${pr.rank ? html` · ${pr.label}: <strong>${pr.rank}</strong> von ${pr.of}` : ''}</span>`
             : html`<strong>${r.pool_rank ? 'In dieser Liga nicht wählbar' : 'Nicht im aktuellen Pool'}</strong>`}</div>`}
-          ${r && (y || r.best_mark) && html`<${StatTiles} items=${[y && [fmtPts(total), `Punkte ${y}`], y && [sr ? `${sr.season_rank}.` : '–', `Platz ${y}`],
-            r.best_mark && [r.best_mark, `Bestleistung ${discLabel(r.best_discipline)}`]]} />`}
+          ${r && (y || pb) && html`<${StatTiles} items=${[y && [fmtPts(total), `Punkte ${y}`], y && [sr ? `${sr.season_rank}.` : '–', `Platz ${y}`],
+            pb && [pb.mark, `Bestleistung ${discLabel(pb.discipline)}`]]} />`}
           ${r && L && html`<${OwnerLine} league=${L} athleteId=${r.id} onGo=${() => setSlug(null)} />`}
           ${r && L && html`<${DraftActions} league=${L} athleteId=${r.id} name=${r.name} selectable=${!!pr} />`}
         </div>

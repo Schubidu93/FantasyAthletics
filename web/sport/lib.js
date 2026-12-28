@@ -306,3 +306,9 @@ export function BackToAthlete() {
   return html`<a href="#" class="small-link" onClick=${(e) => { e.preventDefault(); cameFrom = null; openRider(slug); }}>← Zurück zu ${name}</a>`;
 }
 
+
+// Hauptdisziplinen (Meisterschafts-Strecken, Freiluft): für die Bestleistung im Profil – keine Halle, Meile, 2000 m o. Ä.
+export const MAIN_DISCIPLINES = new Set(('100 Metres|200 Metres|400 Metres|800 Metres|1500 Metres|5000 Metres|10,000 Metres|3000 Metres Steeplechase|100 Metres Hurdles|110 Metres Hurdles|400 Metres Hurdles|High Jump|Pole Vault|Long Jump|Triple Jump|Shot Put|Discus Throw|Hammer Throw|Javelin Throw|Decathlon|Heptathlon|10 Kilometres Road|Half Marathon|Marathon|20 Kilometres Race Walk|35 Kilometres Race Walk|Half Marathon Race Walk|Marathon Race Walk').split('|'));   // WA-Namen, keine Anzeigetexte
+/** beste Bestleistung (nach WA-Punkten) in einer Hauptdisziplin; pbs = [{ discipline, mark, result_score }] */
+export const mainBest = (pbs) => (pbs || []).filter((p) => MAIN_DISCIPLINES.has(p.discipline) && p.mark)
+  .sort((a, b) => (Number(b.result_score) || 0) - (Number(a.result_score) || 0))[0] || null;
