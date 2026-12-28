@@ -319,3 +319,8 @@ export function compShort(c) {
   const city = rest.length ? rest[rest.length - 1].replace(/\s*\(i\)\s*$/, '') : '';
   return city && !main.includes(city) ? `${main} · ${city}` : main;
 }
+
+// Schnellfilter nach Region (Kalender und Ergebnisse): höchste WA-Kategorien, international (außerhalb des Liga-Landes), Liga-Land
+const TOP_CATS = ['OW', 'DF', 'GW', 'GL'];
+export const regionChips = (home) => [['', 'Alle Regionen'], ['top', 'Höchste Kategorien'], ['int', 'International'], ['de', nationText(home).name]];
+export const inRegion = (e, area, home) => !area || (area === 'de' ? e.country === home : area === 'top' ? TOP_CATS.includes(e.category) : e.country !== home);
