@@ -131,6 +131,7 @@ const UI = {
 };
 
 const VIEWS = {
+  'So funktioniert der Tausch': 'Zo werkt het ruilen', 'Noch keine Angebote. Schlag einem anderen Team einen Tausch vor.': 'Nog geen aanbiedingen. Stel een ander team een ruil voor.',
   'In dieser Liga zählen alle {} im Kader – eine Aufstellung gibt es nicht (Einstellung „Gesamtkader zählt“).': 'In deze competitie tellen alle {0} in de selectie – een opstelling is er niet (instelling „Hele selectie telt”).',
   '{}So entstehen die Punkte': '{0}Zo ontstaan de punten',
   'nach Punkten im Vorjahr der Saison, wie im Draft': 'op punten van het jaar vóór het seizoen, zoals in de draft',
