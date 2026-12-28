@@ -102,7 +102,6 @@ export function foldWind(rows) {
 /** Leistung mit Rückenwind-Kennzeichen: „6.76 w (+2.5)“, dahinter die gültige Leistung */
 export const markText = (r) => `${r.mark || ''}${r.not_legal ? ` w${r.wind ? ` (${r.wind})` : ''}` : ''}${r.legal?.mark ? ` · gültig ${r.legal.mark}` : ''}`;
 
-export const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 /** Texte je Land der Liga bzw. des Athleten (Länder selbst: Tabelle pool_nations). rec = Kürzel des Landesrekords */
 export const NATION_TEXT = {
   GER: { name: 'Deutschland', inName: 'in Deutschland', people: 'Deutsche', adj: 'deutsche', record: 'Deutscher Rekord', rec: 'DR', champs: 'DM' },

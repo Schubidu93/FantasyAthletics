@@ -1,7 +1,7 @@
 // Wettkämpfe: alle Wettkämpfe, bei denen Athleten aus dem Pool gestartet sind, mit deren Ergebnissen und Punkten
 import { html, useState, useMemo } from '../vendor/preact-htm.js';
-import { all, cached, flag, fmtDate, fmtPts, Loading, nationCode, normName, openRider, q, rpcAll, sb, today, useLoad, useResultOwners, withFlag } from '../lib.js';
-import { BackToAthlete, CatBadge, inRegion, leagueAreas, DiscFilter, discLabel, discsOf, discOrder, discWithKm, foldWind, markText, MONTHS, raceLabel, raceOrder, regionChips, SexBadge, compTitle, venueText, waResultUrl } from './lib.js';
+import { all, byMonth, cached, flag, fmtDate, fmtPts, Loading, monthTitle, MONTHS, nationCode, normName, openRider, q, rpcAll, sb, today, useLoad, useResultOwners, withFlag } from '../lib.js';
+import { BackToAthlete, CatBadge, inRegion, leagueAreas, DiscFilter, discLabel, discsOf, discOrder, discWithKm, foldWind, markText, raceLabel, raceOrder, regionChips, SexBadge, compTitle, venueText, waResultUrl } from './lib.js';
 import { FilterBar } from '../views/ui.js';
 
 // WA-Wettkampfkategorien (World-Ranking-Regeln): OW = Olympia/WM … F = nationale Meetings
@@ -44,16 +44,6 @@ function RaceDiscs({ d, gender }) {
   });
 }
 
-// Liste nach Monaten gruppieren (wie der Kalender), neueste zuerst
-function months(list) {
-  const out = [];
-  for (const r of list) {
-    const key = (r.start_date || '').slice(0, 7);
-    if (out.at(-1)?.key !== key) out.push({ key, items: [] });
-    out.at(-1).items.push(r);
-  }
-  return out;
-}
 
 function RaceList({ c, races }) {
   const [catFrom, setCatFromRaw] = useState(saved.catFrom);
@@ -117,9 +107,9 @@ function RaceList({ c, races }) {
       <${DiscFilter} names=${discNames} areas=${leagueAreas(c.league)} value=${disc} onChange=${setDisc} />
       <select value=${country} onChange=${(e) => setCountry(e.target.value)} aria-label="Land"><option value="">Alle Länder</option>${countries.map((x) => html`<option value=${x}>${withFlag(x)}</option>`)}</select>
     <//>
-    ${!discs.data ? html`<${Loading} error=${discs.error} />` : list.length === 0 ? html`<p class="muted">Keine Wettkämpfe gefunden.</p>` : months(list.slice(0, 300)).map((m) => html`
-      <h3 class="cal-month" key=${m.key}>${MONTHS[+m.key.slice(5, 7) - 1]} ${m.key.slice(0, 4)}</h3>
-      <ul class="list race-list">${m.items.map((r) => html`<li key=${r.id} class=${r.country === (c.league.nation || 'GER') ? 'cal-de' : ''}>
+    ${!discs.data ? html`<${Loading} error=${discs.error} />` : list.length === 0 ? html`<p class="muted">Keine Wettkämpfe gefunden.</p>` : byMonth(list.slice(0, 300)).map((m) => html`
+      <h3 class="cal-month" key=${m.key}>${monthTitle(m.key)}</h3>
+      <ul class="list race-list">${m.items.map((r) => html`<li key=${r.id} class=${r.country === (c.league.nation || 'GER') ? 'race-mark' : ''}>
       <a class="race-link cal-item" href=${`#/league/${c.league.id}/races/${encodeURIComponent(r.id)}`}>
         <span class="cal-text"><span class="race-date">${fmtDate(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ` – ${fmtDate(r.end_date)}` : ''}</span>
         <span class="race-name"><strong>${compTitle(r.name, r.venue)}</strong>
