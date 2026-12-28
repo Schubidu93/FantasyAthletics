@@ -320,6 +320,22 @@ export function compShort(c) {
   return city && !main.includes(city) ? `${main} · ${city}` : main;
 }
 
+// Ort ohne Länderkürzel („Dortmund (GER) (i)“ → „Dortmund (i)“)
+export const venueText = (venue) => String(venue || '').replace(/\s*\([A-Z]{3}\)/g, '').trim();
+
+// Wettkampfname ohne den Ort, der ohnehin darunter steht („Xmas-Cup, Helmut-Körnig-Halle, Dortmund“ → „Xmas-Cup“),
+// und ohne Cross-Strecke („… - XC 7.5km“); längster passender Ortsteil am Ende, Name bleibt nie leer
+export function compTitle(name, venue) {
+  const n = String(name || '').replace(/\s*-\s*XC\s*[\d.,]+\s*km$/i, '').trim();
+  const parts = venueText(venue).replace(/\s*\(i\)/g, '').split(', ').filter(Boolean);
+  const bare = n.replace(/\s*\(i\)$/, '').toLowerCase();
+  for (let k = parts.length; k > 0; k -= 1) {
+    const tail = `, ${parts.slice(-k).join(', ')}`.toLowerCase();
+    if (bare.endsWith(tail) && bare.length > tail.length) return n.slice(0, bare.length - tail.length);
+  }
+  return n;
+}
+
 // Schnellfilter nach Region (Kalender und Ergebnisse): höchste WA-Kategorien, international (außerhalb des Liga-Landes), Liga-Land
 const TOP_CATS = ['OW', 'DF', 'GW', 'GL'];
 export const regionChips = (home) => [['', 'Alle Regionen'], ['top', 'Höchste Kategorien'], ['int', 'International'], ['de', nationText(home).name]];

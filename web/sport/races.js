@@ -1,7 +1,7 @@
 // Wettkämpfe: alle Wettkämpfe, bei denen Athleten aus dem Pool gestartet sind, mit deren Ergebnissen und Punkten
 import { html, useState, useMemo } from '../vendor/preact-htm.js';
 import { all, cached, flag, fmtDate, fmtPts, Loading, nationCode, normName, openRider, q, rpcAll, sb, today, useLoad, useResultOwners, withFlag } from '../lib.js';
-import { BackToAthlete, CatBadge, inRegion, leagueAreas, DiscFilter, discLabel, discsOf, discOrder, discWithKm, foldWind, markText, MONTHS, raceLabel, raceOrder, regionChips, SexBadge, waResultUrl } from './lib.js';
+import { BackToAthlete, CatBadge, inRegion, leagueAreas, DiscFilter, discLabel, discsOf, discOrder, discWithKm, foldWind, markText, MONTHS, raceLabel, raceOrder, regionChips, SexBadge, compTitle, venueText, waResultUrl } from './lib.js';
 import { FilterBar } from '../views/ui.js';
 
 // WA-Wettkampfkategorien (World-Ranking-Regeln): OW = Olympia/WM … F = nationale Meetings
@@ -122,8 +122,8 @@ function RaceList({ c, races }) {
       <ul class="list race-list">${m.items.map((r) => html`<li key=${r.id} class=${r.country === (c.league.nation || 'GER') ? 'cal-de' : ''}>
       <a class="race-link cal-item" href=${`#/league/${c.league.id}/races/${encodeURIComponent(r.id)}`}>
         <span class="cal-text"><span class="race-date">${fmtDate(r.start_date)}${r.end_date && r.end_date !== r.start_date ? ` – ${fmtDate(r.end_date)}` : ''}</span>
-        <span class="race-name"><strong>${(r.name || '').replace(/\s*-\s*XC\s*[\d.,]+\s*km$/i, '')}</strong>
-          ${r.country && html`<small>${flag(r.country)} ${r.venue ? r.venue.replace(/\s*\([A-Z]{3}\)\s*$/, '') : r.country}</small>`}
+        <span class="race-name"><strong>${compTitle(r.name, r.venue)}</strong>
+          ${r.country && html`<small>${flag(r.country)} ${r.venue ? venueText(r.venue) : r.country}</small>`}
           <${RaceDiscs} d=${discs.data?.[r.id]} gender=${c.league.gender} /></span></span>
         <${CatBadge} cat=${r.category} />
       </a></li>`)}</ul>`)}
@@ -168,7 +168,7 @@ function RaceDetail({ c, slug }) {
   return html`<section class="card stack">
     ${back}
     <div>
-      <h2>${(race.name || '').replace(/\s*-\s*XC\s*[\d.,]+\s*km$/i, '')}</h2>
+      <h2>${compTitle(race.name, race.venue)}</h2>
       <p class="muted small">${fmtDate(race.start_date)}${race.end_date && race.end_date !== race.start_date ? ` – ${fmtDate(race.end_date)}` : ''}
         ${race.venue ? ` · ${race.country ? `${flag(race.country)} ` : ''}${race.venue}` : ''} · ${fmtPts(total)} Punkte gesamt
         ${race.category ? html` <${CatBadge} cat=${race.category} />` : ''}</p>

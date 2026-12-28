@@ -3,7 +3,7 @@
 import { html, useState } from '../vendor/preact-htm.js';
 import { all, daysAgo, flag, Loading, nationCode, normName, sb, today, useLoad } from '../lib.js';
 import { FilterBar } from '../views/ui.js';
-import { CatBadge, eventGroup, GroupFilter, groupFilterMatch, inRegion, leagueAreas, MONTHS, nationText, regionChips, SexBadge } from './lib.js';
+import { CatBadge, eventGroup, GroupFilter, groupFilterMatch, inRegion, leagueAreas, MONTHS, nationText, regionChips, SexBadge, compTitle, venueText } from './lib.js';
 
 const KIND_LABEL = { track: 'Bahn', road: 'Straße', cross: 'Cross' };
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -84,8 +84,8 @@ export function Calendar({ c }) {
       <ul class="list race-list">${m.items.map((e) => html`<li key=${e.id} class=${e.country === home ? 'cal-de' : ''}>
         <div class="cal-item">
           <span class="cal-text"><span class="race-date">${when(e)}</span>
-          <span class="race-name"><strong>${e.name}</strong>
-            <small>${[e.country && `${flag(nationCode(e.country))} ${(e.venue || '').replace(/\s*\([A-Z]{3}\)\s*$/, '')}`,
+          <span class="race-name"><strong>${compTitle(e.name, e.venue)}</strong>
+            <small>${[e.country && `${flag(nationCode(e.country))} ${venueText(e.venue)}`,
               (e.kinds || []).map((k) => KIND_LABEL[k]).join(', ')].filter(Boolean).join(' · ')}</small>
             ${(e.events || []).length > 0 && html`<small class="cal-events">${e.events.map((u) =>
               html`<span class="cal-unit">${['M', 'W'].includes(u.gender) ? html`<${SexBadge} g=${u.gender} />` : u.gender} ${u.events.join(', ')}</span>`)}</small>`}
