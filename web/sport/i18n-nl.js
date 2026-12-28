@@ -71,7 +71,7 @@ const UI = {
   // Personen-Liste, Kalender, Wettkämpfe, Toplisten
   'Offline-Draft': 'Offline draft', 'Tausch': 'Ruil', 'Freie Phase': 'Vrije fase', 'Noch {} von {} Plätzen offen.': 'Nog {0} van {1} plekken open.',
   'Kader komplett.': 'Selectie compleet.', '{} Athleten · Punkte {}': '{0} atleten · punten {1}', '🔥 Heiße freie Athleten': '🔥 Hete vrije atleten',
-  'frei, meiste Punkte der letzten 30 Tage': 'vrij, meeste punten van de laatste 30 dagen', 'Name': 'Naam', 'Männer und Frauen': 'Mannen en vrouwen',
+  'Name': 'Naam', 'Männer und Frauen': 'Mannen en vrouwen',
   'Männer': 'Mannen', 'Frauen': 'Vrouwen', 'Alle Athleten': 'Alle atleten', 'Nur freie': 'Alleen vrije', 'Mein Kader': 'Mijn selectie',
   'Kader {}': 'Selectie {0}', 'Sortiert nach Punkten {}': 'Gesorteerd op punten {0}', 'Sortiert nach Punkten letzte 30 Tage': 'Gesorteerd op punten laatste 30 dagen',
   'Sortiert nach Pool-Rang': 'Gesorteerd op poolrang', 'Fantasy-Punkte der letzten 30 Tage': 'Fantasypunten van de laatste 30 dagen',
@@ -131,6 +131,8 @@ const UI = {
 };
 
 const VIEWS = {
+  'Alle': 'Alle',
+  'Alle Kader': 'Alle selecties',
   'Schnellfilter': 'Snelfilters',
   'Teamname und Logo': 'Teamnaam en logo', 'Eigenes Kürzel, Symbol oder Bild für dein Team': 'Eigen afkorting, symbool of afbeelding voor je team',
   'Höchste Kategorien': 'Hoogste categorieën',

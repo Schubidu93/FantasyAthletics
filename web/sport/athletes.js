@@ -1,6 +1,7 @@
 // Athleten-Übersicht: alle Athleten der Wertung mit Punkten der Saison und Besitzer in der Liga
 import { html, useState, useMemo } from '../vendor/preact-htm.js';
 import { teamHref } from '../views/owner.js';
+import { FilterBar } from '../views/ui.js';
 import { cached, fmtPts, Loading, normName, rpc, rpcAll, useLoad, useSaved } from '../lib.js';
 import { GroupFilter, groupFilterMatch, rankBy } from './lib.js';
 import { RiderCell } from './index.js';
@@ -52,26 +53,27 @@ export function Riders({ c }) {
 
   return html`<section class="card">
     <div class="row between"><h2>Athleten</h2><span class="muted small">${list.length} Athleten · Punkte ${recent ? 'letzte 30 Tage' : year}</span></div>
-    ${c.league.status === 'active' && html`<div class="row"><button title="frei, meiste Punkte der letzten 30 Tage" class=${`small ${recent && owner === 'free' ? 'primary' : ''}`}
-      onClick=${() => { if (recent && owner === 'free') { setSort(String(new Date().getFullYear())); setOwner(''); } else { setSort('recent'); setOwner('free'); } setLimit(100); }}>
-      🔥 Heiße freie Athleten</button>
-</div>`}
-    <div class="filters">
-      <input type="search" placeholder="Name" value=${term} onInput=${(e) => { setTerm(e.target.value); setLimit(100); }} />
+    <${FilterBar} search=${html`<input type="search" placeholder="Name" value=${term} onInput=${(e) => { setTerm(e.target.value); setLimit(100); }} />`}
+      count=${[group, gender, sel !== String(ys[0] || year) && !(recent && owner === 'free'), !['', 'free', 'mine'].includes(owner)].filter(Boolean).length}
+      onReset=${() => { setGroup(''); setGender(''); setSort(String(ys[0] || year)); if (!['', 'free', 'mine'].includes(owner)) setOwner(''); }}
+      chips=${[{ key: 'all', label: 'Alle', on: !owner, onClick: () => { setOwner(''); if (recent) setSort(String(ys[0] || year)); } },
+        ...(c.league.status === 'active' ? [{ key: 'hot', label: '🔥 Heiße freie Athleten', on: recent && owner === 'free',
+          onClick: () => { if (recent && owner === 'free') { setSort(String(ys[0] || year)); setOwner(''); } else { setSort('recent'); setOwner('free'); } setLimit(100); } }] : []),
+        { key: 'free', label: 'Nur freie', on: owner === 'free' && !recent, onClick: () => { setOwner('free'); if (recent) setSort(String(ys[0] || year)); } },
+        ...(c.me ? [{ key: 'mine', label: 'Mein Kader', on: owner === 'mine', onClick: () => setOwner(owner === 'mine' ? '' : 'mine') }] : [])]}>
       <${GroupFilter} league=${c.league} value=${group} onChange=${setGroup} />
-      ${c.league.gender === 'mixed' && html`<select value=${gender} onChange=${(e) => setGender(e.target.value)}>
+      ${c.league.gender === 'mixed' && html`<select value=${gender} onChange=${(e) => setGender(e.target.value)} aria-label="Geschlecht">
         <option value="">Männer und Frauen</option><option value="men">Männer</option><option value="women">Frauen</option></select>`}
-      <select value=${owner} onChange=${(e) => setOwner(e.target.value)}>
-        <option value="">Alle Athleten</option><option value="free">Nur freie</option>
-        ${c.me && html`<option value="mine">Mein Kader</option>`}
+      <select value=${['', 'free', 'mine'].includes(owner) ? '' : owner} onChange=${(e) => setOwner(e.target.value)} aria-label="Kader">
+        <option value="">Alle Kader</option>
         ${c.managers.filter((m) => m.id !== c.me?.id).map((m) => html`<option value=${m.id}>Kader ${m.team_name}</option>`)}
       </select>
-      <select value=${sel} onChange=${(e) => setSort(e.target.value)}>
+      <select value=${sel} onChange=${(e) => setSort(e.target.value)} aria-label="Sortierung">
         ${(years.data?.length ? years.data : [year]).map((yy) => html`<option value=${String(yy)}>Sortiert nach Punkten ${yy}</option>`)}
         <option value="recent">Sortiert nach Punkten letzte 30 Tage</option>
         ${showRank && html`<option value="rank">Sortiert nach Pool-Rang</option>`}
       </select>
-    </div>
+    <//>
     <div class="scroll-x"><table class="tbl people-tbl">
       <thead><tr><th class="num hide-sm col-no">#</th><th>Athlet</th><th class="col-owner hide-sm">Kader</th><th class="num hide-sm col-res">Ergebnisse</th><th class="num col-pts" title=${recent ? 'Fantasy-Punkte der letzten 30 Tage' : `Fantasy-Punkte ${year}`}>Pkt.</th></tr></thead>
       <tbody>${list.slice(0, limit).map((r, i) => {
