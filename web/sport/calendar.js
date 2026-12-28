@@ -1,9 +1,9 @@
 // Kalender: kommende Wettkämpfe in den Bereichen der Liga (aus dem WA-Kalender, täglich aktualisiert)
 // International ab Gold Label, Europa ab Kategorie A, im Land der Liga ab E – siehe importer/sync-calendar.ts
 import { html, useState } from '../vendor/preact-htm.js';
-import { all, daysAgo, flag, Loading, nationCode, normName, sb, today, useLoad } from '../lib.js';
+import { all, byMonth, daysAgo, flag, Loading, monthTitle, nationCode, normName, sb, today, useLoad } from '../lib.js';
 import { FilterBar } from '../views/ui.js';
-import { CatBadge, eventGroup, GroupFilter, groupFilterMatch, inRegion, leagueAreas, MONTHS, nationText, regionChips, SexBadge, compTitle, venueText } from './lib.js';
+import { CatBadge, eventGroup, GroupFilter, groupFilterMatch, inRegion, leagueAreas, nationText, regionChips, SexBadge, compTitle, venueText } from './lib.js';
 
 const KIND_LABEL = { track: 'Bahn', road: 'Straße', cross: 'Cross' };
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -53,12 +53,7 @@ export function Calendar({ c }) {
     .filter((e) => !disc || hasDisc(e, disc))
     .filter((e) => inRegion(e, area, home))
     .filter((e) => !t || t.split(' ').every((w) => normName(`${e.name} ${e.venue || ''} ${e.competition_group || ''}`).includes(w)));
-  const months = [];
-  for (const e of list) {
-    const key = e.start_date.slice(0, 7);
-    if (!months.length || months[months.length - 1].key !== key) months.push({ key, items: [] });
-    months[months.length - 1].items.push(e);
-  }
+  const months = byMonth(list);
 
   return html`<section class="card">
     <div class="row between"><h2>Kalender</h2><span class="muted small">${list.length} Wettkämpfe</span></div>
@@ -74,14 +69,14 @@ export function Calendar({ c }) {
       </select>
       <select value=${mon} onChange=${set('month', setMonth)} aria-label="Monat">
         <option value="">Alle Monate</option>
-        ${monthKeys.map((k) => html`<option value=${k}>${MONTHS[+k.slice(5, 7) - 1]} ${k.slice(0, 4)}</option>`)}
+        ${monthKeys.map((k) => html`<option value=${k}>${monthTitle(k)}</option>`)}
       </select>
       <${GroupFilter} league=${c?.league} value=${disc} onChange=${setDisc} />
     <//>
     ${disc && html`<p class="muted small">Nur Wettkämpfe, deren Programm diese Disziplin enthält.</p>`}
     ${list.length === 0 ? html`<p class="muted">Keine Wettkämpfe gefunden.</p>` : months.map((m) => html`
-      <h3 class="cal-month" key=${m.key}>${MONTHS[+m.key.slice(5, 7) - 1]} ${m.key.slice(0, 4)}</h3>
-      <ul class="list race-list">${m.items.map((e) => html`<li key=${e.id} class=${e.country === home ? 'cal-de' : ''}>
+      <h3 class="cal-month" key=${m.key}>${monthTitle(m.key)}</h3>
+      <ul class="list race-list">${m.items.map((e) => html`<li key=${e.id} class=${e.country === home ? 'race-mark' : ''}>
         <div class="cal-item">
           <span class="cal-text"><span class="race-date">${when(e)}</span>
           <span class="race-name"><strong>${compTitle(e.name, e.venue)}</strong>

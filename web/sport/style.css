@@ -14,21 +14,11 @@
 .chips { display: flex; flex-wrap: wrap; gap: .35rem .75rem; }
 .chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .9rem; }
 .err-text { color: #c0392b; }
-.race-link .race-date { font-size: .8rem; color: var(--muted); }
-.race-link .race-name { display: flex; flex-direction: column; min-width: 0; }
-.race-link .race-name strong { overflow-wrap: anywhere; }
 .toplists { border-top: 1px solid var(--border); padding: 6px 0; }
 .toplists summary { cursor: pointer; }
 
 
 /* Kalender */
-.cal-month { margin: 1rem 0 .25rem; font-size: .95rem; color: var(--muted); }
-.cal-item { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; width: 100%; min-width: 0; }
-.cal-text { display: flex; flex-direction: column; min-width: 0; }
-.cal-text .race-date { font-size: .8rem; color: var(--muted); }
-.cal-text .race-name { display: flex; flex-direction: column; min-width: 0; }
-.cal-text .race-name strong { overflow-wrap: anywhere; }
-.race-list li.cal-de { box-shadow: inset 3px 0 0 var(--accent); padding-left: .7rem; }
 .cal-events { overflow-wrap: anywhere; }
 .chips-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .5rem .75rem; }
 .chip input { flex: none; }
@@ -67,8 +57,6 @@ select.mini { font-size: .75rem; padding: 2px 6px; width: auto; min-height: 0; }
 .mini-label { font-size: .75rem; display: inline-flex; gap: .3rem; align-items: center; }
 .place-sub { display: block; font-size: .68rem; line-height: 1.1; white-space: nowrap; }
 
-.race-list a.race-link.cal-item { flex-direction: row; }
-.cal-item > .badge { flex: none; }
 
 /* Athletenliste: am großen Bildschirm steht der Platz in der Spalte „#“ – neben dem Namen nur in der Handy-Ansicht */
 @media (min-width: 721px) { .people-tbl .rider-line .res-place { display: none; } }
