@@ -8,8 +8,10 @@
 - Sprache der App und der Antworten: Deutsch. Die Nutzer sind keine Entwickler – kurz, verständlich, ohne Fachjargon antworten.
 - **Architektur:** stabil, nachhaltig, gut gegliedert, nach aktuellem Stand – nicht nur „läuft“. Jede Regel an genau einer Stelle,
   keine doppelte Logik, Änderungen mit Tests absichern, beide Apps gleich aufgebaut (ausdrücklicher Wunsch des Nutzers).
-- **Beide Apps mitdenken:** Bei jeder Änderung prüfen, ob sie auch für UCI Fantasy (github.com/Schubidu93/UCI-Fantasy) sinnvoll ist,
-  und dem Nutzer dann kurz vorschlagen, sie dort zu übernehmen (ausdrücklicher Wunsch des Nutzers).
+- **Immer beide Apps prüfen:** Bei jeder Änderung prüfen, ob sie auch in UCI Fantasy (github.com/Schubidu93/UCI-Fantasy) gehört, und wo sinnvoll ohne Rückfrage
+  im selben Durchgang dort mit umsetzen (ausdrücklicher Wunsch des Nutzers). Design, Bedienung, Spielregeln, Code-Regeln und Tests
+  immer in beiden Apps; nur Sportart-Eigenes (z. B. Disziplinen, Datenquelle, Begriffe in `web/sport/`; UCI Fantasy bleibt deutsch) bleibt einseitig.
+  In der Antwort kurz sagen, was nur in einer App geändert wurde und warum.
 - Wünsche kritisch prüfen: Ist eine Anforderung unsinnig, widersprüchlich oder schadet sie der App, das offen sagen und nicht
   umsetzen, sondern kurz begründen und eine bessere Lösung vorschlagen (ausdrücklicher Wunsch des Nutzers).
 - **Regeln mitziehen:** Bei jeder Änderung an Spielregeln, Wertung, Positionen, Draft, Waiver, Tausch, Spieltagen,

@@ -85,6 +85,3 @@ select.mini { font-size: .75rem; padding: 2px 6px; width: auto; min-height: 0; }
 .filter-pair > select { width: 100%; min-width: 0; }
 .sort-seg { display: flex; margin: 4px 0 6px; }
 .sort-seg button { flex: 1; }
-.top-val { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
-.one-line { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pts-right > span:first-child { min-width: 0; }
