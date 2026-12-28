@@ -1,7 +1,7 @@
 // Wettkämpfe: alle Wettkämpfe, bei denen Athleten aus dem Pool gestartet sind, mit deren Ergebnissen und Punkten
 import { html, useState, useMemo } from '../vendor/preact-htm.js';
 import { all, cached, flag, fmtDate, fmtPts, Loading, nationCode, normName, openRider, q, rpcAll, sb, today, useLoad, useResultOwners, withFlag } from '../lib.js';
-import { BackToAthlete, CatBadge, leagueAreas, DiscFilter, discLabel, discsOf, discOrder, discWithKm, foldWind, markText, MONTHS, raceLabel, raceOrder, SexBadge, waResultUrl } from './lib.js';
+import { BackToAthlete, CatBadge, inRegion, leagueAreas, DiscFilter, discLabel, discsOf, discOrder, discWithKm, foldWind, markText, MONTHS, raceLabel, raceOrder, regionChips, SexBadge, waResultUrl } from './lib.js';
 import { FilterBar } from '../views/ui.js';
 
 // WA-Wettkampfkategorien (World-Ranking-Regeln): OW = Olympia/WM … F = nationale Meetings
@@ -19,7 +19,7 @@ export function matchCat(r, from, to) {
 }
 
 // Filter bleiben beim Zurückkehren aus einem Wettkampf erhalten
-const saved = { catFrom: '', country: '', term: '', year: String(new Date().getFullYear()), month: '', md: '', mine: false, disc: '' };
+const saved = { area: '', catFrom: '', country: '', term: '', year: String(new Date().getFullYear()), month: '', md: '', mine: false, disc: '' };
 const keep = (key, setter) => (v) => { saved[key] = v; setter(v); };
 // Wettkampf läuft (zumindest teilweise) im Monat ym = 'JJJJ-MM'
 const overlapsMonth = (r, ym) => (r.start_date || '').slice(0, 7) <= ym && (r.end_date || r.start_date || '').slice(0, 7) >= ym;
@@ -58,6 +58,8 @@ function months(list) {
 function RaceList({ c, races }) {
   const [catFrom, setCatFromRaw] = useState(saved.catFrom);
   const [country, setCountryRaw] = useState(saved.country);
+  const [area, setAreaRaw] = useState(saved.area);
+  const setArea = keep('area', setAreaRaw);
   const [term, setTermRaw] = useState(saved.term);
   const [year, setYearRaw] = useState(saved.year);
   const [month, setMonthRaw] = useState(saved.month);
@@ -91,7 +93,8 @@ function RaceList({ c, races }) {
     && (!disc || discsOf(disc).some((d) => discs.data?.[r.id]?.disciplines.includes(d)))
     && (!t || t.split(' ').every((w) => normName(`${r.name} ${r.venue || ''}`).includes(w))));
   const countries = [...new Set([...base.map((r) => r.country), country].filter(Boolean))].sort();
-  const list = base.filter((r) => !country || r.country === country);
+  const home = c.league.nation || 'GER';
+  const list = base.filter((r) => (!country || r.country === country) && inRegion(r, area, home));
 
   // nur begonnene Spieltage: für künftige gibt es noch keine Ergebnisse
   const heute = today();
@@ -100,7 +103,8 @@ function RaceList({ c, races }) {
     <div class="row between"><h2>Wettkämpfe</h2><span class="muted small">${list.length} Wettkämpfe</span></div>
     <${FilterBar} search=${html`<input type="search" placeholder="Name oder Ort" value=${term} onInput=${(e) => setTerm(e.target.value)} />`} count=${[catFrom, year, disc, country].filter(Boolean).length}
       onReset=${() => { setCatFrom(''); setYear(''); setDisc(''); setCountry(''); }}
-      chips=${[...(begun.length ? [{ key: 'all', label: 'Alle Spieltage', on: !mdId, onClick: () => setMd('') },
+      chips=${[...regionChips(home).map(([k, l]) => ({ key: `r-${k || 'all'}`, label: l, on: area === k, onClick: () => setArea(k) })),
+        ...(begun.length ? [{ key: 'all', label: 'Alle Spieltage', on: !mdId, onClick: () => setMd('') },
         ...begun.map((m) => ({ key: m.id, label: m.name, on: m.id === mdId, onClick: () => setMd(m.id === mdId ? '' : m.id) }))] : []),
         // erst sinnvoll, wenn es Kader gibt (nach dem Draft)
         ...(Object.keys(c.owner || {}).length ? [{ key: 'mine', label: 'Mit Kader-Athleten', on: mine, onClick: () => setMine(!mine) }] : [])]}>

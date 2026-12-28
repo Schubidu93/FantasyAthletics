@@ -3,10 +3,9 @@
 import { html, useState } from '../vendor/preact-htm.js';
 import { all, daysAgo, flag, Loading, nationCode, normName, sb, today, useLoad } from '../lib.js';
 import { FilterBar } from '../views/ui.js';
-import { CatBadge, eventGroup, GroupFilter, groupFilterMatch, leagueAreas, MONTHS, nationText, SexBadge } from './lib.js';
+import { CatBadge, eventGroup, GroupFilter, groupFilterMatch, inRegion, leagueAreas, MONTHS, nationText, regionChips, SexBadge } from './lib.js';
 
 const KIND_LABEL = { track: 'Bahn', road: 'Straße', cross: 'Cross' };
-const TOP = ['OW', 'DF', 'GW', 'GL'];
 const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
 const day = (d) => new Date(`${d}T00:00:00`);
 const dm = (d) => `${d.slice(8, 10)}.${d.slice(5, 7)}.`;
@@ -52,7 +51,7 @@ export function Calendar({ c }) {
     .filter((e) => !e.areas || e.areas.some((a) => areas.includes(a)))
     .filter((e) => !kind || (e.kinds || []).includes(kind))
     .filter((e) => !disc || hasDisc(e, disc))
-    .filter((e) => !area || (area === 'de' ? e.country === home : area === 'top' ? TOP.includes(e.category) : e.country !== home))
+    .filter((e) => inRegion(e, area, home))
     .filter((e) => !t || t.split(' ').every((w) => normName(`${e.name} ${e.venue || ''} ${e.competition_group || ''}`).includes(w)));
   const months = [];
   for (const e of list) {
@@ -67,7 +66,7 @@ export function Calendar({ c }) {
       ${nationText(home).inName} ab Kategorie E. Das Programm stammt von World Athletics, sobald der Veranstalter es eingetragen hat.</p>
     <${FilterBar} search=${html`<input type="search" placeholder="Name oder Ort" value=${term} onInput=${set('term', setTerm)} />`} count=${[kind, mon, disc].filter(Boolean).length}
       onReset=${() => { set('kind', setKind)(pick('')); set('month', setMonth)(pick('')); setDisc(''); }}
-      chips=${[['', 'Alle Regionen'], ['top', 'Höchste Kategorien'], ['int', 'International'], ['de', nationText(home).name]]
+      chips=${regionChips(home)
         .map(([k, l]) => ({ key: k || 'all', label: l, on: area === k, onClick: () => set('area', setArea)(pick(k)) }))}>
       <select value=${kind} onChange=${set('kind', setKind)} aria-label="Art">
         <option value="">Alle Arten</option>
