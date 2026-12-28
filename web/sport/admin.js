@@ -215,7 +215,7 @@ function ManualResults({ c }) {
         ${groups.map((g) => { const x = g.rows[0]; return html`<li key=${g.key} class="manual-row">
           <span>${fmtDate(x.date)} · <strong>${g.rows.map((y) => c.riderMap[y.athlete_id]?.name || y.athlete_id).join(', ')}</strong>
             <br />${x.relay ? `Staffel ${RELAYS[x.relay]?.label || x.relay}` : discLabel(x.discipline)} ${x.mark} · ${x.result_score} WA-P.${x.place ? ` · Platz ${x.place}` : ''}
-            <span class="muted"> – ${x.country ? flag(x.country) + ' ' : ''}${x.competition} <${CatBadge} cat=${x.category} />${x.source_url
+            <span class="muted"> – ${x.country ? `${flag(x.country)} ` : ''}${x.competition} <${CatBadge} cat=${x.category} />${x.source_url
               ? html` · <a href=${x.source_url} target="_blank" rel="noopener">Quelle</a>` : ''}
             ${counted.data && !g.rows.some((y) => counted.data.has(y.id)) ? ' · zählt nicht' : ''}</span></span>
           <span class="row nowrap"><button class="small" disabled=${a.busy} onClick=${() => startEdit(g)}>Bearbeiten</button>

@@ -1,6 +1,6 @@
 // Wettkämpfe: alle Wettkämpfe, bei denen Athleten aus dem Pool gestartet sind, mit deren Ergebnissen und Punkten
 import { html, useState, useMemo } from '../vendor/preact-htm.js';
-import { all, cached, flag, fmtDate, fmtPts, Loading, nationCode, normName, openRider, q, rpcAll, sb, useLoad, useResultOwners, withFlag } from '../lib.js';
+import { all, cached, flag, fmtDate, fmtPts, Loading, nationCode, normName, openRider, q, rpcAll, sb, today, useLoad, useResultOwners, withFlag } from '../lib.js';
 import { BackToAthlete, CatBadge, leagueAreas, DiscFilter, discLabel, discsOf, discOrder, discWithKm, foldWind, markText, MONTHS, raceLabel, raceOrder, SexBadge, waResultUrl } from './lib.js';
 import { FilterBar } from '../views/ui.js';
 
@@ -94,8 +94,8 @@ function RaceList({ c, races }) {
   const list = base.filter((r) => !country || r.country === country);
 
   // nur begonnene Spieltage: für künftige gibt es noch keine Ergebnisse
-  const today = new Date().toISOString().slice(0, 10);
-  const begun = (c.matchdays || []).filter((m) => m.starts_on <= today);
+  const heute = today();
+  const begun = (c.matchdays || []).filter((m) => m.starts_on <= heute);
   return html`<section class="card">
     <div class="row between"><h2>Wettkämpfe</h2><span class="muted small">${list.length} Wettkämpfe</span></div>
     <${FilterBar} search=${html`<input type="search" placeholder="Name oder Ort" value=${term} onInput=${(e) => setTerm(e.target.value)} />`} count=${[catFrom, year, disc, country].filter(Boolean).length}
@@ -164,7 +164,7 @@ function RaceDetail({ c, slug }) {
     <div>
       <h2>${(race.name || '').replace(/\s*-\s*XC\s*[\d.,]+\s*km$/i, '')}</h2>
       <p class="muted small">${fmtDate(race.start_date)}${race.end_date && race.end_date !== race.start_date ? ` – ${fmtDate(race.end_date)}` : ''}
-        ${race.venue ? ` · ${race.country ? flag(race.country) + ' ' : ''}${race.venue}` : ''} · ${fmtPts(total)} Punkte gesamt
+        ${race.venue ? ` · ${race.country ? `${flag(race.country)} ` : ''}${race.venue}` : ''} · ${fmtPts(total)} Punkte gesamt
         ${race.category ? html` <${CatBadge} cat=${race.category} />` : ''}</p>
       ${only && html`<p class="small">Nur ${discsOf(only).map(discLabel).join(', ')} ·${' '}
         <button type="button" class="linkish" onClick=${() => setOnly('')}>alle Disziplinen zeigen</button></p>`}

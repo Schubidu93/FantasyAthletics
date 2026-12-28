@@ -1,7 +1,7 @@
 // Kalender: kommende Wettkämpfe in den Bereichen der Liga (aus dem WA-Kalender, täglich aktualisiert)
 // International ab Gold Label, Europa ab Kategorie A, im Land der Liga ab E – siehe importer/sync-calendar.ts
 import { html, useState } from '../vendor/preact-htm.js';
-import { all, flag, Loading, nationCode, normName, sb, today, useLoad } from '../lib.js';
+import { all, daysAgo, flag, Loading, nationCode, normName, sb, today, useLoad } from '../lib.js';
 import { FilterBar } from '../views/ui.js';
 import { CatBadge, eventGroup, GroupFilter, groupFilterMatch, leagueAreas, MONTHS, nationText, SexBadge } from './lib.js';
 
@@ -24,7 +24,7 @@ export function Calendar({ c }) {
   const home = c?.league?.nation || 'GER';   // Wettkämpfe im Land der Liga hervorheben
   const events = useLoad(() => all(() => sb.from('calendar_events')
     .select('id,name,venue,country,category,kinds,competition_group,start_date,end_date,events,areas')
-    .gte('start_date', new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10))
+    .gte('start_date', daysAgo(7))
     // international ab A, kleinere Wettkämpfe (B–E) nur aus dem Land der Liga
     .or(`category.in.(${INTERNATIONAL.join(',')}),country.eq.${home}`)
     .order('start_date').order('id')), [home]);

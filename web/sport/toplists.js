@@ -38,7 +38,7 @@ export function Toplists({ c, sub, sub2, sub3 }) {
       ${!list.data ? html`<${Loading} error=${list.error} />` : list.data.length === 0 ? html`<p class="muted">Keine Einträge.</p>` : html`
         <h3 class="cal-month">${discLabel(disc)} <${SexBadge} g=${gender} /> ${year}</h3>
         <ul class="list compact">${list.data.map((t) => html`<li key=${t.athlete_id} class="clickable" onClick=${() => openRider(t.athlete_id)}>
-          <span><span class="res-place">${t.rank}.</span> ${t.nation ? flag(t.nation) + ' ' : ''}<strong>${t.name}</strong>
+          <span><span class="res-place">${t.rank}.</span> ${t.nation ? `${flag(t.nation)} ` : ''}<strong>${t.name}</strong>
             ${owner(t.athlete_id) && html`<small class="muted"> · ${owner(t.athlete_id).team_name}</small>`}</span>
           <span>${t.mark}</span></li>`)}</ul>`}`}
   </section>`;
