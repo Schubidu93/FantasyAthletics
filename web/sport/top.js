@@ -1,6 +1,7 @@
 // Top-Leistungen: einzelne Ergebnisse mit den meisten Punkten in einem Zeitraum (Standard: laufender Spieltag, sonst letzte 30 Tage),
 // optional je Disziplin, Team oder nur freie bzw. vergebene Athleten
 import { html, useState } from '../vendor/preact-htm.js';
+import { FilterBar } from '../views/ui.js';
 import { fmtDate, fmtPts, Loading, openRider, rpc, useLoad, useResultOwners } from '../lib.js';
 import { BackToAthlete, DiscFilter, discLabel, leagueAreas, raceLabel, SexBadge } from './lib.js';
 
@@ -51,17 +52,16 @@ export function TopResults({ c }) {
     <${BackToAthlete} />
     <h2>Top-Leistungen</h2>
     <p class="muted small">Die einzelnen Ergebnisse mit den meisten Punkten.${team ? ' Nur Ergebnisse, die diesem Team in der Liga Punkte gebracht haben.' : ''}</p>
-    <div class="filters">
-      <select value=${period} onChange=${(e) => setPeriod(e.target.value)} aria-label="Zeitraum">
-        ${PERIODS.map(([k, l]) => html`<option value=${k}>${l}</option>`)}
-        ${started.length > 0 && html`<optgroup label="Spieltage">${[...started].reverse().map((m) => html`<option value=${`md:${m.id}`}>${m.name}</option>`)}</optgroup>`}</select>
+    <${FilterBar} count=${[disc, order !== 'points', team || who].filter(Boolean).length} onReset=${() => { setDisc(''); setOrder('points'); setTeam(''); }}
+      chips=${[...[...started].reverse().map((m) => ({ key: m.id, label: m.name, on: period === `md:${m.id}`, onClick: () => setPeriod(`md:${m.id}`) })),
+        ...PERIODS.map(([k, l]) => ({ key: k, label: l, on: period === k, onClick: () => setPeriod(k) }))]}>
       <${DiscFilter} areas=${leagueAreas(c.league)} value=${disc} onChange=${setDisc} />
       <select value=${order} onChange=${(e) => setOrder(e.target.value)} aria-label="Sortierung">
         ${ORDERS.map(([k, l]) => html`<option value=${k}>${l}</option>`)}</select>
       <select value=${team || who} onChange=${(e) => setTeam(e.target.value)} aria-label="Team">
         <option value="">Alle Athleten</option><option value="free">Freie Athleten</option><option value="taken">In einem Kader</option>
         ${started.length > 0 && html`<optgroup label="Gezählt für">${c.managers.map((m) => html`<option value=${m.id}>${m.team_name}</option>`)}</optgroup>`}</select>
-    </div>
+    <//>
     ${period === 'custom' && html`<div class="date-range">
       <label>von<input type="date" value=${from} max=${to} onChange=${(e) => setFrom(e.target.value)} /></label>
       <label>bis<input type="date" value=${to} min=${from} onChange=${(e) => setTo(e.target.value)} /></label></div>`}

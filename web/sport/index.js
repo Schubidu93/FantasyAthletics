@@ -24,7 +24,8 @@ export function usePeopleFilter(c, list, opts = {}) {
   const ui = html`<${GroupFilter} league=${c.league} value=${group} onChange=${setGroup} positions=${!!opts.draft} />
       ${c.league.gender === 'mixed' && html`<select value=${gender} onChange=${(e) => setGender(e.target.value)}>
         <option value="">Männer und Frauen</option><option value="men">Männer</option><option value="women">Frauen</option></select>`}`;
-  return [ui, (r) => groupFilterMatch(group, r) && (!gender || r.gender === gender)];
+  // dazu: Zahl aktiver Filter und Zurücksetzen (für FilterBar)
+  return [ui, (r) => groupFilterMatch(group, r) && (!gender || r.gender === gender), [group, gender].filter(Boolean).length, () => { setGroup(''); setGender(''); }];
 }
 
 // Bezeichnung eines gewerteten Ergebnisses: "1500 Metres · SF1" → "1500 m · Halbfinale 1"
