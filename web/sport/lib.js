@@ -312,3 +312,10 @@ export const MAIN_DISCIPLINES = new Set(('100 Metres|200 Metres|400 Metres|800 M
 /** beste Bestleistung (nach WA-Punkten) in einer Hauptdisziplin; pbs = [{ discipline, mark, result_score }] */
 export const mainBest = (pbs) => (pbs || []).filter((p) => MAIN_DISCIPLINES.has(p.discipline) && p.mark)
   .sort((a, b) => (Number(b.result_score) || 0) - (Number(a.result_score) || 0))[0] || null;
+
+// Wettkampf kurz: Name vor dem ersten Komma, dazu der Ort (letzter Teil), wenn er nicht schon im Namen steht
+export function compShort(c) {
+  const [main, ...rest] = String(c || '').replace(/\s+-\s+[^,]*$/, '').split(', ');
+  const city = rest.length ? rest[rest.length - 1].replace(/\s*\(i\)\s*$/, '') : '';
+  return city && !main.includes(city) ? `${main} · ${city}` : main;
+}

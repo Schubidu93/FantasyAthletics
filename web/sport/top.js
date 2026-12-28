@@ -3,7 +3,7 @@
 import { html, useState } from '../vendor/preact-htm.js';
 import { FilterBar } from '../views/ui.js';
 import { daysAgo, fmtDate, fmtPts, Loading, openRider, rpc, today, useLoad, useResultOwners } from '../lib.js';
-import { BackToAthlete, DiscFilter, discLabel, leagueAreas, raceLabel, SexBadge } from './lib.js';
+import { BackToAthlete, compShort, DiscFilter, discLabel, leagueAreas, raceLabel, SexBadge } from './lib.js';
 
 const PERIODS = [['7', 'Letzte 7 Tage'], ['30', 'Letzte 30 Tage'], ['year', 'Dieses Jahr'], ['custom', 'Eigener Zeitraum']];
 function range(period, from, to, matchdays) {
@@ -68,13 +68,13 @@ export function TopResults({ c }) {
         const p = c.riderMap[r.athlete_id];
         const owner = counted(r.athlete_id, r.competition_id);
         const holder = !owner && c.managerMap[c.owner[r.athlete_id]];   // heute im Kader, Ergebnis hat (noch) nicht gezählt
-        const bonus = [Number(r.pb_points) > 0 && 'PB', Number(r.record_points) > 0 && 'Rekord'].filter(Boolean).join(' + ');
         return html`<li key=${`${r.athlete_id}|${r.competition_id}|${r.discipline}|${r.race}|${i}`} class=${`pts-right${owner && owner.id === c.me?.id ? ' me' : ''}`}>
           <span><span class="res-place">${i + 1}.</span>${' '}
             <button type="button" class="linkish" onClick=${() => openRider(r.athlete_id)}>${p.name}</button>
             ${c.league.gender === 'mixed' && html` <${SexBadge} g=${p.gender} />`}
-            <small class="muted"><br />${discLabel(r.discipline)}${r.race && r.race !== 'F' ? ` · ${raceLabel(r.race)}` : ''}${r.mark ? ` · ${r.mark}` : ''}${order === 'wa' ? ` · ${fmtPts(r.points)} Fantasy-P.` : r.wa_points ? ` · ${r.wa_points} WA-P.` : ''}${bonus ? ` · ${bonus}` : ''}
-              <br />${fmtDate(r.result_date)} · ${r.competition || ''}${owner ? ` · für ${owner.team_name}` : ''}${holder ? ` · Kader: ${holder.team_name}` : ''}</small></span>
+            <small class="muted"><br />${discLabel(r.discipline)}${r.race && r.race !== 'F' ? ` · ${raceLabel(r.race)}` : ''}${r.mark ? ` · ${r.mark}` : ''}${order === 'wa' ? ` · ${fmtPts(r.points)} Fantasy-P.` : r.wa_points ? ` · ${r.wa_points} WA-P.` : ''}${Number(r.pb_points) > 0 ? html` <span class="badge b-pb" title="Persönliche Bestleistung">PB</span>` : ''}${Number(r.record_points) > 0 ? html` <span class="badge b-rec" title="Rekord">Rekord</span>` : ''}
+              <span class="one-line" title=${r.competition || ''}>${fmtDate(r.result_date)} · ${compShort(r.competition)}</span>
+              ${(owner || holder) && html`<span class="one-line">${owner ? `für ${owner.team_name}` : `Kader: ${holder.team_name}`}</span>`}</small></span>
           <span class="top-val"><strong>${order === 'wa' ? r.wa_points || '–' : fmtPts(r.points)}</strong><small class="muted">${order === 'wa' ? 'WA-P.' : 'Pkt.'}</small></span></li>`;
       })}</ul>`}
   </section>`;
