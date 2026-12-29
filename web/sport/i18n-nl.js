@@ -41,8 +41,9 @@ const UI = {
   'Nur Sprung': 'Alleen springen', 'Nur Wurf': 'Alleen werpen',
   'Im Wurf gibt es nur wenige deutsche Spitzenathleten (z. B. etwa 8 Hammerwerfer je Geschlecht) – empfohlen: höchstens 6 Mitspieler und kleine Kader.':
     'Bij het werpen zijn er maar weinig topatleten (bijv. ongeveer 8 kogelslingeraars per geslacht) – aanbevolen: hoogstens 6 deelnemers en kleine selecties.',
-  'Januar': 'januari', 'Februar': 'februari', 'März': 'maart', 'April': 'april', 'Mai': 'mei', 'Juni': 'juni', 'Juli': 'juli',
-  'August': 'augustus', 'September': 'september', 'Oktober': 'oktober', 'November': 'november', 'Dezember': 'december',
+  // Monate groß wie die übrigen Spieltagsnamen (Spieltage heißen oft nach dem Monat; „Dezember 2026“ als Überschrift)
+  'Januar': 'Januari', 'Februar': 'Februari', 'März': 'Maart', 'April': 'April', 'Mai': 'Mei', 'Juni': 'Juni', 'Juli': 'Juli',
+  'August': 'Augustus', 'September': 'September', 'Oktober': 'Oktober', 'November': 'November', 'Dezember': 'December',
   'Deutschland': 'Duitsland', 'Deutsche': 'Duitsers', 'deutsche': 'Duitse', 'Deutscher Rekord': 'Duits record', 'Niederlande': 'Nederland',
   'Niederländer': 'Nederlanders', 'niederländische': 'Nederlandse', 'Niederländischer Rekord': 'Nederlands record',
   'Europarekord': 'Europees record', 'Weltrekord': 'Wereldrecord', 'Mixed': 'Gemengd',
@@ -567,7 +568,7 @@ const ADMIN = {
   'Punkte, Kader, Karriereende': 'Punten, selecties, einde carrière',
   'Was der Admin geändert hat': 'Wat de admin heeft gewijzigd',
   'Neue Saison, Draft zurücksetzen, Liga löschen': 'Nieuw seizoen, draft resetten, competitie wissen',
-  '‹ Admin': '‹ Admin',
+  '‹ Admin': '‹ Admin', '‹ Mehr': '‹ Meer',
   'Spiel mit in „{}“:': 'Speel mee in „{0}”:',
   'Freunde einladen': 'Vrienden uitnodigen',
   'Schick den Link an deine Mitspieler. Wer ihn öffnet und sich anmeldet, ist gleich in der Liga.': 'Stuur de link naar je medespelers. Wie hem opent en zich aanmeldt, zit meteen in de competitie.',
