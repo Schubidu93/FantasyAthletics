@@ -73,7 +73,7 @@ export function Rules({ c }) {
         ${row('Draft', DRAFT[l.draft_mode] + (auction ? ` · ${l.draft_order === 'ranking' ? 'nach WA-Punkten' : 'reihum nominieren'}` : ''))}
         ${l.draft_mode !== 'offline' && row(l.draft_mode === 'snake' ? 'Zeit pro Pick' : l.draft_mode === 'blind' ? 'Zeit pro Athlet' : 'Zeit pro Gebot', `${l.bid_seconds} Sekunden`)}
         ${draftCosts(l) ? row('Budget', `${l.budget} Punkte pro Manager`) : l.waiver_mode === 'faab' && row('FAAB-Budget', `${l.budget} Punkte für Wechsel-Gebote`)}
-        ${row('Transfers', two ? 'Wechsel-Runde, dann freie Phase' : 'nur Wechsel-Runde')}
+        ${row('Transfers', two ? 'ab dem 2. Spieltag Wechsel-Runde, dann freie Phase' : 'ab dem 2. Spieltag nur Wechsel-Runde')}
         ${row('Wechsel', l.waiver_mode === 'faab' ? 'FAAB (verdeckt bieten)' : 'Priorität (Letzter zuerst)')}
         ${l.keeper_count > 0 && row('Keeper', `bis ${l.keeper_count}, Preis Vorjahr + ${l.keeper_surcharge}`)}
       </tbody></table>
@@ -185,6 +185,7 @@ export function Rules({ c }) {
       <summary><h3>Spieltage, Wechsel und Tausch</h3></summary>
       <h4 class="rule-sub">Ablauf vor jedem Spieltag</h4>
       <table class="tbl rule-tbl"><tbody>
+        ${row('Erster Spieltag', 'Keine Wechsel-Runde: gleich nach dem Draft freie Athleten sofort holen und abgeben – wer zuerst kommt.')}
         ${two ? html`
           ${row('Wechsel-Runde', 'bis eine Woche vor Spieltagstart (bei kurzen Spieltagen bis zur Hälfte des vorigen), dann Auswertung.')}
           ${row('Freie Phase', 'danach bis zum Stichtag: freie Athleten sofort holen und abgeben – wer zuerst kommt.')}

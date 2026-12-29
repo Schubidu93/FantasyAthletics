@@ -130,6 +130,15 @@ const UI = {
 };
 
 const VIEWS = {
+  'ab dem 2. Spieltag Wechsel-Runde, dann freie Phase': 'vanaf speelronde 2 wisselronde, daarna vrije fase',
+  'ab dem 2. Spieltag nur Wechsel-Runde': 'vanaf speelronde 2 alleen wisselronde',
+  'Erster Spieltag': 'Eerste speelronde',
+  'Keine Wechsel-Runde: gleich nach dem Draft freie Athleten sofort holen und abgeben – wer zuerst kommt.':
+    'Geen wisselronde: direct na de draft vrije atleten meteen halen en afstaan – wie het eerst komt.',
+  'Freie Phase (ohne {}-Runde)': 'Vrije fase (zonder wisselronde)',
+  'vor dem ersten Spieltag ohne {}-Runde: freie {} sofort holen und abgeben, wer zuerst kommt':
+    'vóór de eerste speelronde zonder wisselronde: vrije atleten meteen halen en afstaan, wie het eerst komt',
+  'frei bis {} (vor dem ersten Spieltag ohne {}-Runde)': 'vrij tot {0} (vóór de eerste speelronde zonder wisselronde)',
   'Fantasy-Punkte': 'Fantasypunten',
   'Die einzelnen Ergebnisse mit den meisten WA-Punkten (Leistung laut World Athletics).': 'De afzonderlijke uitslagen met de meeste WA-punten (prestatie volgens World Athletics).',
   'Die einzelnen Ergebnisse mit den meisten Fantasy-Punkten (Leistung, Platz und Bonus).': 'De afzonderlijke uitslagen met de meeste fantasypunten (prestatie, plaats en bonus).',
