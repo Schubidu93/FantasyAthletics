@@ -52,7 +52,7 @@ function RaceList({ c, races }) {
   const setArea = keep('area', setAreaRaw);
   const [term, setTermRaw] = useState(saved.term);
   const [year, setYearRaw] = useState(saved.year);
-  const [month, setMonthRaw] = useState(saved.month);
+  const [monthSel, setMonthRaw] = useState(saved.month);
   const [mdId, setMdRaw] = useState(saved.md);
   const [mine, setMineRaw] = useState(saved.mine);
   const [disc, setDiscRaw] = useState(saved.disc);
@@ -65,14 +65,18 @@ function RaceList({ c, races }) {
   const discNames = useMemo(() => [...new Set(Object.values(discs.data || {}).flatMap((x) => x.disciplines))], [discs.data]);
   const setCatFrom = keep('catFrom', setCatFromRaw), setCountry = keep('country', setCountryRaw), setTerm = keep('term', setTermRaw);
   const setMonth = keep('month', setMonthRaw), setMine = keep('mine', setMineRaw);
-  const setYear = (v) => { keep('year', setYearRaw)(v); setMonth(''); };
+  const setYear = (v) => { keep('year', setYearRaw)(v); setMonth(''); if (v) keep('md', setMdRaw)(''); };
   const setMd = (v) => { keep('md', setMdRaw)(v); if (v) setYear(''); };
-  // Zeitraum: „2026“ oder „2026-03“ (Jahr bzw. Monat); schließt den Spieltag aus
-  const setPeriod = (v) => { keep('year', setYearRaw)(v.slice(0, 4)); setMonth(v.slice(5, 7)); if (v) keep('md', setMdRaw)(''); };
+  // Monat schließt (wie das Jahr) den Spieltag aus
+  const pickMonth = (v) => { setMonth(v); if (v) keep('md', setMdRaw)(''); };
   // Wettkämpfe mit Athleten aus Kadern dieser Liga (für den Filter „nur mit Liga-Athleten“)
   const owned = useLoad(async () => new Set((await rpcAll('athlete_competitions', { p_athletes: Object.keys(c.owner) }))
     .map((r) => r.competition_id)), [c.league.id]);
   const years = useMemo(() => [...new Set(races.filter((r) => discs.data?.[r.id]).map((r) => (r.start_date || '').slice(0, 4)).filter(Boolean))].sort().reverse(), [races, discs.data]);
+  // Monate nur, in denen es im gewählten Jahr Wettkämpfe gibt (neueste zuerst)
+  const months = year ? MONTHS.map((_, i) => String(i + 1).padStart(2, '0'))
+    .filter((m) => races.some((r) => discs.data?.[r.id] && overlapsMonth(r, `${year}-${m}`))).reverse() : [];
+  const month = months.includes(monthSel) ? monthSel : '';
   const heute = today();
   // nur ein angezeigter (begonnener) Spieltag filtert – ein gemerkter künftiger würde die Liste sonst unsichtbar leeren
   const md = (c.matchdays || []).find((m) => m.id === mdId && m.starts_on <= heute);
@@ -99,11 +103,12 @@ function RaceList({ c, races }) {
         ...begun.map((m) => ({ key: m.id, label: m.name, on: m.id === mdId, onClick: () => setMd(m.id === mdId ? '' : m.id) }))] : []),
         // erst sinnvoll, wenn es Kader gibt (nach dem Draft)
         ...(Object.keys(c.owner || {}).length ? [{ key: 'mine', label: 'Mit Kader-Athleten', on: mine, onClick: () => setMine(!mine) }] : [])]}>
-      <select value=${catFrom} onChange=${(e) => setCatFrom(e.target.value)} aria-label="Kategorie">
+      <select class="span2" value=${catFrom} onChange=${(e) => setCatFrom(e.target.value)} aria-label="Kategorie">
         <option value="">Alle Kategorien</option>${CATS.map(([k, l]) => html`<option value=${k}>ab ${l}</option>`)}</select>
-      <select value=${month ? `${year}-${month}` : year} onChange=${(e) => setPeriod(e.target.value)} aria-label="Zeitraum">
-        <option value="">Ganzer Zeitraum</option>${years.map((y) => html`<optgroup label=${y}><option value=${y}>${y}</option>
-          ${MONTHS.map((m, i) => html`<option value=${`${y}-${String(i + 1).padStart(2, '0')}`}>${m} ${y}</option>`)}</optgroup>`)}</select>
+      <select value=${year} onChange=${(e) => setYear(e.target.value)} aria-label="Jahr">
+        <option value="">Alle Jahre</option>${years.map((y) => html`<option value=${y}>${y}</option>`)}</select>
+      <select value=${month} disabled=${!year} onChange=${(e) => pickMonth(e.target.value)} aria-label="Monat">
+        <option value="">${year ? 'Alle Monate' : 'Monat'}</option>${months.map((m) => html`<option value=${m}>${MONTHS[+m - 1]}</option>`)}</select>
       <${DiscFilter} names=${discNames} areas=${leagueAreas(c.league)} value=${disc} onChange=${setDisc} />
       <select value=${country} onChange=${(e) => setCountry(e.target.value)} aria-label="Land"><option value="">Alle Länder</option>${countries.map((x) => html`<option value=${x}>${withFlag(x)}</option>`)}</select>
     <//>

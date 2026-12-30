@@ -168,7 +168,7 @@ const VIEWS = {
   'Monat': 'Maand',
   'Mit Kader-Athleten': 'Met selectie-atleten',
   'Alle Kategorien': 'Alle categorieën',
-  'Ganzer Zeitraum': 'Hele periode',
+  'Alle Jahre': 'Alle jaren',
   'Filter': 'Filter',
   'Filter zurücksetzen': 'Filters wissen',
   'Bestleistung {}': 'Persoonlijk record {0}',
