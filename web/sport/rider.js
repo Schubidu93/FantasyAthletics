@@ -40,27 +40,34 @@ function runNote(x) {
   return '';
 }
 
+// Alle Anfragen gleichzeitig (nacheinander summierten sich die Wartezeiten im Mobilfunknetz auf mehrere Sekunden)
 async function loadRider(slug, league) {
-  const [rider] = await q(sb.from('athletes').select('*').eq('id', slug));
-  const lg = league ? (await q(sb.from('leagues').select('admin_user').eq('id', league)))[0] : null;
+  const [[rider], lg, user, rows, ptsRows, tops, bests, ranks, [cfg = {}]] = await Promise.all([
+    q(sb.from('athletes').select('*').eq('id', slug)),
+    league ? q(sb.from('leagues').select('admin_user').eq('id', league)).then((x) => x[0]) : null,
+    sb.auth.getUser(),
+    all(() => sb.from('wa_results')
+      .select('id,date,competition,discipline,category,race,place,wa_race,wa_place,placing_round,placing_place,mark,wind,not_legal,result_score,remark,wa_competition_id,wa_event_id,source,source_url,country,record,relay,champ_place,champ_category')
+      .eq('athlete_id', slug).gte('date', `${FIRST_YEAR}-01-01`).order('date', { ascending: false }).order('id')),
+    all(() => sb.from('results').select('wa_result_id,competition_id,points,perf_points,placing_points,record_points,pb_points')
+      .eq('athlete_id', slug).order('id')),
+    rpc('athlete_toplists', { p_athlete: slug }),
+    rpc('athlete_bests', { p_athlete: slug }),
+    league ? rpc('athlete_league_ranks', { p_league: league, p_athlete: slug }) : null,
+    // voller PB-Bonus (zum Erkennen von =PB, das halb zählt)
+    q(sb.from('scoring_config').select('pb_points,perf_threshold,perf_factor').eq('id', 1)),
+  ]);
   // Liga-Admins dürfen Rekorde an Ergebnissen eintragen
-  const admin = !!lg && lg.admin_user === (await sb.auth.getUser()).data?.user?.id;
-  const rows = await all(() => sb.from('wa_results')
-    .select('id,date,competition,discipline,category,race,place,wa_race,wa_place,placing_round,placing_place,mark,wind,not_legal,result_score,remark,wa_competition_id,wa_event_id,source,source_url,country,record,relay,champ_place,champ_category')
-    .eq('athlete_id', slug).gte('date', `${FIRST_YEAR}-01-01`).order('date', { ascending: false }).order('id'));
-  const pts = Object.fromEntries((await all(() => sb.from('results').select('wa_result_id,competition_id,points,perf_points,placing_points,record_points,pb_points')
-    .eq('athlete_id', slug).order('id'))).map((r) => [r.wa_result_id, r]));
+  const admin = !!lg && lg.admin_user === user.data?.user?.id;
+  const pts = Object.fromEntries(ptsRows.map((r) => [r.wa_result_id, r]));
   // Toplisten: neuestes Jahr zuerst, im Jahr nach Distanz aufsteigend (Freiluft vor Halle)
-  const toplists = (await rpc('athlete_toplists', { p_athlete: slug }) || []).sort((a, b) =>
+  const toplists = (tops || []).sort((a, b) =>
     b.year - a.year || discOrder(a.discipline, b.discipline)
     || discLabel(a.discipline).localeCompare(discLabel(b.discipline)));
   // Bestleistungen laut WA, dazu bessere Nachträge (athlete_bests)
-  const pbs = (await rpc('athlete_bests', { p_athlete: slug }) || [])
-    .sort((a, b) => discOrder(a.discipline, b.discipline));
+  const pbs = (bests || []).sort((a, b) => discOrder(a.discipline, b.discipline));
   // Platz je Jahr nur unter den in der Liga wählbaren Athleten (Land, Geschlecht, Bereiche)
-  const season = league ? Object.fromEntries((await rpc('athlete_league_ranks', { p_league: league, p_athlete: slug }) || []).map((x) => [x.year, x])) : {};
-  // voller PB-Bonus (zum Erkennen von =PB, das halb zählt)
-  const cfg = (await q(sb.from('scoring_config').select('pb_points,perf_threshold,perf_factor').eq('id', 1)))[0] || {};
+  const season = Object.fromEntries((ranks || []).map((x) => [x.year, x]));
   const pbFull = Number(cfg.pb_points ?? 10);
   // Rückenwind: gewertete und gültige Leistung einer Runde in einer Zeile (Punkte stehen an der gewerteten)
   const results = foldWind(rows).map((r) => ({ ...r, pts: pts[r.id] || null, pbFull, cfg }));

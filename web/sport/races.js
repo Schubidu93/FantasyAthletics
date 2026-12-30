@@ -124,10 +124,10 @@ function RaceList({ c, races }) {
 function RaceDetail({ c, slug }) {
   const [only, setOnly] = useState(saved.disc);
   const data = useLoad(async () => {
-    const [race] = await q(sb.from('competitions').select('*').eq('id', slug));
-    // nur Ergebnisse von Athleten aus dem Land der Liga (mit Fantasy-Punkten)
-    const rows = race ? await rpcAll('competition_results', { p_competition: slug, p_nation: c.league.nation || 'GER' }) : [];
-    return { race, rows };
+    // gleichzeitig: Wettkampf und nur Ergebnisse von Athleten aus dem Land der Liga (mit Fantasy-Punkten)
+    const [[race], rows] = await Promise.all([q(sb.from('competitions').select('*').eq('id', slug)),
+      rpcAll('competition_results', { p_competition: slug, p_nation: c.league.nation || 'GER' })]);
+    return { race, rows: race ? rows : [] };
   }, [slug]);
   const counted = useResultOwners(c, [slug]);   // Team, für das ein Ergebnis gezählt hat
   if (!data.data) return html`<${Loading} error=${data.error} />`;
