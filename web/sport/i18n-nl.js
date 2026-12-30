@@ -338,7 +338,7 @@ const VIEWS = {
   '(aufgestellt ab dem nächsten Spieltag)': '(opgesteld vanaf de volgende speelronde)',
   'Veto nur bis zum Stichtag des Spieltags, ab dem der Tausch zählt.': 'Veto alleen tot de deadline van de speelronde waarvanaf de ruil telt.',
   'Auch ungleich möglich (z. B. 1 gegen 2): Wer mehr {} bekommt, entlässt dafür eigene. Beide müssen zustimmen; ausgeführt wird sofort mit der Zusage, die {} zählen ab dem nächsten Spieltag für das neue Team. Der Admin kann den Tausch 24 Stunden lang rückgängig machen, längstens bis zum Stichtag.': 'Ook ongelijk mogelijk (bijv. 1 tegen 2): wie meer {0} krijgt, ontslaat er zelf een paar. Beiden moeten akkoord gaan; de ruil wordt direct uitgevoerd, de {1} tellen vanaf de volgende speelronde voor het nieuwe team. De beheerder kan de ruil 24 uur lang terugdraaien, uiterlijk tot de deadline.',
-  'Draft zurückgesetzt': 'Draft opnieuw gestart', 'Draft-Termin': 'Drafttermijn', 'Draft zurücksetzen': 'Draft opnieuw starten',
+  'Draft zurückgesetzt': 'Draft opnieuw gestart', 'Draft-Termin': 'Drafttermijn', 'Spieltag geteilt': 'Speelronde gesplitst', 'Draft zurücksetzen': 'Draft opnieuw starten',
   'Draft wirklich zurücksetzen? Alle Picks und Kader werden gelöscht.': 'Draft echt opnieuw starten? Alle picks en selecties worden gewist.',
   'Ganz sicher? Das lässt sich nicht rückgängig machen.': 'Heel zeker? Dit kan niet ongedaan worden gemaakt.',
   'Löscht alle Picks, Gebote und Kader. Die Liga steht danach wieder vor dem Draft, du legst einen neuen Termin fest. Alle Mitspieler bekommen eine Mitteilung. Nur möglich bis zum ersten Stichtag; Tausche und {} seit dem Draft werden mit gelöscht.':
