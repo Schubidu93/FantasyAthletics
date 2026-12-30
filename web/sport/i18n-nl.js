@@ -76,7 +76,7 @@ const UI = {
   'Männer': 'Mannen', 'Frauen': 'Vrouwen', 'Alle Athleten': 'Alle atleten', 'Nur freie': 'Alleen vrije', 'Mein Kader': 'Mijn selectie',
   'Kader {}': 'Selectie {0}', 'Sortiert nach Punkten {}': 'Gesorteerd op punten {0}', 'Sortiert nach Punkten letzte 30 Tage': 'Gesorteerd op punten laatste 30 dagen',
   'Sortiert nach Pool-Rang': 'Gesorteerd op poolrang', 'Fantasy-Punkte der letzten 30 Tage': 'Fantasypunten van de laatste 30 dagen',
-  'Fantasy-Punkte {}': 'Fantasypunten {0}', 'Pkt.': 'Ptn.', 'frei': 'vrij',
+  'Fantasy-Punkte {}': 'Fantasypunten {0}', 'Pkt.': 'pnt.', 'frei': 'vrij',
   'Heiß: unter den 10 freien Athleten mit den meisten Punkten der letzten 30 Tage': 'Heet: bij de 10 vrije atleten met de meeste punten van de laatste 30 dagen',
   'Mehr anzeigen ({} weitere)': 'Meer tonen ({0} extra)', 'für dieses Jahr': 'voor dit jaar', 'in den letzten 30 Tagen': 'in de laatste 30 dagen',
   'Noch keine Ergebnisse {} – Ergebnisse werden stündlich von 8 bis 23 Uhr abgerufen.': 'Nog geen uitslagen {0} – uitslagen worden elk uur van 8 tot 23 uur opgehaald.',
@@ -281,8 +281,8 @@ const VIEWS = {
   'Bewertet nach den Punkten {}: je Spieltag (gleicher Zeitraum im Vorjahr) zählen die besten {} der {} {} jedes Kaders.':
     'Beoordeeld op de punten {0}: per speelronde (dezelfde periode vorig jaar) tellen de beste {1} van de {2} atleten van elke selectie.',
   'Bewertet nach {} der gezogenen {}.': 'Beoordeeld op {0} van de gekozen atleten.', '{} Eine Prognose, keine Garantie.': '{0} Een voorspelling, geen garantie.',
-  'Pkt. (beste Aufstellung {})': 'Ptn. (beste opstelling {0})', 'Pick': 'Pick',
-  'Runde': 'Ronde', 'Pkt. {}': 'Ptn. {0}', 'K = Keeper aus der Vorsaison.': 'K = keeper uit vorig seizoen.',
+  'Pkt. (beste Aufstellung {})': 'pnt. (beste opstelling {0})', 'Pick': 'Pick',
+  'Runde': 'Ronde', 'Pkt. {}': 'pnt. {0}', 'K = Keeper aus der Vorsaison.': 'K = keeper uit vorig seizoen.',
   'In den Duellen ergibt das eine Bilanz von {} (Siege-Niederlagen).': 'In de duels levert dat een balans op van {0} (winst-verlies).',
   'Prognose: Platz {}{} · {} {}{}': 'Verwachting: plaats {0}{1} · {2} {3}{4}', ' · Duelle {}': ' · duels {0}',
   // Team, Tausch

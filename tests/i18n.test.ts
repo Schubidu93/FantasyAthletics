@@ -65,6 +65,15 @@ describe("Niederländisch", () => {
     expect(nl("Gebot muss mindestens 7 sein.")).toBe("Het bod moet minstens 7 zijn.");
   });
 
+  it("Draft-Report: jeder Satz einzeln, kein Wert reicht über ein Satzende", () => {
+    const de = "Solide Arbeit mit klarem Plan. Mit der besten Aufstellung hätte dieser Kader im Vorjahr 5.229,81 Punkte geholt – "
+      + "Prognose-Platz 1 von 2. Steal: Myrte VAN DER SCHOOT in Runde 11 (Pick 22) mit 400,60 Vorjahrespunkten. "
+      + "Reach: Niels LAROS schon an Pick 14 – nur 86,60 Vorjahrespunkte.";
+    expect(translate(de, "nl")).toBe("Degelijk werk met een helder plan. Met de beste opstelling had deze selectie vorig jaar 5.229,81 punten "
+      + "gehaald – verwachte plaats 1 van 2. Koopje: Myrte VAN DER SCHOOT in ronde 11 (pick 22) met 400,60 punten vorig jaar. "
+      + "Te vroeg: Niels LAROS al bij pick 14 – maar 86,60 punten vorig jaar.");
+  });
+
   it("Muster: Restzeit, Wochentag", () => {
     expect(translate("in 1 Tag", "nl")).toBe("over 1 dag");
     expect(translate("in 2 Tagen 16 Std.", "nl")).toBe("over 2 dagen 16 uur");
