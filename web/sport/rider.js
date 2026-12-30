@@ -1,6 +1,6 @@
 // Athleten-Fenster: Stammdaten, Toplisten und alle Ergebnisse (Lauf, Zeit, WA-Punkte, Fantasy-Punkte)
 import { html, useState, useEffect } from '../vendor/preact-htm.js';
-import { all, flag, fmtPts, q, rpc, sb } from '../lib.js';
+import { all, flag, fmtPts, Loading, q, rpc, sb } from '../lib.js';
 import { DraftActions } from '../views/draftactions.js';
 import { OwnerLine } from '../views/owner.js';
 import { StatTiles } from '../views/ui.js';
@@ -160,10 +160,10 @@ export function RiderModal() {
   const pb = mainBest(data?.pbs) || (r?.best_mark && (MAIN_DISCIPLINES.has(r.best_discipline) || data)
     ? { mark: r.best_mark, discipline: r.best_discipline } : null);
   return html`<div class="modal-back" onClick=${() => setSlug(null)}>
-    <div class="modal card" role="dialog" aria-modal="true" aria-label="Athlet" onClick=${(e) => e.stopPropagation()}>
+    <div class=${`modal card${data ? '' : ' loading'}`} role="dialog" aria-modal="true" aria-label="Athlet" onClick=${(e) => e.stopPropagation()}>
       <div class="modal-head">
         <div class="modal-title">
-          <h2>${r?.nation ? `${flag(r.nation)} ` : ''}${r?.name || '…'}</h2>
+          <h2>${r?.nation ? `${flag(r.nation)} ` : ''}${r?.name || html`<span class="skeleton-line"></span>`}</h2>
           ${r && html`<a class="small" href=${waAthleteUrl(r)} target="_blank" rel="noopener">WA-Profil ↗</a>`}
           ${r && html`<div class="muted small"><${SexBadge} g=${r.gender} /> ${[g && (GROUP_LABEL[g] || g),
             r.birth_date && `Jg. ${r.birth_date.slice(0, 4)} (${Math.floor((Date.now() - new Date(r.birth_date)) / 31557600000)} J.)`].filter(Boolean).join(' · ')}</div>`}
@@ -177,7 +177,7 @@ export function RiderModal() {
         </div>
         <button class="ghost small" onClick=${() => setSlug(null)} aria-label="Schließen">✕</button>
       </div>
-      ${error ? html`<p class="note err">${error}</p>` : !data ? html`<p class="muted">Lädt …</p>` : html`
+      ${error ? html`<p class="note err">${error}</p>` : !data ? html`<${Loading} lines=${8} />` : html`
         ${data.pbs.length > 0 && html`<details class="toplists"><summary>Bestleistungen (${data.pbs.length})</summary>
           <table class="pb-tbl"><thead><tr><th>Disziplin</th><th class="num">Zeit</th><th class="num">Datum</th><th class="num">WA-P.</th></tr></thead>
             <tbody>${data.pbs.map((p) => html`<tr key=${p.discipline} class=${p.date >= `${thisYear}-01-01` ? 'pb-new' : ''}>
