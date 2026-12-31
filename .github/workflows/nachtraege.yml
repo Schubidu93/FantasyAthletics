@@ -1,0 +1,33 @@
+name: Nachträge einspielen
+
+# Ergebnisse, die World Athletics nicht führt, gesammelt eintragen – wie Admin → Nachträge in der App (save_manual_result,
+# gleiche Prüfungen; alles oder nichts in einer Transaktion). Eingabe: JSON-Liste, je Eintrag wie in der App:
+# athlete_id, discipline, date, mark (Bruttozeit), competition, venue, country, category, place, source_url.
+on:
+  workflow_dispatch:
+    inputs:
+      json:
+        description: "Nachträge als JSON-Liste"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - run: command -v psql >/dev/null || sudo apt-get install -y -qq postgresql-client
+      - name: Einspielen
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          NACHTRAEGE: ${{ inputs.json }}
+        run: |
+          cat > q.sql <<'SQL'
+          \set ON_ERROR_STOP on
+          begin;
+          select a.name, x->>'mark' as zeit, save_manual_result(x) as eingetragen
+            from jsonb_array_elements(:'j'::jsonb) x join athletes a on a.id = x->>'athlete_id';
+          commit;
+          SQL
+          psql "$SUPABASE_DB_URL" -P pager=off -v j="$NACHTRAEGE" -f q.sql
