@@ -206,7 +206,7 @@ export function Rules({ c }) {
         <li>Wird ein Antrag durch eine andere Änderung unmöglich (Wunsch-Athlet vergeben, abzugebender Athlet weg), endet er sofort – mit Push-Nachricht.</li>
         ${lineup ? html`<li>Bleibt nach einem Wechsel oder Tausch eine Position der Aufstellung unbesetzbar, zeigt die App einen Hinweis. Möglich ist es trotzdem – die Position bringt dann keine Punkte.</li>` : ''}
         <li>${two ? 'In der Wechsel-Runde Abgegebene sind ab der freien Phase wieder frei, in der freien Phase Abgegebene sofort.' : 'Abgegebene sind bis zum nächsten Stichtag gesperrt.'}</li>
-        <li>Verletzte, gesperrte oder zurückgetretene Athleten (vom Admin markiert) sind sofort ersetzbar; der Ersatz punktet ab sofort${lineup ? ' (aufgestellt ab dem nächsten Spieltag)' : ''}.</li>
+        <li>Gesperrte oder zurückgetretene Athleten (vom Admin markiert, mit Grund und Quelle im Profil) sind sofort ersetzbar; der Ersatz punktet ab sofort${lineup ? ' (aufgestellt ab dem nächsten Spieltag)' : ''}.</li>
       </ul>
       <h4 class="rule-sub">Tausch</h4>
       <ul>

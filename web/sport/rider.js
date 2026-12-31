@@ -3,7 +3,7 @@ import { html, useState, useEffect } from '../vendor/preact-htm.js';
 import { all, flag, fmtPts, Loading, q, rpc, sb } from '../lib.js';
 import { DraftActions } from '../views/draftactions.js';
 import { OwnerLine } from '../views/owner.js';
-import { StatTiles } from '../views/ui.js';
+import { InactiveNote, StatTiles } from '../views/ui.js';
 import { CatBadge, compShort, discLabel, MAIN_DISCIPLINES, mainBest, discOrder, discWithKm, foldWind, GROUP_LABEL, markText, leagueRank, raceLabel, recordName, recordShort, RELAYS, rememberAthlete, riderGroup, SexBadge, waAthleteUrl, waResultUrl } from './lib.js';
 
 // Rekorde, die ein Liga-Admin eintragen kann (wie set_result_record in der Datenbank; „=“ = eingestellt)
@@ -179,6 +179,7 @@ export function RiderModal() {
             : html`<strong>${r.pool_rank ? 'In dieser Liga nicht wählbar' : 'Nicht im aktuellen Pool'}</strong>`}</div>`}
           ${r && (y || pb) && html`<${StatTiles} items=${[y && [fmtPts(total), `Punkte ${y}`], y && [sr ? `${sr.season_rank}.` : '–', `Platz ${y}`],
             pb && [pb.mark, `Bestleistung ${discLabel(pb.discipline)}`]]} />`}
+          <${InactiveNote} r=${r} />
           ${r && L && html`<${OwnerLine} league=${L} athleteId=${r.id} onGo=${() => setSlug(null)} />`}
           ${r && L && html`<${DraftActions} league=${L} athleteId=${r.id} name=${r.name} selectable=${!!pr} />`}
         </div>

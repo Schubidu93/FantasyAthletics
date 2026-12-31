@@ -524,7 +524,11 @@ const ADMIN = {
   '– wählen –': '– kiezen –', 'Grund': 'Reden', 'Korrektur aufgehoben': 'Correctie opgeheven', 'Aufheben': 'Opheffen', 'Kader geändert.': 'Selectie gewijzigd.',
   'Kader korrigieren': 'Selectie corrigeren', 'Sofort wirksam (ab heute), ohne {}. Wird protokolliert.': 'Meteen geldig (vanaf vandaag), zonder wisselverzoek. Wordt gelogd.',
   'Abgeben': 'Afstaan', '– niemand –': '– niemand –', 'Nur abgeben': 'Alleen afstaan', 'Karriereende / Sperre': 'Einde loopbaan / schorsing',
-  'Als inaktiv markierte {} kann ihr Manager außer der Reihe sofort per {} ersetzen.': 'Als inactief gemarkeerde atleten kan hun manager buiten de beurt meteen via een wisselverzoek vervangen.',
+  'Als inaktiv markierte {} kann ihr Manager außer der Reihe sofort per {} ersetzen. Im Profil steht der Grund mit Quelle – bitte nur nach einer offiziellen Meldung (z. B. der Athletics Integrity Unit) eintragen.':
+    'Als inactief gemarkeerde {0} kan hun manager buiten de beurt om meteen via een wissel vervangen. In het profiel staan de reden en de bron – alleen invullen na een officiële melding (bijv. van de Athletics Integrity Unit).',
+  'Gesperrt bis (falls bekannt)': 'Geschorst tot (indien bekend)', 'Gesperrt': 'Geschorst', 'Vorläufig gesperrt': 'Voorlopig geschorst',
+  'Karriereende': 'Carrière beëindigd', 'Nicht aktiv (Karriereende oder Sperre)': 'Niet actief (carrière beëindigd of schorsing)', 'Quelle ↗': 'Bron ↗',
+  'Holt keine neuen Punkte; im Kader sofort ersetzbar.': 'Scoort geen nieuwe punten; in de selectie meteen te vervangen.',
   'Wieder aktiv': 'Weer actief', 'Einstellungen': 'Instellingen', 'Mitglieder': 'Leden', 'Korrekturen': 'Correcties', 'Protokoll': 'Logboek',
   'Nur für den Liga-Admin.': 'Alleen voor de beheerder van de competitie.', 'Punktekorrektur': 'Puntencorrectie', 'Kaderkorrektur': 'Selectiecorrectie',
   'Draft gestartet': 'Draft gestart', 'Offline-Kader fixiert': 'Offline selecties vastgelegd', 'Tausch-Veto': 'Ruilveto', 'Admin übertragen': 'Beheer overgedragen',
@@ -685,7 +689,7 @@ const RULES = {
   'Priorität: Tabellenletzter zuerst; reihum je ein Athlet, dann wieder von vorn, solange Anträge gültig sind; vor dem ersten Spieltag umgekehrte Draft-Reihenfolge.': 'Prioriteit: laatste in de stand eerst; om de beurt één atleet, dan weer van voren af aan, zolang verzoeken geldig zijn; voor de eerste speelronde omgekeerde draftvolgorde.',
   'In der Wechsel-Runde Abgegebene sind ab der freien Phase wieder frei, in der freien Phase Abgegebene sofort.': 'In de wisselronde afgestane atleten zijn vanaf de vrije fase weer vrij, in de vrije fase afgestane meteen.',
   'Abgegebene sind bis zum nächsten Stichtag gesperrt.': 'Afgestane atleten zijn tot de volgende deadline geblokkeerd.',
-  'Verletzte, gesperrte oder zurückgetretene Athleten (vom Admin markiert) sind sofort ersetzbar; der Ersatz punktet ab sofort{}.': 'Geblesseerde, geschorste of gestopte atleten (gemarkeerd door de beheerder) zijn meteen te vervangen; de vervanger scoort meteen{0}.',
+  'Gesperrte oder zurückgetretene Athleten (vom Admin markiert, mit Grund und Quelle im Profil) sind sofort ersetzbar; der Ersatz punktet ab sofort{}.': 'Geschorste of gestopte atleten (gemarkeerd door de beheerder, met reden en bron in het profiel) zijn meteen te vervangen; de vervanger scoort meteen{0}.',
   'Beide stimmen zu – dann wird sofort getauscht; die neuen Besitzer bekommen die Punkte ab dem nächsten Spieltag. Andere offene Angebote mit denselben Athleten sind damit hinfällig.': 'Beiden gaan akkoord – dan wordt direct geruild; de nieuwe eigenaars krijgen de punten vanaf de volgende speelronde. Andere open aanbiedingen met dezelfde atleten vervallen daarmee.',
   'Ungleich möglich (1 gegen 2): Wer mehr bekommt, nennt schon beim Angebot bzw. bei der Annahme, wen er dafür entlassen würde – entlassen wird nur, wenn der Kader sonst zu groß wäre; geht das nicht mehr, platzt der Tausch. Wer weniger bekommt, füllt per Wechsel-Antrag auf.': 'Ongelijk mogelijk (1 tegen 2): wie meer krijgt, geeft al bij het voorstel of bij het akkoord aan wie hij daarvoor zou ontslaan – ontslagen wordt alleen als de selectie anders te groot wordt; lukt dat niet meer, dan gaat de ruil niet door. Wie minder krijgt, vult aan via een wisselverzoek.',
   'Tabelle und Nachrichten': 'Stand en berichten', ', dann weniger Budget ausgegeben': ', dan minder budget uitgegeven',
@@ -706,6 +710,8 @@ const RULES = {
 
 // Meldungen der Datenbank (raise exception in supabase/schema; Test: tests/i18n.test.ts findet neue)
 const DB = {
+  'Bitte angeben: Sperre, vorläufige Sperre oder Karriereende.': 'Geef aan: schorsing, voorlopige schorsing of carrière beëindigd.',
+  'Die Quelle muss ein Link sein, der mit https:// beginnt.': 'De bron moet een link zijn die begint met https://.',
   'Der Tabellenmodus ist nach Beginn des ersten Spieltags nicht mehr änderbar.': 'De standvorm is na het begin van de eerste speelronde niet meer te wijzigen.',
   'Athlet nicht gefunden.': 'Atleet niet gevonden.',
   'Athlet nicht verfügbar.': 'Atleet niet beschikbaar.',
