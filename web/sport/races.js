@@ -19,7 +19,7 @@ export function matchCat(r, from, to) {
 }
 
 // Filter bleiben beim Zurückkehren aus einem Wettkampf erhalten
-const saved = { area: '', catFrom: '', country: '', term: '', year: String(new Date().getFullYear()), month: '', md: '', mine: false, disc: '' };
+const saved = { area: '', catFrom: '', country: '', term: '', year: 'auto', month: '', md: '', mine: false, disc: '' };
 const keep = (key, setter) => (v) => { saved[key] = v; setter(v); };
 // Wettkampf läuft (zumindest teilweise) im Monat ym = 'JJJJ-MM'
 const overlapsMonth = (r, ym) => (r.start_date || '').slice(0, 7) <= ym && (r.end_date || r.start_date || '').slice(0, 7) >= ym;
@@ -51,7 +51,7 @@ function RaceList({ c, races }) {
   const [area, setAreaRaw] = useState(saved.area);
   const setArea = keep('area', setAreaRaw);
   const [term, setTermRaw] = useState(saved.term);
-  const [year, setYearRaw] = useState(saved.year);
+  const [yearSel, setYearRaw] = useState(saved.year);
   const [monthSel, setMonthRaw] = useState(saved.month);
   const [mdId, setMdRaw] = useState(saved.md);
   const [mine, setMineRaw] = useState(saved.mine);
@@ -73,6 +73,8 @@ function RaceList({ c, races }) {
   const owned = useLoad(async () => new Set((await rpcAll('athlete_competitions', { p_athletes: Object.keys(c.owner) }))
     .map((r) => r.competition_id)), [c.league.id]);
   const years = useMemo(() => [...new Set(races.filter((r) => discs.data?.[r.id]).map((r) => (r.start_date || '').slice(0, 4)).filter(Boolean))].sort().reverse(), [races, discs.data]);
+  // 'auto': aktuelles Jahr, solange es darin noch nichts gibt (z. B. am 1.1.) das letzte Jahr mit Wettkämpfen
+  const year = yearSel === 'auto' ? (years.includes(today().slice(0, 4)) ? today().slice(0, 4) : years[0] || '') : yearSel;
   // Monate nur, in denen es im gewählten Jahr Wettkämpfe gibt (neueste zuerst)
   const months = year ? MONTHS.map((_, i) => String(i + 1).padStart(2, '0'))
     .filter((m) => races.some((r) => discs.data?.[r.id] && overlapsMonth(r, `${year}-${m}`))).reverse() : [];
@@ -96,8 +98,8 @@ function RaceList({ c, races }) {
   const begun = (c.matchdays || []).filter((m) => m.starts_on <= heute);
   return html`<section class="card">
     <div class="row between"><h2>Wettkämpfe</h2><span class="muted small">${list.length} Wettkämpfe</span></div>
-    <${FilterBar} search=${html`<input type="search" placeholder="Name oder Ort" value=${term} onInput=${(e) => setTerm(e.target.value)} />`} count=${[catFrom, year, disc, country].filter(Boolean).length}
-      onReset=${() => { setCatFrom(''); setYear(''); setDisc(''); setCountry(''); }}
+    <${FilterBar} search=${html`<input type="search" placeholder="Name oder Ort" value=${term} onInput=${(e) => setTerm(e.target.value)} />`} count=${[catFrom, yearSel !== 'auto' && yearSel, disc, country].filter(Boolean).length}
+      onReset=${() => { setCatFrom(''); setYear('auto'); setDisc(''); setCountry(''); }}
       chips=${[...regionChips(home).map(([k, l]) => ({ key: `r-${k || 'all'}`, label: l, on: area === k, onClick: () => setArea(k) })),
         ...(begun.length ? [{ key: 'all', label: 'Alle Spieltage', on: !mdId, onClick: () => setMd('') },
         ...begun.map((m) => ({ key: m.id, label: m.name, on: m.id === mdId, onClick: () => setMd(m.id === mdId ? '' : m.id) }))] : []),
