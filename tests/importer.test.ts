@@ -11,6 +11,9 @@ import { ACTIONS_SCRIPT, COMPETITION_ACTION, RESULTS_ACTION, actionsScript, athl
 const run = promisify(execFile);
 const Y = new Date().getFullYear();
 const today = new Date().toISOString().slice(0, 10);
+const d3 = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);   // Kalender-Wettkampf vor 3 Tagen (Anfang Januar im Vorjahr)
+// Profilseiten je Athlet: im Januar lädt die Nacht auch das Vorjahr (eine Seite je Jahr), daher ohne Wiederholungen zählen
+const pages = () => [...new Set(calls.pages)].sort();
 const jan = (d: number) => `${Y}-01-${String(d).padStart(2, "0")}`;   // Tage im laufenden Jahr, nicht nach heute
 
 // --- Nachbau WA-Website (Profilseiten) -------------------------------------------------------
@@ -135,14 +138,14 @@ describe("Ergebnisabruf", () => {
     wa.set(102, [res(jan(1), "1500 Metres", "4:05.00", 1120)]);
     const out = await importer("nacht");
     expect(out).toMatch(/3 neue Athleten/);
-    expect(calls.pages.sort()).toEqual([101, 102, 103]);
+    expect(pages()).toEqual([101, 102, 103]);
     expect(calls.other).toBe(0);
     expect(await stored()).toHaveLength(3);
     expect(Number((await db.one("select count(*) n from results")).n)).toBe(3);
 
     // zweite Nacht: nur noch ein Siebtel zur Kontrolle (bei 3 Athleten: einer) ...
     await importer("nacht");
-    expect(calls.pages).toHaveLength(1);
+    expect(pages()).toHaveLength(1);
     // ... plus alle Kader-Athleten
     const u = await createUser(db, "admin");
     await as(db, u);
@@ -150,8 +153,8 @@ describe("Ergebnisabruf", () => {
     const mgr = (await db.one("select id from managers where league_id = $1", [lg])).id;
     await db.query("insert into roster_entries (league_id, manager_id, athlete_id, price, source, acquired_on) values ($1, $2, 'wa-103', 1, 'offline', $3)", [lg, mgr, today]);
     await importer("nacht");
-    expect(calls.pages).toContain(103);
-    expect(calls.pages).toHaveLength(2);   // wa-103 (Kader) + eines der beiden übrigen
+    expect(pages()).toContain(103);
+    expect(pages()).toHaveLength(2);   // wa-103 (Kader) + eines der beiden übrigen
   });
 
   it("stündlich: Kader und die am längsten nicht geprüften; ohne Änderung keine Neuberechnung", async () => {
@@ -227,7 +230,6 @@ describe("Ergebnisabruf", () => {
     // vollständig: niemand zusätzlich
     expect(await importer("neu")).not.toMatch(/Wettkämpfe:/);
     // Kalender-Wettkampf von vor 3 Tagen, noch ohne Ergebnis in der App: wird ebenfalls geprüft
-    const d3 = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10);
     await db.query("insert into calendar_events (id, name, start_date, end_date) values (7400700, 'Meeting', $1, $1)", [d3]);
     wa.set(102, [...(wa.get(102) as Res[]), res(d3, "1500 Metres", "4:04.00", 1125, 7400700)]);
     await importer("neu");
@@ -239,7 +241,8 @@ describe("Ergebnisabruf", () => {
   it("ältere Jahre wie die Jahresauswahl der Seite (fetchResultsData), nur wenn WA das Jahr anbietet", async () => {
     wa.set(103, [...(wa.get(103) as Res[]), res(`${Y - 1}-06-01`, "5000 Metres", "13:50.00", 1150, 7400500)]);
     await importer("voll", `${Y},${Y - 1}`);
-    expect(calls.years).toEqual([`103/${Y - 1}`]);   // 101/102 haben kein Vorjahr: keine Anfrage, nichts geändert
+    // 101/102 haben kein Vorjahr: keine Anfrage, nichts geändert (Anfang Januar liegt das Meeting von 102 vor 3 Tagen im Vorjahr)
+    expect(calls.years).toEqual(d3 < `${Y}` ? [`102/${Y - 1}`, `103/${Y - 1}`] : [`103/${Y - 1}`]);
     expect(await stored()).toContain(`wa-103 ${Y - 1}-06-01 5000 Metres 13:50.00 1150`);
     expect(await stored()).toContain(`wa-103 ${today} 5000 Metres 13:40.10 1169`);
     expect(calls.other).toBe(0);

@@ -4,7 +4,7 @@ import { as, athlete, createUser, freshDb, type Db } from "./db";
 
 let db: Db;
 let admin: string;
-const Y = new Date().getFullYear();
+const Y = new Date().getFullYear() - 1;   // Vorjahr: Nachträge nur bis heute (Tage im März lägen Anfang des Jahres in der Zukunft)
 const D = `${Y}-03-01`;
 
 // Erfundene "WA-Tabelle" für 10 km Straße Männer: Punkte = floor(0,0003 · (3800 − t)²)
