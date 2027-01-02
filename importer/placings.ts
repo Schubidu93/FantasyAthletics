@@ -201,6 +201,10 @@ export function racesForCompetition(blocks: EventBlock[], competition: string): 
   return own ? own.races : mainRaces(blocks);
 }
 
+/** Disziplinen, deren Strecke nur in der Überschrift des Wettkampfteils steht: Cross (auch „Long/Short Race“, ohne Staffel)
+ *  und Straßenlauf mit krummer Distanz */
+export const distanceInPartTitle = (discipline: string) => /^(Cross Country(?! Relay)( .+)?|Road Race)$/i.test(discipline);
+
 /** Titel des Wettkampfteils, in dem der Athlet läuft (z. B. „XC 7.5km“ bei Crossläufen mit mehreren Strecken); Meisterschaften
  *  und die Hauptwertung zählen nicht */
 export function partTitle(blocks: EventBlock[], athlete: Athlete): string | null {
