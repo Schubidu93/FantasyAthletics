@@ -65,8 +65,10 @@
 800 Metres|1|800|TF||
 800 Metres Short Track|1|800|TF||
 Cross Country|2|10000||CROSS|
+Cross Country Long Race|2|10000||CROSS|
 Cross Country Relay|0.25||||
 Cross Country Senior Race|2|10000||CROSS|
+Cross Country Short Race|1|1500||CROSS|
 Cross Country U20 Race|2|10000||CROSS|
 Cross Country U23 Race|2|10000||CROSS|
 Cross Short|1|1500||CROSS|
