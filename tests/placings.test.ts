@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  blocksFromDays, championshipPlacing, combinedPlace, partTitle, isFinalRaceName, isPrelimRace, isSplitFinal, mainRaces,
+  blocksFromDays, championshipPlacing, combinedPlace, distanceInPartTitle, partTitle, isFinalRaceName, isPrelimRace, isSplitFinal, mainRaces,
   parseMark, prelimPlacing, type Race, type RaceEntry, type SiteDayView,
 } from "../importer/placings";
 
@@ -141,6 +141,9 @@ describe("Cross: Strecke aus der Überschrift des Wettkampfteils", () => {
     expect(men.map((b) => [b.title, b.category])).toEqual([["XC 7.5km", "GL"], ["XC 1.5km", "GL"]]);
     expect(partTitle(men, { id: 14987250 })).toBe("XC 7.5km");
     expect(partTitle(men, { id: 14931744 })).toBe("XC 1.5km");
+    // Sylvestercross Soest: „XC 7km - B“ (Long Race) und „XC 2.1km - B“ (Short Race)
+    expect(["Cross Country", "Cross Country Long Race", "Cross Country Short Race", "Cross Country U20 Race", "Road Race"].every(distanceInPartTitle)).toBe(true);
+    expect(["Cross Country Relay", "10 Kilometres Road", "Cross Short"].some(distanceInPartTitle)).toBe(false);
     expect(partTitle(blocksFromDays(days(7235470), 10229544), { id: 14803459 })).toBe("XC 1.5km");
     expect(partTitle(men, { id: 1 })).toBeNull();
     // Meisterschaft ist kein Wettkampfteil

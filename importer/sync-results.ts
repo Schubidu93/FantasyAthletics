@@ -14,7 +14,7 @@
 // Umgebung: SUPABASE_URL, SUPABASE_SERVICE_KEY, MODUS, optional RESULT_YEARS (nur MODUS=voll, z. B. "2026"),
 //           WA_CONCURRENCY, WA_SITE_URL (Tests)
 import { adminClient, chunked, currentYear, rpc, run, selectAll } from "./supabase";
-import { blocksFromDays, championshipPlacing, combinedPlace, partTitle, isPrelimRace, isSplitFinal, prelimPlacing, racesForCompetition, PRELIM_CATEGORIES,
+import { blocksFromDays, championshipPlacing, combinedPlace, distanceInPartTitle, partTitle, isPrelimRace, isSplitFinal, prelimPlacing, racesForCompetition, PRELIM_CATEGORIES,
   type EventBlock, type SiteDayView } from "./placings";
 import { SIGNAL_DAYS, SIGNAL_MAX, competitionMisses } from "./competition-signal";
 import { TOPLIST_DAYS, toplistMisses } from "./toplist-signal";
@@ -377,7 +377,7 @@ async function resolveEventPlacings(rows: Row[], years: number[], names: Map<str
     (/ - .*(\bCh\.|Championships?)/i.test(String(r.competition)) || (r.category === "B" && !CHAMPIONSHIP.test(String(r.competition)))));
   // Cross und Straßenlauf mit krummer Distanz: die Strecke steht nur in der Überschrift des Wettkampfteils („XC 7.5km“,
   // „Non-standard distance 4.737 Mile“) → wie früher an den Wettkampfnamen hängen (cross_km/road_km lesen sie dort)
-  const cross = rows.filter((r) => /^(Cross Country|Road Race)$/i.test(String(r.discipline)) &&
+  const cross = rows.filter((r) => distanceInPartTitle(String(r.discipline)) &&
     !/ - (XC |Non-standard distance)/i.test(String(r.competition)) && r.wa_competition_id && r.wa_event_id && fresh(r));
   if (!split.length && !prelims.length && !champRows.length && !cross.length) return { summary: "keine Detailergebnisse nötig", champs };
 
