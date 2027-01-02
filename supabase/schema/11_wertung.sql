@@ -296,11 +296,11 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- Disziplingruppe eines Ergebnisses: aus disciplines; Cross nach Distanz im Wettkampfnamen
--- (bis 3 km → 1500, bis 6 km → 5000, bis 12 km → 10000, darüber → Marathon, ohne Angabe → 10000)
+-- (bis 3 km → 1500, bis 6 km → 5000, bis 12 km → 10000, darüber → Marathon, ohne Angabe die Gruppe der Disziplin, z. B. „Short Race“ → 1500)
 create or replace function _result_group(p_discipline text, p_competition text) returns text
 language sql stable security definer set search_path = public as $$
   select case when d.cross_table is not null then
-                case when cross_km(p_competition) is null then '10000'
+                case when cross_km(p_competition) is null then coalesce(d.event_group, '10000')
                      when cross_km(p_competition) <= 3 then '1500'
                      when cross_km(p_competition) <= 6 then '5000'
                      when cross_km(p_competition) <= 12 then '10000'

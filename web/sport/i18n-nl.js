@@ -672,8 +672,8 @@ const RULES = {
   'Platz zählt; Leistung aus dem besseren WA-Wert (WA rechnet den Wind ein) und der besten gültigen Leistung; Bestleistungs- und Rekord-Bonus nur für gültige Leistungen.':
     'Plaats telt; prestatie uit de betere WA-waarde (WA rekent de wind mee) en de beste geldige prestatie; PR- en recordbonus alleen voor geldige prestaties.',
   '· gültig {}': '· geldig {0}', 'gültig': 'geldig', 'nur Bestleistungs- und Rekord-Bonus.': 'alleen PR- en recordbonus.',
-  'fester Wert je Platz und Kategorie (z. B. GL-Sieg 1200) statt WA-Punkten, × {} × Länge (bis 3 km 1 · 6 km 1,5 · 12 km 2 · länger 2,5).':
-    'vaste waarde per plaats en categorie (bijv. GL-zege 1200) in plaats van WA-punten, × {0} × afstand (tot 3 km 1 · 6 km 1,5 · 12 km 2 · langer 2,5).',
+  'fester Wert je Platz und Kategorie (z. B. GL-Sieg 1200) statt WA-Punkten, × {} × Länge (bis 3 km 1 · 6 km 1,5 · 12 km 2 · länger 2,5; ohne Angabe Kurzstrecke 1, sonst 2).':
+    'vaste waarde per plaats en categorie (bijv. GL-zege 1200) in plaats van WA-punten, × {0} × afstand (tot 3 km 1 · 6 km 1,5 · 12 km 2 · langer 2,5; zonder afstand korte race 1, anders 2).',
   'und aufgestellt': 'en opgesteld',
   'Punkte zählen nur, solange der Athlet in deinem Kader{} ist. Korrekturen von World Athletics werden übernommen, bis der Spieltag eingefroren ist.':
     'Punten tellen alleen zolang de atleet in je selectie{0} staat. Correcties van World Athletics worden overgenomen tot de speelronde bevroren is.',

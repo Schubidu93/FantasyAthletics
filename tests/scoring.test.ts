@@ -138,6 +138,22 @@ describe("Punkte nach WA-Regeln 2026", () => {
     expect(await db.one("select count(*)::int n from results where label = 'Cross Country · 8km'")).toEqual({ n: 0 });
   });
 
+  it("Cross mit langem und kurzem Rennen ohne Distanz (z. B. Sylvestercross Soest)", async () => {
+    const a = await athlete(db, 1, "Läuferin A", "women", "10,000 Metres", 1200);
+    const b = await athlete(db, 2, "Läuferin B", "women", "1500 Metres", 1200);
+    await db.query(`insert into wa_results (athlete_id, date, competition, discipline, category, race, wa_race, place, result_score, wa_competition_id)
+      values ($1, $3, 'Intersport Sylvestercross, AV Pijnenburg, Soest', 'Cross Country Long Race', 'B', 'F', 'F', 1, 0, 7400010),
+             ($2, $3, 'Intersport Sylvestercross, AV Pijnenburg, Soest', 'Cross Country Short Race', 'B', 'F', 'F', 1, 0, 7400010)`, [a, b, D]);
+    await db.query("select rebuild_results(null)");
+    const rows = await db.all(`select r.athlete_id, r.label, r.perf_points from results r order by r.athlete_id`);
+    expect(rows.map((r) => [r.athlete_id, r.label, Number(r.perf_points)])).toEqual([
+      ["wa-1", "Cross Country Long Race", 100],   // B 1. = 1050 → 50 × 2 (wie 10.000 m)
+      ["wa-2", "Cross Country Short Race", 50],   // B 1. = 1050 → 50 × 1 (wie 1500 m)
+    ]);
+    const group = async (d: string) => (await db.one("select _result_group($1, 'Soest') g", [d])).g;
+    expect([await group("Cross Country Long Race"), await group("Cross Country Short Race")]).toEqual(["10000", "1500"]);
+  });
+
   it("Wertungsparameter ändern rechnet alle Punkte neu (nur Liga-Admins)", async () => {
     const a = await athlete(db, 1, "Läufer A", "men", "1500 Metres", 1200);
     await result(a, "1500 Metres", "GL", "F", 1, 1180, { competition: "x" });
